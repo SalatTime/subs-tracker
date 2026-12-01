@@ -1,0 +1,11 @@
+# Android signing credentials must never be committed.
+*.jks
+*.keystore
+*.p12
+*-signing-secret.json
+lopyra-signing-setup.json
+
+# Generated Android and Capacitor build output.
+android/
+www/
+node_modules/
