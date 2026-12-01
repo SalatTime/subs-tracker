@@ -52,6 +52,17 @@ Pushes to `main`, `android-apk`, and `phase-2-core` also trigger the workflow au
 
 This is a debug build for testing. It is not a release-signed Play Store package. Keep the same application ID (`com.salattime.lopyra`) when installing future updates; uninstalling an existing differently signed build may be required before installing this debug APK.
 
+### Moving data between debug APK builds
+
+GitHub-hosted debug builds can be signed with different debug certificates, so Android may not allow one CI-built APK to update another in place.
+
+1. Before removing an older installation, open Lopyra and use **Export backup (JSON)**.
+2. Save the JSON file somewhere outside the app, such as Downloads.
+3. Install the newer APK. Only uninstall the older app first when Android reports a signature conflict.
+4. Open Lopyra, choose **Import backup (JSON)**, select the saved file and confirm the restore.
+
+A valid backup replaces the current subscription list. Invalid backups are rejected without changing the current data.
+
 ## Build implementation
 
 - Capacitor core, CLI and Android platform are pinned to `7.6.11`.
