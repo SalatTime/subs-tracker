@@ -3,7 +3,9 @@ name: Android debug APK
 on:
   push:
     branches:
+      - main
       - android-apk
+      - phase-2-core
   workflow_dispatch:
 
 permissions:

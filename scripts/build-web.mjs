@@ -12,4 +12,5 @@ for (const file of ["index.html", "manifest.webmanifest", "sw.js", "icon.svg", "
   await cp(path.join(root, file), path.join(out, file));
 }
 await cp(path.join(root, "assets"), path.join(out, "assets"), { recursive: true });
+await cp(path.join(root, "src"), path.join(out, "src"), { recursive: true });
 console.log("Copied Lopyra PWA files into www/");

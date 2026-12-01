@@ -13,12 +13,13 @@ Lopyra is a lightweight, local-first subscription tracker. It helps people keep 
 - Multiple currencies.
 - JSON data export.
 - Responsive mobile-first interface.
+- English and Arabic interface with right-to-left layout.
 - Light and dark appearance based on device preference.
 - PWA manifest and service-worker app-shell caching.
 
 ## Privacy
 
-Subscription data is stored in the browser's `localStorage` on the device. This version has no account system, backend, or cloud synchronization. Export a JSON backup to keep a copy of your data.
+Subscription data is stored in the browser's `localStorage` on the device. This version has no account system, backend, or cloud synchronization. It does not use analytics, trackers, remote fonts, or CDNs. Export a JSON backup to keep a copy of your data.
 
 ## Android debug APK
 
@@ -29,11 +30,11 @@ The repository builds an **unsigned-by-you, debug-signed Android APK** through G
 1. Open the repository's **Actions** tab: https://github.com/SalatTime/subs-tracker/actions/workflows/android.yml
 2. Select **Android debug APK**.
 3. Click **Run workflow**.
-4. Select the `android-apk` branch.
+4. Select `main` for the stable baseline or `phase-2-core` to test Phase 2.
 5. Click the green **Run workflow** button.
 6. Wait for the workflow run to finish successfully.
 
-Pushes to the `android-apk` branch also trigger the workflow automatically.
+Pushes to `main`, `android-apk`, and `phase-2-core` also trigger the workflow automatically.
 
 ### Download the APK
 
@@ -54,11 +55,21 @@ This is a debug build for testing. It is not a release-signed Play Store package
 ## Build implementation
 
 - Capacitor core, CLI and Android platform are pinned to `7.6.11`.
-- Capacitor 7 requires Node.js 20 or newer; this workflow uses Node 20 and Java 17.
+- Capacitor 7 requires Node.js 20 or newer; this workflow uses Node 20 and Java 21.
 - `scripts/build-web.mjs` stages the existing static PWA into `www/` without a bundler.
 - `scripts/make-icons.mjs` uses Sharp to generate the PWA PNG icons and Capacitor Android asset source images.
 - Android project generation is performed in CI with `npx cap add android` only when `android/` is absent.
 - No signing keys, keystores or secrets are stored in this repository.
+
+## Core tests
+
+Run the built-in Node.js test suite with:
+
+```bash
+npm test
+```
+
+GitHub Actions runs these tests on pushes and pull requests.
 
 ## Run locally
 
