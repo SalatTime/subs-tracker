@@ -1,4 +1,5 @@
 import { monthlyEquivalent } from "./domain/billing.mjs";
+import { daysUntilDate } from "./domain/dates.mjs";
 import { loadSubscriptions, saveSubscriptions } from "./storage/subscriptions.mjs";
 import { getDirection, resolveLocale, translate } from "./i18n/messages.mjs";
 
@@ -42,8 +43,7 @@ function localDateValue(date = new Date()) {
 }
 
 function daysUntil(value) {
-  const today = dateOnly(localDateValue());
-  return Math.ceil((dateOnly(value) - today) / 86400000);
+  return daysUntilDate(value, localDateValue());
 }
 
 function escapeHtml(value) {
