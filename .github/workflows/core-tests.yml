@@ -25,3 +25,6 @@ jobs:
 
       - name: Check app module syntax
         run: node --check src/app.mjs
+
+      - name: Check Android release-signing script syntax
+        run: python3 -m py_compile scripts/prepare-android-release.py
