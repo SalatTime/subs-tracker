@@ -6,6 +6,7 @@ on:
       - main
       - android-apk
       - phase-2-core
+      - phase-2-backup-import
   workflow_dispatch:
 
 permissions:
