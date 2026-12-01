@@ -20,7 +20,7 @@ test("annual equivalent reverses the monthly estimate", () => {
 });
 
 test("price validation rejects zero, negative, and non-finite values", () => {
-  for (const value of [0, -1, NaN, Infinity, -Infinity, "not-a-price"]) {
+  for (const value of [0, -1, NaN, Infinity, -Infinity, "not-a-price", true, null, []]) {
     assert.throws(() => assertValidPrice(value), RangeError);
   }
 });
