@@ -1,0 +1,15 @@
+{
+  "id": "./",
+  "name": "Lopyra — Subscription Tracker",
+  "short_name": "Lopyra",
+  "description": "Keep subscriptions, renewal dates and recurring costs in one clear place.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#F1F5F3",
+  "theme_color": "#102D33",
+  "icons": [
+    { "src": "icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }
+  ]
+}
