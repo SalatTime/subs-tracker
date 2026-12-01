@@ -5,15 +5,17 @@ The private keystore is supplied only through the LOPYRA_SIGNING_JSON
 repository secret. It is written to RUNNER_TEMP and is never committed.
 """
 import base64
+import binascii
 import json
 import os
 import re
 import subprocess
 import sys
 from pathlib import Path
+from typing import NoReturn
 
 
-def fail(message: str) -> "NoReturn":
+def fail(message: str) -> NoReturn:
     print(f"::error::{message}")
     raise SystemExit(1)
 
@@ -50,7 +52,7 @@ def main() -> None:
 
     try:
         keystore_bytes = base64.b64decode(encoded, validate=True)
-    except (ValueError, base64.binascii.Error):
+    except (ValueError, binascii.Error):
         fail("The keystoreBase64 field is not valid Base64.")
 
     if len(keystore_bytes) < 1024:
@@ -91,8 +93,68 @@ def main() -> None:
     if version_code < 1 or version_code > 2_100_000_000:
         fail("ANDROID_VERSION_CODE is outside Android's supported range.")
 
-    code_matches = list(re.finditer(r"(?m)^(\s*)versionCode\s+\d+\s*$", gradle))
+    code_matches = list(re.finditer(r"(?m)^([ \t]*)versionCode[ \t]+\d+[ \t]*$", gradle))
+    name_matches = list(re.finditer(r'(?m)^([ \t]*)versionName[ \t]+"[^"]*"[ \t]*, gradle))
+    if len(code_matches) != 1 or len(name_matches) != 1:
+        fail("Unexpected Capacitor Gradle template: expected exactly one versionCode and versionName.")
+
+    code_match = code_matches[0]
+    name_match = name_matches[0]
+    gradle = (
+        gradle[:code_match.start()] +
+        f"{code_match.group(1)}versionCode {version_code}" +
+        gradle[code_match.end():]
+    )
+    # Re-find the versionName after the versionCode replacement.
     name_matches = list(re.finditer(r'(?m)^(\s*)versionName\s+"[^"]*"\s*$', gradle))
+    name_match = name_matches[0]
+    version_name = f"1.0.{version_code}"
+    gradle = (
+        gradle[:name_match.start()] +
+        f'{name_match.group(1)}versionName "{version_name}"' +
+        gradle[name_match.end():]
+    )
+
+    if "signingConfigs {" in gradle or "signingConfig signingConfigs.release" in gradle:
+        fail("Signing configuration already exists; refusing to apply it twice.")
+
+    build_types_marker = "    buildTypes {"
+    release_marker = "        release {"
+    if gradle.count(build_types_marker) != 1 or gradle.count(release_marker) != 1:
+        fail("Unexpected Capacitor Gradle template: could not locate a single release build type.")
+
+    signing_block = """    signingConfigs {
+        release {
+            storeFile file(System.getenv("ANDROID_KEYSTORE_PATH"))
+            storePassword System.getenv("ANDROID_KEYSTORE_PASSWORD")
+            keyAlias System.getenv("ANDROID_KEY_ALIAS")
+            keyPassword System.getenv("ANDROID_KEY_PASSWORD")
+        }
+    }
+
+"""
+    gradle = gradle.replace(build_types_marker, signing_block + build_types_marker, 1)
+    gradle = gradle.replace(
+        release_marker,
+        release_marker + "\n            signingConfig signingConfigs.release",
+        1,
+    )
+    gradle_path.write_text(gradle, encoding="utf-8")
+
+    for secret_value in (store_password, key_password):
+        print(f"::add-mask::{secret_value}")
+
+    write_github_env("ANDROID_KEYSTORE_PATH", str(keystore_path))
+    write_github_env("ANDROID_KEYSTORE_PASSWORD", store_password)
+    write_github_env("ANDROID_KEY_ALIAS", key_alias)
+    write_github_env("ANDROID_KEY_PASSWORD", key_password)
+
+    print(f"Configured persistent Lopyra signing; versionCode={version_code}, versionName={version_name}.")
+
+
+if __name__ == "__main__":
+    main()
+, gradle))
     if len(code_matches) != 1 or len(name_matches) != 1:
         fail("Unexpected Capacitor Gradle template: expected exactly one versionCode and versionName.")
 
