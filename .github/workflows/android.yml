@@ -66,37 +66,10 @@ jobs:
         run: npx cap sync android
 
       - name: Apply Lopyra Android system bar colors
-        shell: bash
-        run: |
-          python3 <<'PY'
-          from pathlib import Path
-          import xml.etree.ElementTree as ET
+        run: python3 scripts/patch-android-theme.py android/app/src/main/res/values/styles.xml
 
-          root = Path("android/app/src/main/res")
-          files = list(root.glob("values*/styles.xml"))
-          if not files:
-              raise SystemExit("No Android styles.xml found to patch")
-
-          namespace = "http://schemas.android.com/apk/res/android"
-          ET.register_namespace("android", namespace)
-          values = {
-              "statusBarColor": "#102D33",
-              "navigationBarColor": "#102D33",
-              "windowLightStatusBar": "false",
-          }
-
-          for file in files:
-              tree = ET.parse(file)
-              resource_root = tree.getroot()
-              for style in resource_root.findall("style"):
-                  for name, value in values.items():
-                      item = style.find(f"item[@name='{{{namespace}}}{name}']")
-                      if item is None:
-                          item = ET.SubElement(style, "item", {f"{{{namespace}}}name": name})
-                      item.text = value
-                  tree.write(file, encoding="utf-8", xml_declaration=True)
-          print(f"Patched Android system bar theme values in {len(files)} styles file(s).")
-          PY
+      - name: Show patched Android styles
+        run: cat android/app/src/main/res/values/styles.xml
 
       - name: Build debug APK
         run: |
