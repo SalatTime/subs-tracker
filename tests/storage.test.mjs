@@ -2,6 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {
   STORAGE_KEY,
+  importSubscriptions,
   loadSubscriptions,
   parseSubscriptions,
   saveSubscriptions,
@@ -73,4 +74,34 @@ test("save validates all records before writing", () => {
   const storage = memoryStorage();
   assert.throws(() => saveSubscriptions(storage, [valid, { ...valid, id: "" }]));
   assert.equal(storage.value(), null);
+});
+
+test("backup import restores validated records", () => {
+  const storage = memoryStorage(JSON.stringify([{ ...valid, id: "old" }]));
+  const imported = importSubscriptions(storage, JSON.stringify([valid]));
+  assert.deepEqual(imported, [valid]);
+  assert.deepEqual(loadSubscriptions(storage), [valid]);
+});
+
+test("invalid backup import leaves existing data unchanged", () => {
+  const storage = memoryStorage(JSON.stringify([valid]));
+  assert.throws(() => importSubscriptions(storage, JSON.stringify([{ ...valid, price: -1 }])));
+  assert.deepEqual(loadSubscriptions(storage), [valid]);
+  assert.throws(() => importSubscriptions(storage, "{invalid json"));
+  assert.deepEqual(loadSubscriptions(storage), [valid]);
+});
+
+test("backup import supports an empty list to clear subscriptions", () => {
+  const storage = memoryStorage(JSON.stringify([valid]));
+  assert.deepEqual(importSubscriptions(storage, "[]"), []);
+  assert.deepEqual(loadSubscriptions(storage), []);
+});
+
+test("backup import rejects duplicate subscription ids", () => {
+  const storage = memoryStorage(JSON.stringify([valid]));
+  assert.throws(
+    () => importSubscriptions(storage, JSON.stringify([valid, { ...valid, name: "Duplicate" }])),
+    /duplicate subscription ids/
+  );
+  assert.deepEqual(loadSubscriptions(storage), [valid]);
 });

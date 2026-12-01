@@ -23,3 +23,11 @@ test("direction follows the selected locale", () => {
   assert.equal(getDirection("ar"), "rtl");
   assert.equal(getDirection("en"), "ltr");
 });
+
+test("backup controls have English and Arabic labels", () => {
+  assert.equal(translate("importBackup", "en"), "Import backup (JSON)");
+  assert.equal(translate("importBackup", "ar"), "استيراد نسخة احتياطية (JSON)");
+  assert.ok(translate("importConfirm", "ar").length > 0);
+  assert.ok(translate("importSuccess", "ar").length > 0);
+  assert.ok(translate("importError", "ar").length > 0);
+});

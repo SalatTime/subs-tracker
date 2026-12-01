@@ -22,3 +22,6 @@ jobs:
 
       - name: Run core tests
         run: npm test
+
+      - name: Check app module syntax
+        run: node --check src/app.mjs
