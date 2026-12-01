@@ -134,10 +134,17 @@ def main() -> None:
 
 """
     gradle = gradle.replace(build_types_marker, signing_block + build_types_marker, 1)
-    gradle = gradle.replace(
-        release_marker,
-        release_marker + "\n            signingConfig signingConfigs.release",
-        1,
+    build_types_position = gradle.index(build_types_marker)
+    release_position = gradle.find(release_marker, build_types_position + len(build_types_marker))
+    if release_position < 0:
+        fail("Could not locate the release build type after inserting signing configuration.")
+    release_line_end = gradle.find("\n", release_position)
+    if release_line_end < 0:
+        fail("Malformed release build type declaration.")
+    gradle = (
+        gradle[:release_line_end + 1] +
+        "            signingConfig signingConfigs.release\n" +
+        gradle[release_line_end + 1:]
     )
     gradle_path.write_text(gradle, encoding="utf-8")
 
