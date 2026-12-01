@@ -1,4 +1,4 @@
-name: Android debug APK
+name: Android debug APK (testing only)
 
 on:
   push:
@@ -14,7 +14,7 @@ permissions:
 
 jobs:
   build:
-    name: Build Lopyra debug APK
+    name: Build Lopyra debug APK (testing only)
     runs-on: ubuntu-latest
     steps:
       - name: Check out source
@@ -82,7 +82,7 @@ jobs:
       - name: Upload debug APK
         uses: actions/upload-artifact@v4
         with:
-          name: lopyra-debug-apk
+          name: lopyra-debug-apk-testing-only
           path: android/app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
           retention-days: 14

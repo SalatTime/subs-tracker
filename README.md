@@ -21,56 +21,52 @@ Lopyra is a lightweight, local-first subscription tracker. It helps people keep 
 
 Subscription data is stored in the browser's `localStorage` on the device. This version has no account system, backend, or cloud synchronization. It does not use analytics, trackers, remote fonts, or CDNs. Export a JSON backup to keep a copy of your data.
 
-## Android debug APK
+## Android APK builds
 
-The repository builds an **unsigned-by-you, debug-signed Android APK** through GitHub Actions. It is intended for testing and direct installation, **not for Google Play Store distribution**.
+### Debug APK — testing only
 
-### Run the workflow
+The **Android debug APK** workflow is for internal testing only. Each GitHub-hosted debug build may receive a new temporary debug certificate. Android will not accept it as an update over a build signed with a different certificate.
 
-1. Open the repository's **Actions** tab: https://github.com/SalatTime/subs-tracker/actions/workflows/android.yml
-2. Select **Android debug APK**.
-3. Click **Run workflow**.
-4. Select `main` for the stable baseline or `phase-2-core` to test Phase 2.
-5. Click the green **Run workflow** button.
-6. Wait for the workflow run to finish successfully.
+- Workflow: https://github.com/SalatTime/subs-tracker/actions/workflows/android.yml
+- Artifact: `lopyra-debug-apk-testing-only`
+- Do not distribute debug APKs to customers.
 
-Pushes to `main`, `android-apk`, and `phase-2-core` also trigger the workflow automatically.
+### Signed release APK — customer distribution
 
-### Download the APK
+Customer installs and all future customer updates must use the **Android release APK** workflow and the same permanent signing key.
 
-1. Open the completed green workflow run.
-2. Scroll to **Artifacts** at the bottom of the run summary.
-3. Download **lopyra-debug-apk**.
-4. Extract the ZIP; it contains `app-debug.apk`.
+#### One-time GitHub secret setup
 
-### Install on Android
+1. Open the repository: https://github.com/SalatTime/subs-tracker
+2. Go to **Settings → Secrets and variables → Actions**.
+3. Choose **New repository secret**.
+4. Set the name to `LOPYRA_SIGNING_JSON`.
+5. Paste the complete JSON content from the private signing setup file supplied separately. Do not commit that file or the keystore to this public repository.
+6. Save the secret.
 
-1. Transfer `app-debug.apk` to your Android phone.
-2. Open the APK file.
-3. If Android asks, allow your file manager/browser to **Install unknown apps**.
-4. Confirm **Install**.
+The release workflow reads the secret file `LOPYRA_SIGNING_JSON_SECRET.json`, decodes the keystore only inside the temporary GitHub Actions runner, uses it to sign the APK, and does not upload the keystore as an artifact. The secret file is a private credential bundle: keep an offline backup and never commit it.
 
-This is a debug build for testing. It is not a release-signed Play Store package. Keep the same application ID (`com.salattime.lopyra`) when installing future updates; uninstalling an existing differently signed build may be required before installing this debug APK.
+#### Build a customer APK
 
-### Moving data between debug APK builds
+1. Open https://github.com/SalatTime/subs-tracker/actions/workflows/android-release.yml
+2. Choose **Android release APK** and click **Run workflow** on `main`, or push a version tag such as `v1.0.1`.
+3. Download the `lopyra-release-apk` artifact from the successful run. It contains `app-release.apk`.
 
-GitHub-hosted debug builds can be signed with different debug certificates, so Android may not allow one CI-built APK to update another in place.
+The workflow assigns a monotonically increasing Android `versionCode` from its run number. Keep the application ID `com.salattime.lopyra` and never replace the signing keystore: both are required for in-place updates.
 
-1. Before removing an older installation, open Lopyra and use **Export backup (JSON)**.
-2. Save the JSON file somewhere outside the app, such as Downloads.
-3. Install the newer APK. Only uninstall the older app first when Android reports a signature conflict.
-4. Open Lopyra, choose **Import backup (JSON)**, select the saved file and confirm the restore.
+#### Existing customers currently using an old debug APK
 
-A valid backup replaces the current subscription list. Invalid backups are rejected without changing the current data.
+The previous debug APKs were signed with temporary runner-generated keys, and the old private key was not retained. This cannot be repaired by changing the next APK: Android requires the same signing identity for an in-place update.
 
-## Build implementation
+For the one-time move to the permanent release key:
 
-- Capacitor core, CLI and Android platform are pinned to `7.6.11`.
-- Capacitor 7 requires Node.js 20 or newer; this workflow uses Node 20 and Java 21.
-- `scripts/build-web.mjs` stages the existing static PWA into `www/` without a bundler.
-- `scripts/make-icons.mjs` uses Sharp to generate the PWA PNG icons and Capacitor Android asset source images.
-- Android project generation is performed in CI with `npx cap add android` only when `android/` is absent.
-- No signing keys, keystores or secrets are stored in this repository.
+1. Open the old Lopyra app and export **Export backup (JSON)**.
+2. Confirm the JSON backup is saved outside the app.
+3. Uninstall the old debug APK once.
+4. Install the first permanently signed `app-release.apk`.
+5. Open Lopyra and use **Import backup (JSON)** to restore the saved subscriptions.
+
+After this migration, install future APKs from the **Android release APK** workflow directly over the existing app. Do not use debug APKs for customer updates.
 
 ## Core tests
 
