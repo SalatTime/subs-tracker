@@ -99,14 +99,14 @@ def main() -> None:
         fail("Unexpected Capacitor Gradle template: expected exactly one versionCode and versionName.")
 
     code_match = code_matches[0]
-    name_match = name_matches[0]
     gradle = (
         gradle[:code_match.start()] +
-    name_matches = list(re.finditer(r'(?m)^([ \t]*)versionName[ \t]+"[^"]*"[ \t]*$', gradle))
+        f"{code_match.group(1)}versionCode {version_code}" +
         gradle[code_match.end():]
     )
-    # Re-find the versionName after the versionCode replacement.
-    name_matches = list(re.finditer(r'(?m)^(\s*)versionName\s+"[^"]*"\s*$', gradle))
+    name_matches = list(re.finditer(r'(?m)^([ \t]*)versionName[ \t]+"[^"]*"[ \t]*$', gradle))
+    if len(name_matches) != 1:
+        fail("Could not locate a single versionName after updating versionCode.")
     name_match = name_matches[0]
     version_name = f"1.0.{version_code}"
     gradle = (
