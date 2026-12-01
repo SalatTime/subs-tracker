@@ -3,6 +3,7 @@ const CORE = [
   "./", "./index.html", "./manifest.webmanifest", "./icon.svg", "./logo.svg",
   "./src/app.mjs",
   "./src/domain/billing.mjs",
+  "./src/domain/dates.mjs",
   "./src/storage/subscriptions.mjs",
   "./src/i18n/messages.mjs"
 ];
