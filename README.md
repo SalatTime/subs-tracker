@@ -20,23 +20,55 @@ Lopyra is a lightweight, local-first subscription tracker. It helps people keep 
 
 Subscription data is stored in the browser's `localStorage` on the device. This version has no account system, backend, or cloud synchronization. Export a JSON backup to keep a copy of your data.
 
+## Android debug APK
+
+The repository builds an **unsigned-by-you, debug-signed Android APK** through GitHub Actions. It is intended for testing and direct installation, **not for Google Play Store distribution**.
+
+### Run the workflow
+
+1. Open the repository's **Actions** tab: https://github.com/SalatTime/subs-tracker/actions/workflows/android.yml
+2. Select **Android debug APK**.
+3. Click **Run workflow**.
+4. Select the `android-apk` branch.
+5. Click the green **Run workflow** button.
+6. Wait for the workflow run to finish successfully.
+
+Pushes to the `android-apk` branch also trigger the workflow automatically.
+
+### Download the APK
+
+1. Open the completed green workflow run.
+2. Scroll to **Artifacts** at the bottom of the run summary.
+3. Download **lopyra-debug-apk**.
+4. Extract the ZIP; it contains `app-debug.apk`.
+
+### Install on Android
+
+1. Transfer `app-debug.apk` to your Android phone.
+2. Open the APK file.
+3. If Android asks, allow your file manager/browser to **Install unknown apps**.
+4. Confirm **Install**.
+
+This is a debug build for testing. It is not a release-signed Play Store package. Keep the same application ID (`com.salattime.lopyra`) when installing future updates; uninstalling an existing differently signed build may be required before installing this debug APK.
+
+## Build implementation
+
+- Capacitor core, CLI and Android platform are pinned to `7.6.11`.
+- Capacitor 7 requires Node.js 20 or newer; this workflow uses Node 20 and Java 17.
+- `scripts/build-web.mjs` stages the existing static PWA into `www/` without a bundler.
+- `scripts/make-icons.mjs` uses Sharp to generate the PWA PNG icons and Capacitor Android asset source images.
+- Android project generation is performed in CI with `npx cap add android` only when `android/` is absent.
+- No signing keys, keystores or secrets are stored in this repository.
+
 ## Run locally
 
-Service workers require HTTP or HTTPS. From this folder run:
+Serve the PWA over HTTP or HTTPS (service workers do not run from `file://`):
 
 ```bash
 python -m http.server 8000
 ```
 
 Then open `http://localhost:8000`.
-
-## Install as an app
-
-Deploy the repository to an HTTPS host (for example, GitHub Pages), then open the site in a supported mobile browser and use its **Install app** / **Add to Home screen** option.
-
-## Android APK status
-
-This repository currently contains a PWA, not a native Android project. A signed APK and Android build workflow have **not** yet been created. To produce an APK, the web app still needs to be packaged with a trusted Android wrapper (such as Capacitor) and built/signed with Android tooling.
 
 ## Brand identity
 
