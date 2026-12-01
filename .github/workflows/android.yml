@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - android-apk
+      - phase-2-core
   workflow_dispatch:
 
 permissions:
