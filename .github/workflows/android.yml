@@ -1,0 +1,104 @@
+name: Android debug APK
+
+on:
+  push:
+    branches:
+      - android-apk
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Build Lopyra debug APK
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js 20
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Set up Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Install npm dependencies
+        run: npm install
+
+      - name: Stage PWA files
+        run: node scripts/build-web.mjs
+
+      - name: Generate PNG icon and splash sources
+        run: node scripts/make-icons.mjs
+
+      - name: Add Android platform if missing
+        run: |
+          if [ ! -d android ]; then
+            npx cap add android
+          else
+            echo "android/ already exists; preserving it."
+          fi
+
+      - name: Generate Android launcher and splash resources
+        run: npx @capacitor/assets generate --android --iconBackgroundColor '#102D33' --splashBackgroundColor '#102D33'
+
+      - name: Sync Capacitor Android project
+        run: npx cap sync android
+
+      - name: Apply Lopyra Android system bar colors
+        shell: bash
+        run: |
+          python3 <<'PY'
+          from pathlib import Path
+          import re
+
+          root = Path("android/app/src/main/res")
+          files = list(root.glob("values*/styles.xml"))
+          if not files:
+              raise SystemExit("No Android styles.xml found to patch")
+
+          items = {
+              "android:statusBarColor": "#102D33",
+              "android:navigationBarColor": "#102D33",
+              "android:windowLightStatusBar": "false",
+              "colorPrimaryDark": "#102D33",
+          }
+
+          for file in files:
+              text = file.read_text()
+              def patch_style(match):
+                  block = match.group(0)
+                  for name, value in items.items():
+                      pattern = rf'<item\s+name=["\\']{re.escape(name)}["\\']>.*?</item>'
+                      replacement = f'<item name="{name}">{value}</item>'
+                      if re.search(pattern, block):
+                          block = re.sub(pattern, replacement, block, count=1)
+                      else:
+                          block = block.replace("</style>", f"    {replacement}\\n    </style>")
+                  return block
+              updated = re.sub(r'<style\\b[^>]*>.*?</style>', patch_style, text, flags=re.S)
+              file.write_text(updated)
+          print(f"Patched Android system bar theme values in {len(files)} styles file(s).")
+          PY
+
+      - name: Build debug APK
+        run: |
+          cd android
+          ./gradlew assembleDebug
+
+      - name: Upload debug APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: lopyra-debug-apk
+          path: android/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
+          retention-days: 14
