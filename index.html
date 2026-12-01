@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#102D33">
+<meta name="description" content="Lopyra keeps your subscriptions and renewal dates in one calm, clear place.">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<title>Lopyra — Subscription Tracker</title>
+<style>
+:root{color-scheme:light;--bg:#f1f5f3;--card:#fff;--ink:#172d32;--muted:#667a7d;--accent:#167d71;--mint:#55d7b8;--line:#dce6e1;--warn:#b4532a}
+@media(prefers-color-scheme:dark){:root{color-scheme:dark;--bg:#0c191d;--card:#14272d;--ink:#edf5f1;--muted:#9aaca9;--accent:#55d7b8;--line:#294047;--warn:#ff9a6b}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif}
+main{max-width:620px;margin:auto;padding:20px 18px 110px}.top{display:flex;align-items:center;justify-content:space-between;margin-bottom:22px}
+.brand{display:flex;gap:11px;align-items:center}.brand img{width:46px;height:46px;border-radius:13px}.brand strong{display:block;letter-spacing:2px;font-size:18px}.brand small{display:block;color:var(--muted);font-size:11px}
+h1{font-size:20px;margin:0 0 16px}.summary{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:20px;margin-bottom:20px}
+.eyebrow{color:var(--muted);font-size:13px}.total{font-size:36px;font-weight:800;letter-spacing:-1px}.stats{display:flex;gap:26px;margin-top:14px}.stats b{display:block;font-size:18px}
+.actions{display:flex;align-items:center;justify-content:space-between;margin:24px 0 8px}.actions h2{font-size:17px;margin:0}
+button,input,select{font:inherit}button{cursor:pointer}.primary{border:0;background:var(--accent);color:#fff;border-radius:13px;padding:11px 17px;font-weight:700}
+.item{display:flex;align-items:center;gap:13px;background:var(--card);border:1px solid var(--line);border-radius:15px;padding:13px;margin:9px 0;width:100%;text-align:left;color:var(--ink)}
+.avatar{width:42px;height:42px;border-radius:12px;background:#d8eee7;color:#145d54;display:grid;place-items:center;font-weight:800}
+.details{flex:1;min-width:0}.details b{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.details small,.due small{color:var(--muted);display:block}.due{text-align:right;font-weight:700;white-space:nowrap}.due.soon{color:var(--warn)}
+.empty{color:var(--muted);padding:30px 8px;text-align:center}
+dialog{border:1px solid var(--line);border-radius:22px;background:var(--bg);color:var(--ink);width:min(94%,480px);padding:22px;box-shadow:0 18px 70px #0004}dialog::backdrop{background:#061417aa}
+label{display:block;font-size:13px;color:var(--muted);margin:13px 0 5px}input,select{width:100%;padding:11px;border-radius:11px;border:1px solid var(--line);background:var(--card);color:var(--ink)}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}.modal-actions{display:flex;gap:10px;margin-top:20px}.modal-actions button{flex:1}
+.secondary{border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:13px;padding:11px}
+#backup{margin-top:25px;background:none;border:0;color:var(--muted);text-decoration:underline;font-size:13px}
+@media(min-width:560px){main{padding-top:30px}.summary{padding:25px}.total{font-size:42px}}
+</style>
+</head>
+<body>
+<main>
+<header class="top"><div class="brand"><img src="icon.svg" alt=""><div><strong>LOPYRA</strong><small>Subscriptions, in rhythm.</small></div></div></header>
+<section class="summary"><div class="eyebrow">YOUR RECURRING SPEND · MONTHLY</div><div class="total" id="monthly">$0.00</div><div class="stats"><div><span class="eyebrow">Active subscriptions</span><b id="count">0</b></div><div><span class="eyebrow">Next renewal</span><b id="next">—</b></div></div></section>
+<div class="actions"><h1>Your subscriptions</h1><button class="primary" id="add">＋ Add</button></div>
+<section id="list" aria-live="polite"></section>
+<button id="backup">Export backup (JSON)</button>
+</main>
+<dialog id="editor"><form id="form" method="dialog">
+<h2 id="formTitle">Add subscription</h2>
+<label for="name">Service name</label><input id="name" maxlength="50" required placeholder="e.g. Streaming service">
+<div class="grid"><div><label for="price">Price</label><input id="price" type="number" min="0.01" step="any" required></div><div><label for="currency">Currency</label><select id="currency"><option>USD</option><option>EUR</option><option>GBP</option><option>DZD</option><option>MAD</option><option>TND</option><option>CAD</option></select></div></div>
+<div class="grid"><div><label for="cycle">Billing cycle</label><select id="cycle"><option value="month">Monthly</option><option value="year">Yearly</option><option value="week">Weekly</option></select></div><div><label for="date">Next renewal</label><input id="date" type="date" required></div></div>
+<div class="modal-actions"><button class="secondary" type="button" id="cancel">Cancel</button><button class="primary" type="submit">Save subscription</button></div>
+</form></dialog>
+<script>
+const $=id=>document.getElementById(id),KEY="lopyra.subscriptions.v1";
+let items=[];try{items=JSON.parse(localStorage.getItem(KEY)||"[]")}catch{}
+let editing=null;
+const money=(n,c)=>{try{return new Intl.NumberFormat(undefined,{style:"currency",currency:c}).format(n)}catch{return n.toFixed(2)+" "+c}};
+const dateOnly=s=>new Date(s+"T00:00:00");
+const days=s=>Math.ceil((dateOnly(s)-new Date(new Date().toDateString()))/86400000);
+const monthly=x=>x.cycle==="year"?x.price/12:x.cycle==="week"?x.price*52/12:x.price;
+function save(){localStorage.setItem(KEY,JSON.stringify(items))}
+function render(){
+ const total=items.reduce((a,x)=>a+monthly(x),0),cur=items[0]?.currency||"USD";
+ $("monthly").textContent=money(total,cur);$("count").textContent=items.length;
+ const sorted=[...items].sort((a,b)=>a.date.localeCompare(b.date));
+ $("next").textContent=sorted.length?dateOnly(sorted[0].date).toLocaleDateString(undefined,{month:"short",day:"numeric"}):"—";
+ $("list").innerHTML=sorted.length?sorted.map(x=>{const n=days(x.date);return '<button class="item" data-id="'+x.id+'"><span class="avatar">'+x.name.trim().charAt(0).toUpperCase().replace(/[<>&"]/g,"")+'</span><span class="details"><b>'+escapeHtml(x.name)+'</b><small>'+money(x.price,x.currency)+' / '+x.cycle+'</small></span><span class="due '+(n<=3?"soon":"")+'">'+(n<0?"Overdue":n===0?"Today":n===1?"Tomorrow":n+" days")+'<small>'+dateOnly(x.date).toLocaleDateString()+'</small></span></button>'}).join(""):'<p class="empty">Nothing here yet. Add your first subscription to get started.</p>';
+}
+function escapeHtml(s){return s.replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
+function openEditor(x){editing=x?.id||null;$("formTitle").textContent=editing?"Edit subscription":"Add subscription";$("name").value=x?.name||"";$("price").value=x?.price||"";$("currency").value=x?.currency||"USD";$("cycle").value=x?.cycle||"month";$("date").value=x?.date||new Date().toISOString().slice(0,10);$("editor").showModal()}
+$("add").onclick=()=>openEditor();$("cancel").onclick=()=>$("editor").close();
+$("form").onsubmit=e=>{e.preventDefault();const x={id:editing||String(Date.now()),name:$("name").value.trim(),price:Number($("price").value),currency:$("currency").value,cycle:$("cycle").value,date:$("date").value};if(!x.name||x.price<=0||!x.date)return;if(editing)items=items.map(i=>i.id===editing?x:i);else items.push(x);save();$("editor").close();render()};
+$("list").onclick=e=>{const b=e.target.closest("[data-id]");if(b){const x=items.find(i=>i.id===b.dataset.id);if(x&&confirm("Edit this subscription? Choose Cancel to leave it unchanged."))openEditor(x)}};
+$("backup").onclick=()=>{const blob=new Blob([JSON.stringify(items,null,2)],{type:"application/json"}),url=URL.createObjectURL(blob),a=document.createElement("a");a.href=url;a.download="lopyra-backup.json";a.click();URL.revokeObjectURL(url)};
+if("serviceWorker"in navigator&&location.protocol.startsWith("http"))navigator.serviceWorker.register("./sw.js").catch(()=>{});
+render();
+</script>
+</body></html>
