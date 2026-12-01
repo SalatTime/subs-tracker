@@ -123,6 +123,7 @@ function render() {
   if (storageReadError) {
     showNotice(translate("storageError", locale));
     $("add").disabled = true;
+    $("backup").disabled = true;
   }
 }
 
