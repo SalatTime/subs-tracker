@@ -52,7 +52,20 @@ export function parseSubscriptions(serialized) {
   if (!Array.isArray(value)) {
     throw new TypeError("Saved subscription data must be an array.");
   }
-  return value.map(validateSubscription);
+  const subscriptions = value.map(validateSubscription);
+  const ids = new Set();
+  for (const subscription of subscriptions) {
+    if (ids.has(subscription.id)) {
+      throw new TypeError("Backup contains duplicate subscription ids.");
+    }
+    ids.add(subscription.id);
+  }
+  return subscriptions;
+}
+
+export function importSubscriptions(storage, serialized) {
+  const imported = parseSubscriptions(serialized);
+  return saveSubscriptions(storage, imported);
 }
 
 export function loadSubscriptions(storage) {
