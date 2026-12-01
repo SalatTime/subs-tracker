@@ -44,7 +44,7 @@ Customer installs and all future customer updates must use the **Android release
 5. Paste the complete JSON content from the private signing setup file supplied separately. Do not commit that file or the keystore to this public repository.
 6. Save the secret.
 
-The release workflow decodes the keystore only inside the temporary GitHub Actions runner, uses it to sign the APK, and does not upload the keystore as an artifact.
+The release workflow reads the secret file `LOPYRA_SIGNING_JSON_SECRET.json`, decodes the keystore only inside the temporary GitHub Actions runner, uses it to sign the APK, and does not upload the keystore as an artifact. The secret file is a private credential bundle: keep an offline backup and never commit it.
 
 #### Build a customer APK
 
