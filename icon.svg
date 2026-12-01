@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-labelledby="t">
+<title id="t">Lopyra</title>
+<rect width="512" height="512" rx="116" fill="#102D33"/>
+<path d="M190 132v170c0 43 26 69 69 69h104" fill="none" stroke="#F4F8F5" stroke-width="48" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M254 252l38 38 76-89" fill="none" stroke="#55D7B8" stroke-width="29" stroke-linecap="round" stroke-linejoin="round"/>
+<circle cx="364" cy="371" r="23" fill="#D8EB84"/>
+<circle cx="364" cy="371" r="8" fill="#102D33"/>
+</svg>
