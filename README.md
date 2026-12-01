@@ -1,35 +1,43 @@
 # Lopyra
 
-A lightweight, local-first subscription tracker that helps people see upcoming renewals and understand their recurring costs.
+**Subscriptions, in rhythm.**
 
-## What is included
+Lopyra is a lightweight, local-first subscription tracker. It helps people keep recurring services, renewal dates and costs visible in one place.
 
-- Weekly, monthly and yearly subscription cycles.
-- Monthly and annual spend totals, normalized from the selected billing cycle.
-- Multiple currencies and seven interface languages (Arabic, English, French, Spanish, Portuguese, German and Turkish).
-- Quick-add suggestions for common services.
-- JSON backup and restore.
-- Responsive layout with light and dark themes.
-- PWA manifest and offline app-shell caching.
+## Current features
 
-## Privacy and storage
+- Add and edit subscription records.
+- Weekly, monthly and yearly billing cycles.
+- Monthly recurring-cost estimate.
+- Renewal countdown and next-renewal summary.
+- Multiple currencies.
+- JSON data export.
+- Responsive mobile-first interface.
+- Light and dark appearance based on device preference.
+- PWA manifest and service-worker app-shell caching.
 
-The current app stores subscription records in the browser's `localStorage` on the user's device. There is no account system or cloud synchronization in this version. Users can create a JSON backup from within the app.
+## Privacy
+
+Subscription data is stored in the browser's `localStorage` on the device. This version has no account system, backend, or cloud synchronization. Export a JSON backup to keep a copy of your data.
 
 ## Run locally
 
-Serve this folder from a local HTTP server (service workers do not run from `file://`) and open the root page in a modern browser. For example:
+Service workers require HTTP or HTTPS. From this folder run:
 
 ```bash
 python -m http.server 8000
 ```
 
-Then visit `http://localhost:8000`.
+Then open `http://localhost:8000`.
 
-## Brand
+## Install as an app
 
-The current product identity is **Lopyra** — *Subscriptions, in rhythm.* See [`BRAND.md`](BRAND.md) for the concept, colour values and asset usage.
+Deploy the repository to an HTTPS host (for example, GitHub Pages), then open the site in a supported mobile browser and use its **Install app** / **Add to Home screen** option.
 
-## Android APK
+## Android APK status
 
-The current repository contains the installable web app (PWA) source. A signed Android APK build has not yet been configured in this repository.
+This repository currently contains a PWA, not a native Android project. A signed APK and Android build workflow have **not** yet been created. To produce an APK, the web app still needs to be packaged with a trusted Android wrapper (such as Capacitor) and built/signed with Android tooling.
+
+## Brand identity
+
+The working product name is **Lopyra**. See [`BRAND.md`](BRAND.md) for the naming rationale, design concept, palette and logo usage. The name has not received formal trademark or domain clearance.
