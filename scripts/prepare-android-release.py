@@ -94,7 +94,7 @@ def main() -> None:
         fail("ANDROID_VERSION_CODE is outside Android's supported range.")
 
     code_matches = list(re.finditer(r"(?m)^([ \t]*)versionCode[ \t]+\d+[ \t]*$", gradle))
-    name_matches = list(re.finditer(r'(?m)^([ \t]*)versionName[ \t]+"[^"]*"[ \t]*, gradle))
+    name_matches = list(re.finditer(r'(?m)^([ \t]*)versionName[ \t]+"[^"]*"[ \t]*$', gradle))
     if len(code_matches) != 1 or len(name_matches) != 1:
         fail("Unexpected Capacitor Gradle template: expected exactly one versionCode and versionName.")
 
@@ -102,7 +102,7 @@ def main() -> None:
     name_match = name_matches[0]
     gradle = (
         gradle[:code_match.start()] +
-        f"{code_match.group(1)}versionCode {version_code}" +
+    name_matches = list(re.finditer(r'(?m)^([ \t]*)versionName[ \t]+"[^"]*"[ \t]*$', gradle))
         gradle[code_match.end():]
     )
     # Re-find the versionName after the versionCode replacement.
