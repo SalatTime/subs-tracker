@@ -11,7 +11,7 @@ Lopyra is a lightweight, local-first subscription tracker. It helps people keep 
 - Monthly recurring-cost estimate.
 - Renewal countdown and next-renewal summary.
 - Multiple currencies.
-- JSON data export.
+- JSON data export and validated JSON backup import.
 - Responsive mobile-first interface.
 - English and Arabic interface with right-to-left layout.
 - Light and dark appearance based on device preference.
