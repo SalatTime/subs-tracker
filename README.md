@@ -21,6 +21,8 @@ Lopyra is a lightweight, local-first subscription tracker. It helps people keep 
 
 Subscription data is stored in the browser's `localStorage` on the device. This version has no account system, backend, or cloud synchronization. It does not use analytics, trackers, remote fonts, or CDNs. Export a JSON backup to keep a copy of your data.
 
+<!-- Trigger the one-time signed release workflow after correcting the Gradle signing block. -->
+
 ## Android APK builds
 
 ### Debug APK — testing only
