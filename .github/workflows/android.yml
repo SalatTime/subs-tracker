@@ -1,0 +1,85 @@
+name: Android debug APK
+
+on:
+  push:
+    branches:
+      - android-apk
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Build Lopyra debug APK
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js 20
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Set up Java 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - name: Set up Android SDK
+        shell: bash
+        run: |
+          echo "ANDROID_HOME=$ANDROID_HOME"
+          SDKMANAGER="$(find "$ANDROID_HOME/cmdline-tools" -type f -name sdkmanager | head -n 1)"
+          if [ -z "$SDKMANAGER" ]; then
+            echo "Android SDK command-line tools were not found on the runner."
+            exit 1
+          fi
+          set +o pipefail
+          yes | "$SDKMANAGER" --licenses
+          set -o pipefail
+          "$SDKMANAGER" --install "platform-tools" "platforms;android-35" "build-tools;35.0.0"
+
+      - name: Install npm dependencies
+        run: npm install
+
+      - name: Stage PWA files
+        run: node scripts/build-web.mjs
+
+      - name: Generate PNG icon and splash sources
+        run: node scripts/make-icons.mjs
+
+      - name: Add Android platform if missing
+        run: |
+          if [ ! -d android ]; then
+            npx cap add android
+          else
+            echo "android/ already exists; preserving it."
+          fi
+
+      - name: Generate Android launcher and splash resources
+        run: npx @capacitor/assets generate --android --iconBackgroundColor '#102D33' --splashBackgroundColor '#102D33'
+
+      - name: Sync Capacitor Android project
+        run: npx cap sync android
+
+      - name: Apply Lopyra Android system bar colors
+        run: python3 scripts/patch-android-theme.py android/app/src/main/res/values/styles.xml
+
+      - name: Show patched Android styles
+        run: cat android/app/src/main/res/values/styles.xml
+
+      - name: Build debug APK
+        run: |
+          cd android
+          ./gradlew assembleDebug
+
+      - name: Upload debug APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: lopyra-debug-apk
+          path: android/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
+          retention-days: 14
