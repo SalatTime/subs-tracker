@@ -255,6 +255,11 @@ export function resolveLocale(preferredLanguage = "en") {
   return SUPPORTED_LOCALES.includes(language) ? language : "en";
 }
 
+export function hasTranslation(key, locale = "en") {
+  const language = SUPPORTED_LOCALES.includes(locale) ? locale : "en";
+  return Object.hasOwn(MESSAGES[language], key);
+}
+
 export function translate(key, locale = "en") {
   const language = SUPPORTED_LOCALES.includes(locale) ? locale : "en";
   return MESSAGES[language][key] ?? MESSAGES.en[key] ?? key;
