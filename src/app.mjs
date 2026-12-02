@@ -281,17 +281,10 @@ async function connectGoogleAccount(button, statusNode, fromWelcome = false) {
   if (fromWelcome) $("welcomeContinueWithoutAccount").disabled = true;
   statusNode.textContent = translate("googleSigningIn", locale);
 
-  let uiTimeoutId;
   try {
-    // Native Credential Manager also has a cancellation timeout. This longer
-    // UI watchdog protects the screen if a native bridge callback is lost.
-    const uiTimeout = new Promise((_, reject) => {
-      uiTimeoutId = setTimeout(
-        () => reject(new Error("Google sign-in timed out. Please try again.")),
-        75000
-      );
-    });
-    await Promise.race([signInWithGoogle(localStorage), uiTimeout]);
+    // The native provider owns the ActivityResult callback and resolves this
+    // promise with the selected account or a real Google authentication error.
+    await signInWithGoogle(localStorage);
     renderGoogleAccount(translate("googleConnected", locale));
     if (fromWelcome) {
       completeFirstRunWelcome();
@@ -306,7 +299,6 @@ async function connectGoogleAccount(button, statusNode, fromWelcome = false) {
     if (fromWelcome) statusNode.textContent = message;
     else renderGoogleAccount(message);
   } finally {
-    if (uiTimeoutId !== undefined) clearTimeout(uiTimeoutId);
     googleSignInInFlight = false;
     button.disabled = !isGoogleSignInConfigured();
     if (fromWelcome) $("welcomeContinueWithoutAccount").disabled = false;
