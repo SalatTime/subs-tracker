@@ -16,7 +16,9 @@ const valid = {
   price: 9.99,
   currency: "DZD",
   cycle: "month",
-  date: "2027-01-31"
+  date: "2027-01-31",
+  category: "other",
+  trialEndDate: null
 };
 
 function memoryStorage(initial = null) {
@@ -49,7 +51,9 @@ test("subscription validation rejects malformed records", () => {
     { ...valid, currency: "XYZ" },
     { ...valid, cycle: "daily" },
     { ...valid, date: "2027-02-29" },
-    { ...valid, date: "2027-13-01" }
+    { ...valid, date: "2027-13-01" },
+    { ...valid, category: "invalid" },
+    { ...valid, trialEndDate: "2027-02-30" }
   ];
   for (const item of invalidCases) assert.throws(() => validateSubscription(item));
 });
@@ -124,7 +128,9 @@ test("backup import accepts legacy wrapper and field aliases", () => {
     price: 12.5,
     currency: "DZD",
     cycle: "month",
-    date: "2027-02-15"
+    date: "2027-02-15",
+    category: "other",
+    trialEndDate: null
   }]);
 });
 
@@ -147,4 +153,16 @@ test("legacy import rejects records with missing required billing data", () => {
   assert.throws(
     () => parseBackupSubscriptions(JSON.stringify({ items: [{ name: "Broken" }] }))
   );
+});
+
+test("subscription validation preserves category and optional free trial date", () => {
+  assert.deepEqual(validateSubscription({ ...valid, category: "entertainment", trialEndDate: "2027-02-01" }), {
+    ...valid, category: "entertainment", trialEndDate: "2027-02-01"
+  });
+});
+
+test("legacy records migrate with safe defaults for category and trial date", () => {
+  const migrated = parseSubscriptions(JSON.stringify([{ ...valid, category: undefined, trialEndDate: undefined }]));
+  assert.equal(migrated[0].category, "other");
+  assert.equal(migrated[0].trialEndDate, null);
 });
