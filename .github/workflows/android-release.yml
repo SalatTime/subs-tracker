@@ -60,10 +60,13 @@ jobs:
           fi
 
       - name: Generate Android launcher and splash resources
-        run: npx @capacitor/assets generate --android --iconBackgroundColor '#102D33' --splashBackgroundColor '#102D33'
+        run: npx @capacitor/assets generate --android --iconBackgroundColor '#062E34' --splashBackgroundColor '#062E34'
 
       - name: Sync Capacitor Android project
         run: npx cap sync android
+
+      - name: Apply Lopyra Android themed monochrome icon
+        run: python3 scripts/patch-android-icons.py android/app/src/main/res
 
       - name: Apply Lopyra Android system bar colors
         run: python3 scripts/patch-android-theme.py android/app/src/main/res/values/styles.xml

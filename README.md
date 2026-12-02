@@ -1,6 +1,7 @@
 # Lopyra
 
-**Subscriptions, in rhythm.**
+**Subscriptions, in rhythm.**  
+Store title recommendation: **Lopyra: Subscriptions & Bills**.
 
 Lopyra is a lightweight, local-first subscription tracker. It helps people keep recurring services, renewal dates and costs visible in one place.
 
@@ -84,4 +85,4 @@ Then open `http://localhost:8000`.
 
 ## Brand identity
 
-The working product name is **Lopyra**. See [`BRAND.md`](BRAND.md) for the naming rationale, design concept, palette and logo usage. The name has not received formal trademark or domain clearance.
+The Android launcher name remains **Lopyra**. For a public store listing, use **Lopyra: Subscriptions & Bills** as the descriptive title. See [BRAND.md](BRAND.md) for the naming rationale, palette, icon safe zones and asset generation.

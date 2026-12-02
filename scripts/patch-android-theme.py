@@ -1,6 +1,6 @@
 import sys, xml.etree.ElementTree as ET
 from pathlib import Path
-vals = {"android:statusBarColor": "#102D33", "android:navigationBarColor": "#102D33", "android:windowLightStatusBar": "false"}
+vals = {"android:statusBarColor": "#062E34", "android:navigationBarColor": "#062E34", "android:windowLightStatusBar": "false"}
 files = [Path(a) for a in sys.argv[1:]]
 if not files:
     raise SystemExit("No styles.xml given")
