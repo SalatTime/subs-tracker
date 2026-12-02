@@ -37,5 +37,24 @@ class GoogleAuthSetupTests(unittest.TestCase):
             self.assertIn("handleGoogleLoginIntent(requestCode, data)", patched)
             self.assertFalse(MODULE.patch_activity(path))
 
+    def test_patches_v783_google_provider_for_identity_only_login(self):
+        source = """public class GoogleProvider {
+    private void handleSignInResult(GetCredentialResponse result, PluginCall call) {
+        GoogleIdTokenCredential googleIdTokenCredential = GoogleIdTokenCredential.createFrom(credential.getData());
+                    ListenableFuture<AuthorizationResult> future = getAuthorizationResult(forceRefreshToken);
+    }
+}
+"""
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "GoogleProvider.java"
+            path.write_text(source, encoding="utf-8")
+            self.assertTrue(MODULE.patch_google_provider(path))
+            patched = path.read_text(encoding="utf-8")
+            self.assertIn("LOPYRA_AUTH_ONLY_GOOGLE_LOGIN", patched)
+            self.assertIn("isLopyraAuthenticationOnlyScopes()", patched)
+            self.assertIn('resultObj.put("idToken", googleIdTokenCredential.getIdToken())', patched)
+            self.assertIn("call.resolve(response)", patched)
+            self.assertFalse(MODULE.patch_google_provider(path))
+
 if __name__ == "__main__":
     unittest.main()
