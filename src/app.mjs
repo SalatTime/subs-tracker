@@ -6,8 +6,9 @@ import { SERVICE_SUGGESTIONS, searchServiceSuggestions } from "./domain/services
 import { summarizeSpending, getBudgetStatus } from "./domain/finance.mjs";
 import { getCalendarGrid, getEventsForMonth } from "./domain/calendar.mjs";
 import {
-  areRemindersEnabled, disableReminders, enableReminders, isNativeReminderAvailable,
-  synchronizeReminders
+  areRemindersEnabled, disableReminders, enableReminders, getReminderSettings,
+  isNativeReminderAvailable, saveReminderSettings as persistReminderSettings,
+  sendTestNotification, synchronizeReminders
 } from "./platform/notification-manager.mjs";
 
 const $ = (id) => document.getElementById(id);
@@ -139,6 +140,10 @@ function applyLanguage() {
   "currencyNote": "currencyNote",
   "remindersTitle": "remindersTitle",
   "remindersDescription": "remindersDescription",
+  "reminderTimeLabel": "reminderTime",
+  "reminderFrequencyLabel": "reminderFrequency",
+  "saveReminderSettings": "reminderSave",
+  "testReminder": "reminderTest",
   "backupTitle": "backupTitle",
   "backupDescription": "backupDescription",
   "exportBackup": "backupExport",
@@ -157,6 +162,16 @@ function applyLanguage() {
   $("bottomNav").setAttribute("aria-label", translate("navigationLabel", locale));
   $("language").value = locale;
   $("language").setAttribute("aria-label", translate("languageLabel", locale));
+  const frequencyLabels = {
+    "1": "reminderOnce",
+    "2": "reminderTwice",
+    "3": "reminderThree",
+    "4": "reminderFour"
+  };
+  for (const [value, key] of Object.entries(frequencyLabels)) {
+    const option = $("reminderFrequency").querySelector('option[value="' + value + '"]');
+    if (option) option.textContent = translate(key, locale);
+  }
   const categories = ["entertainment", "productivity", "cloud", "gaming", "social", "education", "health", "other"];
   for (const category of categories) {
     const option = $("category").querySelector('option[value="' + category + '"]');
@@ -297,6 +312,9 @@ function renderReminderStatus() {
   $("remindersPanel").hidden = !native;
   if (!native) return;
   const enabled = areRemindersEnabled(localStorage);
+  const settings = getReminderSettings(localStorage);
+  $("reminderTime").value = settings.time;
+  $("reminderFrequency").value = String(settings.frequency);
   $("reminderToggle").textContent = translate(enabled ? "remindersDisable" : "remindersEnable", locale);
   $("reminderStatus").textContent = enabled
     ? translate("remindersEnabled", locale)
@@ -631,6 +649,32 @@ $("calendarGrid").addEventListener("click", (event) => {
   const [year, month] = selectedCalendarDate.split("-").map(Number);
   calendarView = new Date(year, month - 1, 1);
   renderCalendar();
+});
+
+$("saveReminderSettings").addEventListener("click", async () => {
+  try {
+    persistReminderSettings({
+      time: $("reminderTime").value,
+      frequency: Number($("reminderFrequency").value)
+    }, localStorage);
+    if (areRemindersEnabled(localStorage)) {
+      await synchronizeReminders(items, locale);
+    }
+    $("reminderStatus").textContent = translate("reminderSettingsSaved", locale);
+  } catch {
+    $("reminderStatus").textContent = translate("reminderTestFailed", locale);
+  }
+});
+
+$("testReminder").addEventListener("click", async () => {
+  try {
+    const result = await sendTestNotification(locale);
+    $("reminderStatus").textContent = result.granted
+      ? translate("reminderTestScheduled", locale)
+      : translate("remindersDenied", locale);
+  } catch {
+    $("reminderStatus").textContent = translate("reminderTestFailed", locale);
+  }
 });
 
 $("reminderToggle").addEventListener("click", async () => {

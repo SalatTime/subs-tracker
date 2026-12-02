@@ -2,10 +2,30 @@ import { addDays, getBillingOccurrence } from "./calendar.mjs";
 import { translate } from "../i18n/messages.mjs";
 
 export const REMINDER_OFFSETS = Object.freeze([7, 3, 1, 0]);
+export const DEFAULT_REMINDER_SETTINGS = Object.freeze({ time: "09:00", frequency: 2 });
 
-function dateAtNine(dateValue) {
+const FREQUENCY_OFFSETS = Object.freeze({
+  1: Object.freeze([0]),
+  2: Object.freeze([1, 0]),
+  3: Object.freeze([3, 1, 0]),
+  4: Object.freeze([7, 3, 1, 0])
+});
+
+export function normalizeReminderSettings(input = {}) {
+  const time = typeof input.time === "string" && /^(?:[01]\d|2[0-3]):[0-5]\d$/.test(input.time)
+    ? input.time
+    : DEFAULT_REMINDER_SETTINGS.time;
+  const requestedFrequency = Number(input.frequency);
+  const frequency = Object.hasOwn(FREQUENCY_OFFSETS, requestedFrequency)
+    ? requestedFrequency
+    : DEFAULT_REMINDER_SETTINGS.frequency;
+  return { time, frequency };
+}
+
+function dateAtTime(dateValue, time) {
   const [year, month, day] = dateValue.split("-").map(Number);
-  return new Date(year, month - 1, day, 9, 0, 0, 0);
+  const [hour, minute] = time.split(":").map(Number);
+  return new Date(year, month - 1, day, hour, minute, 0, 0);
 }
 
 function notificationId(value, used) {
@@ -28,7 +48,14 @@ function interpolate(template, values) {
   );
 }
 
-export function buildReminderNotifications(subscriptions, locale = "en", now = new Date()) {
+export function buildReminderNotifications(
+  subscriptions,
+  locale = "en",
+  now = new Date(),
+  settings = DEFAULT_REMINDER_SETTINGS
+) {
+  const preferences = normalizeReminderSettings(settings);
+  const offsets = FREQUENCY_OFFSETS[preferences.frequency];
   const usedIds = new Set();
   const notifications = [];
   const today = now.getFullYear() + "-" +
@@ -37,9 +64,9 @@ export function buildReminderNotifications(subscriptions, locale = "en", now = n
 
   const addTargetReminders = (item, target) => {
     const before = notifications.length;
-    for (const days of REMINDER_OFFSETS) {
+    for (const days of offsets) {
       const reminderDate = addDays(target.date, -days);
-      const at = dateAtNine(reminderDate);
+      const at = dateAtTime(reminderDate, preferences.time);
       if (at.getTime() <= now.getTime()) continue;
 
       const kindKey = target.kind === "trial" ? "reminderTrial" : "reminderRenewal";

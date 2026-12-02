@@ -7,11 +7,35 @@ const base = {
   cycle: "month", date: "2027-01-10", category: "entertainment", trialEndDate: null
 };
 
-test("renewal reminders are scheduled 7, 3, 1 and 0 days before at 9am", () => {
-  const reminders = buildReminderNotifications([base], "en", new Date(2027, 0, 1, 8));
-  const firstRenewal = reminders.filter((item) => item.extra.date === "2027-01-10");
-  assert.deepEqual(firstRenewal.map((item) => item.extra.daysBefore), [7, 3, 1, 0]);
+function renewalReminders(settings, now = new Date(2027, 0, 1, 8)) {
+  return buildReminderNotifications([base], "en", now, settings)
+    .filter((item) => item.extra.date === "2027-01-10");
+}
+
+test("default reminder preference sends two alerts: one day before and on the due day", () => {
+  const firstRenewal = renewalReminders(undefined);
+  assert.deepEqual(firstRenewal.map((item) => item.extra.daysBefore), [1, 0]);
   assert.equal(firstRenewal[0].schedule.at.getHours(), 9);
+});
+
+test("four-alert preference preserves the full 7, 3, 1 and 0 day schedule", () => {
+  const firstRenewal = renewalReminders({ time: "09:00", frequency: 4 });
+  assert.deepEqual(firstRenewal.map((item) => item.extra.daysBefore), [7, 3, 1, 0]);
+});
+
+test("custom time and three-alert preference are applied to every alert", () => {
+  const firstRenewal = renewalReminders({ time: "18:25", frequency: 3 });
+  assert.deepEqual(firstRenewal.map((item) => item.extra.daysBefore), [3, 1, 0]);
+  assert.ok(firstRenewal.every((item) =>
+    item.schedule.at.getHours() === 18 && item.schedule.at.getMinutes() === 25
+  ));
+});
+
+test("single-alert preference schedules only the due-day notification", () => {
+  const firstRenewal = renewalReminders({ time: "07:30", frequency: 1 });
+  assert.deepEqual(firstRenewal.map((item) => item.extra.daysBefore), [0]);
+  assert.equal(firstRenewal[0].schedule.at.getHours(), 7);
+  assert.equal(firstRenewal[0].schedule.at.getMinutes(), 30);
 });
 
 test("free-trial reminders are distinct and notification ids are unique", () => {

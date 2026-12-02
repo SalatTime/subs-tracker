@@ -1,9 +1,12 @@
 import { Capacitor } from "@capacitor/core";
 import { LocalNotifications } from "@capacitor/local-notifications";
-import { buildReminderNotifications } from "../domain/reminders.mjs";
+import { buildReminderNotifications, DEFAULT_REMINDER_SETTINGS, normalizeReminderSettings } from "../domain/reminders.mjs";
+import { translate } from "../i18n/messages.mjs";
 
 export const REMINDERS_ENABLED_KEY = "lopyra.reminders.enabled.v1";
 export const REMINDER_NOTIFICATION_IDS_KEY = "lopyra.reminders.notificationIds.v1";
+export const REMINDER_SETTINGS_KEY = "lopyra.reminders.settings.v1";
+const TEST_NOTIFICATION_ID = 2147483647;
 
 function readNotificationIds(storage) {
   try {
@@ -16,6 +19,26 @@ function readNotificationIds(storage) {
 
 function writeNotificationIds(storage, ids) {
   storage.setItem(REMINDER_NOTIFICATION_IDS_KEY, JSON.stringify(ids));
+}
+
+export function getReminderSettings(storage = localStorage) {
+  try {
+    const raw = JSON.parse(storage.getItem(REMINDER_SETTINGS_KEY) || "null");
+    return normalizeReminderSettings(raw || DEFAULT_REMINDER_SETTINGS);
+  } catch {
+    return { ...DEFAULT_REMINDER_SETTINGS };
+  }
+}
+
+export function saveReminderSettings(settings, storage = localStorage) {
+  if (!settings || typeof settings.time !== "string" ||
+      !/^(?:[01]\d|2[0-3]):[0-5]\d$/.test(settings.time) ||
+      ![1, 2, 3, 4].includes(Number(settings.frequency))) {
+    throw new TypeError("Invalid reminder preferences.");
+  }
+  const normalized = normalizeReminderSettings(settings);
+  storage.setItem(REMINDER_SETTINGS_KEY, JSON.stringify(normalized));
+  return normalized;
 }
 
 export function isNativeReminderAvailable() {
@@ -51,7 +74,9 @@ export async function synchronizeReminders(subscriptions, locale, storage = loca
     await LocalNotifications.cancel({ notifications: previousIds.map((id) => ({ id })) });
   }
 
-  const notifications = buildReminderNotifications(subscriptions, locale);
+  const notifications = buildReminderNotifications(
+    subscriptions, locale, new Date(), getReminderSettings(storage)
+  );
   if (notifications.length) {
     await LocalNotifications.schedule({ notifications });
   }
@@ -65,6 +90,20 @@ export async function enableReminders(subscriptions, locale, storage = localStor
   storage.setItem(REMINDERS_ENABLED_KEY, "true");
   const result = await synchronizeReminders(subscriptions, locale, storage);
   return { ...result, granted: true };
+}
+
+export async function sendTestNotification(locale = "en") {
+  const permission = await requestReminderPermission();
+  if (!permission.granted) return permission;
+  await LocalNotifications.schedule({
+    notifications: [{
+      id: TEST_NOTIFICATION_ID,
+      title: translate("reminderTestTitle", locale),
+      body: translate("reminderTestBody", locale),
+      schedule: { at: new Date(Date.now() + 10000), allowWhileIdle: true }
+    }]
+  });
+  return { ...permission, scheduled: true };
 }
 
 export async function disableReminders(storage = localStorage) {
