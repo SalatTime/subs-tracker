@@ -263,7 +263,6 @@ function renderReminderStatus() {
   if (!native) return;
   const enabled = areRemindersEnabled(localStorage);
   $("reminderToggle").textContent = translate(enabled ? "remindersDisable" : "remindersEnable", locale);
-  $("remindersStatus").textContent = "";
   $("reminderStatus").textContent = enabled
     ? translate("remindersEnabled", locale)
     : translate("remindersDescription", locale);
@@ -480,8 +479,9 @@ async function refreshDeviceReminders() {
   renderReminderStatus();
   if (areRemindersEnabled(localStorage)) {
     try {
-      await synchronizeReminders(items, locale);
+      const result = await synchronizeReminders(items, locale);
       renderReminderStatus();
+      if (result.permissionDenied) $("reminderStatus").textContent = translate("remindersDenied", locale);
     } catch {
       $("reminderStatus").textContent = translate("remindersDenied", locale);
     }
