@@ -1,6 +1,5 @@
 #!/usr/bin/env python3
 """Add Android's user-approved exact-alarm permission to the generated manifest."""
-import re
 import sys
 from pathlib import Path
 
@@ -13,12 +12,21 @@ def patch_manifest(path: Path) -> bool:
     content = path.read_text(encoding="utf-8")
     if "android.permission.SCHEDULE_EXACT_ALARM" in content:
         return False
-    application = re.search(r"(?m)^([ \\t]*)<application\\b", content)
-    if application is None:
+
+    application_position = content.find("<application")
+    if application_position < 0:
         raise ValueError("Android manifest has no <application> element.")
-    indent = application.group(1)
-    insertion = f"{indent}{PERMISSION}\\n"
-    path.write_text(content[:application.start()] + insertion + content[application.start():], encoding="utf-8")
+
+    line_start = content.rfind("\\n", 0, application_position) + 1
+    indent = content[line_start:application_position]
+    if indent.strip():
+        raise ValueError("The <application> element must start on its own line.")
+
+    insertion = indent + PERMISSION + "\\n"
+    path.write_text(
+        content[:application_position] + insertion + content[application_position:],
+        encoding="utf-8",
+    )
     return True
 
 
