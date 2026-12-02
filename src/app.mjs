@@ -460,12 +460,10 @@ $("reminderToggle").addEventListener("click", async () => {
       return;
     }
     const result = await enableReminders(items, locale, localStorage);
-    if (!result.granted) {
-      $("reminderStatus").textContent = translate("remindersDenied", locale);
-    } else {
-      $("reminderStatus").textContent = translate("remindersEnabled", locale);
-    }
     renderReminderStatus();
+    $("reminderStatus").textContent = result.granted
+      ? translate("remindersEnabled", locale)
+      : translate("remindersDenied", locale);
   } catch {
     $("reminderStatus").textContent = translate("remindersDenied", locale);
   }
