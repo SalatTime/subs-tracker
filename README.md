@@ -24,7 +24,18 @@ Lopyra is a lightweight, local-first subscription tracker. It helps people keep 
 
 ## Privacy
 
-Subscription data is stored in the browser's `localStorage` on the device. This version has no account system, backend, or cloud synchronization; Gmail/Google sign-in is not yet connected. The existing JSON export/import remains the backup route until a real, user-scoped cloud sync service is configured. It does not use analytics, trackers, remote fonts, or CDNs. Your subscriptions, categories, trial dates and budget remain on this device. Android reminders are optional and require notification permission. Android 12+ may also ask for separate “Alarms & reminders” access so chosen times can be followed more reliably; if declined, notifications remain best-effort and may be delayed.
+Subscription data is stored in the browser's `localStorage` on the device. Optional Google sign-in links a basic Google identity (email and public profile) to this device only. It does not request Gmail, Drive, contacts, or Calendar access, and this local-first version does not send your subscriptions or Google ID token to a Lopyra backend. Google sign-in does not back up or synchronize your data; use the existing JSON export/import for backup. The app does not use analytics, trackers, remote fonts, or CDNs. Your subscriptions, categories, trial dates, budget, and displayed Google profile remain on this device. Android reminders are optional and require notification permission. Android 12+ may also ask for separate “Alarms & reminders” access so chosen times can be followed more reliably; if declined, notifications remain best-effort and may be delayed.
+
+## Google sign-in setup (one time)
+
+Google sign-in uses Android Credential Manager and requests only basic OpenID/email/profile identity. The Android OAuth client and Web OAuth client must belong to the same Google Cloud project.
+
+1. In Google Cloud Console, create a **Web application** OAuth client and copy its client ID.
+2. Create an **Android** OAuth client using package name `com.salattime.lopyra` and the release SHA-1 fingerprint printed in the signed-release workflow log.
+3. In this GitHub repository, open **Settings → Secrets and variables → Actions → Variables** and add `GOOGLE_WEB_CLIENT_ID` with the Web application client ID. This is a public OAuth client identifier, not a private key.
+4. Re-run the signed-release workflow. If the Google consent screen is in Testing mode, add your Google account to its test-user list.
+
+Do not put an Android client ID into `GOOGLE_WEB_CLIENT_ID`; the app needs the **Web** client ID there. Google sign-in remains disabled in builds where this variable is empty. No Firebase project or `google-services.json` is required for this device-only identity connection.
 
 ## Android APK builds
 
