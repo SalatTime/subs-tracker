@@ -1,4 +1,4 @@
-const CACHE = "lopyra-shell-v6";
+const CACHE = "lopyra-shell-v7";
 const CORE = [
   "./", "./index.html", "./manifest.webmanifest", "./icon.svg", "./logo.svg", "./icon-192.png", "./icon-512.png",
   "./app.js",
@@ -25,13 +25,29 @@ self.addEventListener("fetch", event => {
   if (event.request.method !== "GET") return;
   const url = new URL(event.request.url);
   if (url.origin !== self.location.origin) return;
-  if (event.request.mode === "navigate") {
+
+  const freshPaths = new Set(["/", "/index.html", "/app.js", "/src/app.mjs", "/src/i18n/messages.mjs", "/manifest.webmanifest"]);
+  const path = url.pathname;
+  const mustRefresh = event.request.mode === "navigate" || freshPaths.has(path);
+
+  if (mustRefresh) {
     event.respondWith(fetch(event.request).then(response => {
-      const copy = response.clone();
-      caches.open(CACHE).then(cache => cache.put("./index.html", copy));
+      if (response && response.ok) {
+        const copy = response.clone();
+        event.waitUntil(caches.open(CACHE).then(cache => cache.put(event.request, copy)));
+      }
       return response;
-    }).catch(() => caches.match("./index.html")));
+    }).catch(() => caches.match(event.request).then(cached => cached || caches.match("./index.html"))));
     return;
   }
-  event.respondWith(caches.match(event.request).then(cached => cached || fetch(event.request)));
+
+  event.respondWith(caches.match(event.request).then(cached =>
+    cached || fetch(event.request).then(response => {
+      if (response && response.ok) {
+        const copy = response.clone();
+        event.waitUntil(caches.open(CACHE).then(cache => cache.put(event.request, copy)));
+      }
+      return response;
+    })
+  ));
 });

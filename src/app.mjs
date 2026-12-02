@@ -143,7 +143,8 @@ function applyLanguage() {
   "saveButton": "save"
 };
   for (const [id, key] of Object.entries(textFields)) {
-    $(id).textContent = translate(key, locale);
+    const element = $(id);
+    if (element) element.textContent = translate(key, locale);
   }
   $("name").placeholder = translate("servicePlaceholder", locale);
   $("serviceSearch").placeholder = translate("serviceSearchPlaceholder", locale);
@@ -393,8 +394,6 @@ function render() {
 
   if (storageReadError) {
     showNotice(translate("storageError", locale));
-    $("add").disabled = true;
-    $("homeAdd").disabled = true;
   }
 }
 
@@ -418,10 +417,9 @@ function openEditor(item) {
 $("add").addEventListener("click", () => openEditor());
 $("homeAdd").addEventListener("click", () => openEditor());
 $("overviewViewAll").addEventListener("click", () => setActiveView("subscriptions"));
-$("bottomNav").addEventListener("click", (event) => {
-  const button = event.target.closest("[data-view]");
-  if (button) setActiveView(button.dataset.view);
-});
+for (const button of $("bottomNav").querySelectorAll("[data-view]")) {
+  button.addEventListener("click", () => setActiveView(button.dataset.view));
+}
 $("upcomingList").addEventListener("click", (event) => {
   const button = event.target.closest("[data-upcoming-id]");
   if (!button) return;
@@ -469,7 +467,10 @@ $("cancel").addEventListener("click", () => $("editor").close());
 
 $("form").addEventListener("submit", async (event) => {
   event.preventDefault();
-  if (storageReadError) return;
+  if (storageReadError) {
+    showNotice(translate("storageError", locale));
+    return;
+  }
 
   const record = {
     id: editing || globalThis.crypto?.randomUUID?.() || String(Date.now()),
