@@ -1,7 +1,7 @@
-const CACHE = "lopyra-shell-v3";
+const CACHE = "lopyra-shell-v4";
 const CORE = [
   "./", "./index.html", "./manifest.webmanifest", "./icon.svg", "./logo.svg",
-  "./src/app.mjs",
+  "./app.js",
   "./src/domain/billing.mjs",
   "./src/domain/dates.mjs",
   "./src/domain/services.mjs",

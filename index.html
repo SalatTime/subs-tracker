@@ -33,6 +33,33 @@ label{display:block;font-size:13px;color:var(--muted);margin:13px 0 5px}input,se
 .service-icon{flex:0 0 29px;width:29px;height:29px;display:grid;place-items:center;border-radius:9px;background:var(--service-color);color:var(--service-icon-color,#fff);font-weight:800;font-size:15px}
 .service-name{min-width:0;overflow-wrap:anywhere;font-weight:650}.custom-icon{background:var(--accent);color:#fff}.service-empty{grid-column:1/-1;color:var(--muted);font-size:12px;padding:5px 3px;margin:0}
 .notice{padding:12px;border-radius:12px;background:#fff0d9;color:#8a451b;font-size:13px}.notice[hidden]{display:none}button:disabled{opacity:.55;cursor:not-allowed}
+.feature-panel{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:17px;margin:16px 0}
+.panel-heading{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:12px}
+.panel-heading h2,.feature-panel h2{font-size:17px;margin:0}.muted-copy{color:var(--muted);font-size:12px;margin:5px 0 12px}
+.budget-fields{display:grid;grid-template-columns:1fr 110px;gap:9px;align-items:end}.budget-fields label{margin-top:0}
+.progress-track,.category-track{height:9px;background:var(--line);border-radius:999px;overflow:hidden;margin-top:8px}
+.progress-fill,.category-fill{height:100%;border-radius:999px;background:var(--accent);transition:width .2s ease}
+.progress-fill.over{background:var(--warn)}.budget-status{font-size:13px;color:var(--muted);margin:8px 0 0}
+.category-currency{font-size:12px;font-weight:750;color:var(--muted);margin:13px 0 6px}
+.category-row{margin:8px 0}.category-head{display:flex;justify-content:space-between;gap:10px;font-size:12px}.category-head strong{font-weight:650}
+.calendar-top{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:12px}
+.calendar-month{font-weight:750;font-size:14px;flex:1;text-align:center}
+.calendar-nav{border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink);width:36px;height:36px}
+.calendar-grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}
+.calendar-weekday{text-align:center;color:var(--muted);font-size:10px;padding:4px 0}
+.calendar-day{position:relative;min-height:43px;border:1px solid transparent;border-radius:9px;background:var(--bg);color:var(--ink);font-size:12px;padding:5px 2px}
+.calendar-day.outside{opacity:.35}.calendar-day.selected{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 12%,var(--card))}
+.calendar-day.today{font-weight:850;box-shadow:inset 0 0 0 1px var(--accent)}
+.calendar-day.has-events:after{content:"";position:absolute;bottom:4px;left:50%;transform:translateX(-50%);width:5px;height:5px;border-radius:50%;background:var(--accent)}
+.calendar-day.has-trial:after{background:#d97706}
+.calendar-events{border-top:1px solid var(--line);margin-top:12px;padding-top:10px}
+.calendar-event{display:flex;align-items:center;gap:9px;padding:8px 0;font-size:12px}
+.event-mark{width:8px;height:8px;border-radius:50%;background:var(--accent);flex:0 0 8px}.event-mark.trial{background:#d97706}
+.calendar-event-name{font-weight:650;flex:1}.calendar-event-meta{color:var(--muted);text-align:end}
+.reminder-row{display:flex;align-items:center;gap:12px;justify-content:space-between}
+.reminder-copy{flex:1;min-width:0}.reminder-copy strong{display:block;font-size:14px}.reminder-copy p{font-size:12px;color:var(--muted);margin:3px 0 0}
+.reminder-button{flex:0 0 auto;max-width:145px;white-space:normal;font-size:12px}
+@media(max-width:390px){.calendar-day{min-height:37px}.budget-fields{grid-template-columns:1fr 100px}.reminder-row{align-items:flex-start;flex-direction:column}.reminder-button{max-width:none;width:100%}}
 @media(min-width:560px){main{padding-top:30px}.summary{padding:25px}.total{font-size:42px}}
 </style>
 </head>
@@ -41,6 +68,38 @@ label{display:block;font-size:13px;color:var(--muted);margin:13px 0 5px}input,se
 <header class="top"><div class="brand"><img src="icon.svg" alt=""><div><strong>LOPYRA</strong><small id="tagline">Subscriptions, in rhythm.</small></div></div><select class="language-select" id="language" aria-label="Language" dir="ltr"><option value="en">English</option><option value="ar">العربية</option><option value="fr">Français</option><option value="es">Español</option><option value="de">Deutsch</option><option value="pt">Português</option><option value="tr">Türkçe</option></select></header>
 <section class="summary"><div class="eyebrow" id="summaryLabel">YOUR RECURRING SPEND · MONTHLY</div><div class="total" id="monthly">$0.00</div><div class="stats"><div><span class="eyebrow" id="activeLabel">Active subscriptions</span><b id="count">0</b></div><div><span class="eyebrow" id="nextLabel">Next renewal</span><b id="next">—</b></div></div></section>
 <div class="actions"><h1 id="listTitle">Your subscriptions</h1><button class="primary" id="add">＋ Add</button></div><p id="notice" class="notice" role="status" hidden></p>
+<section class="feature-panel" id="insightsPanel">
+  <div class="panel-heading"><h2 id="analyticsTitle">Spending insights</h2></div>
+  <div class="budget-box">
+    <div class="panel-heading"><strong id="budgetTitle">Monthly budget</strong></div>
+    <div class="budget-fields">
+      <div><label id="budgetAmountLabel" for="budgetAmount">Monthly limit</label><input id="budgetAmount" type="number" min="0" step="any" placeholder="0"></div>
+      <div><label id="budgetCurrencyLabel" for="budgetCurrency">Budget currency</label><select id="budgetCurrency"><option>DZD</option><option>EUR</option><option>USD</option><option>GBP</option><option>MAD</option><option>TND</option><option>CAD</option></select></div>
+    </div>
+    <button class="secondary" id="saveBudget" type="button" style="margin-top:9px;width:100%">Save budget</button>
+    <div id="budgetFeedback" class="budget-status" aria-live="polite"></div>
+    <div id="budgetProgress" class="progress-track" hidden><div id="budgetProgressFill" class="progress-fill" style="width:0%"></div></div>
+  </div>
+  <div style="margin-top:17px"><strong id="categoryBreakdown">Spending by category</strong><div id="categoryInsights"></div></div>
+  <p id="currencyNote" class="muted-copy"></p>
+</section>
+<section class="feature-panel" id="calendarPanel">
+  <div class="calendar-top">
+    <button class="calendar-nav" id="calendarPrev" type="button" aria-label="Previous month">‹</button>
+    <strong class="calendar-month" id="calendarMonth"></strong>
+    <button class="calendar-nav" id="calendarNext" type="button" aria-label="Next month">›</button>
+  </div>
+  <h2 id="calendarTitle" style="margin-bottom:10px">Renewal calendar</h2>
+  <div id="calendarWeekdays" class="calendar-grid"></div>
+  <div id="calendarGrid" class="calendar-grid"></div>
+  <div id="calendarEvents" class="calendar-events" aria-live="polite"></div>
+</section>
+<section class="feature-panel" id="remindersPanel">
+  <div class="reminder-row">
+    <div class="reminder-copy"><strong id="remindersTitle">Device reminders</strong><p id="remindersDescription"></p><p id="reminderStatus" aria-live="polite"></p></div>
+    <button class="primary reminder-button" id="reminderToggle" type="button">Enable reminders</button>
+  </div>
+</section>
 <section id="list" aria-live="polite"></section>
 </main>
 <dialog id="editor"><form id="form" method="dialog">
@@ -51,9 +110,11 @@ label{display:block;font-size:13px;color:var(--muted);margin:13px 0 5px}input,se
 <div id="serviceOptions" class="service-grid" role="group" aria-label="Popular services"></div>
 </section>
 <label id="nameLabel" for="name">Service name</label><input id="name" maxlength="50" required placeholder="e.g. Streaming service">
+<div class="grid"><div><label id="categoryLabel" for="category">Category</label><select id="category"><option value="entertainment">Entertainment</option><option value="productivity">Productivity</option><option value="cloud">Cloud & storage</option><option value="gaming">Gaming</option><option value="social">Social</option><option value="education">Education</option><option value="health">Health & fitness</option><option value="other">Other</option></select></div><div><label id="trialEndLabel" for="trialEndDate">Free trial ends (optional)</label><input id="trialEndDate" type="date"></div></div>
+<p class="muted-copy" id="trialHelper">Set this if the service starts charging after a free trial.</p>
 <div class="grid"><div><label id="priceLabel" for="price">Price</label><input id="price" type="number" min="0.01" step="any" required></div><div><label id="currencyLabel" for="currency">Currency</label><select id="currency"><option>USD</option><option>EUR</option><option>GBP</option><option>DZD</option><option>MAD</option><option>TND</option><option>CAD</option></select></div></div>
 <div class="grid"><div><label id="cycleLabel" for="cycle">Billing cycle</label><select id="cycle"><option id="cycleMonth" value="month">Monthly</option><option id="cycleYear" value="year">Yearly</option><option id="cycleWeek" value="week">Weekly</option></select></div><div><label id="dateLabel" for="date">Next renewal</label><input id="date" type="date" required></div></div>
 <div class="modal-actions"><button class="secondary" type="button" id="cancel">Cancel</button><button class="primary" id="saveButton" type="submit">Save subscription</button></div>
 </form></dialog>
-<script type="module" src="./src/app.mjs"></script>
+<script type="module" src="./app.js"></script>
 </body></html>
