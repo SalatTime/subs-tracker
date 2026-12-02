@@ -1,5 +1,15 @@
 {
   "appId": "com.salattime.lopyra",
   "appName": "Lopyra",
-  "webDir": "www"
+  "webDir": "www",
+  "plugins": {
+    "SocialLogin": {
+      "providers": {
+        "google": true,
+        "facebook": false,
+        "apple": false,
+        "twitter": false
+      }
+    }
+  }
 }
