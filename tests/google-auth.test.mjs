@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { normalizeGoogleProfile } from "../src/platform/google-auth.mjs";
+import { normalizeGoogleProfile } from "../src/platform/google-profile.mjs";
 
 test("normalizes basic Google identity without retaining the ID token", () => {
   const profile = normalizeGoogleProfile({
