@@ -34,7 +34,15 @@ async function plugin() {
   if (!CLIENT_ID.test(clientId)) throw new Error("Google Web OAuth client ID is not configured.");
   const { SocialLogin } = await import("@capgo/capacitor-social-login");
   if (initializedClient !== clientId) {
-    await SocialLogin.initialize({ google: { webClientId: clientId, mode: "online" } });
+    await SocialLogin.initialize({
+      google: {
+        webClientId: clientId,
+        mode: "online",
+        // Lopyra only needs the Google ID token and basic profile, not Google API access tokens.
+        // Skipping the extra AuthorizationClient round-trip avoids Android login hangs.
+        skipAuthOnlyAuthorizationAfterSignIn: true
+      }
+    });
     initializedClient = clientId;
   }
   return SocialLogin;
@@ -42,7 +50,9 @@ async function plugin() {
 
 export async function signInWithGoogle(storage = localStorage) {
   const SocialLogin = await plugin();
-  const response = await SocialLogin.login({ provider: "google", options: { scopes: ["email", "profile"] } });
+  // The plugin's default OIDC scopes already provide openid, email and profile.
+  // Do not request them again as custom scopes; no Gmail or other Google API access is needed.
+  const response = await SocialLogin.login({ provider: "google" });
   if (response?.provider !== "google") throw new Error("Google sign-in did not return a Google account.");
   const profile = normalizeGoogleProfile(response.result);
   storage.setItem(GOOGLE_PROFILE_KEY, JSON.stringify(profile));
