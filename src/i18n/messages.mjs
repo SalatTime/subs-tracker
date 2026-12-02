@@ -1,4 +1,4 @@
-export const SUPPORTED_LOCALES = Object.freeze(["en", "ar"]);
+export const SUPPORTED_LOCALES = Object.freeze(["en", "ar", "fr", "es", "de", "pt", "tr"]);
 
 const MESSAGES = Object.freeze({
   en: Object.freeze({
@@ -34,7 +34,7 @@ const MESSAGES = Object.freeze({
     editPrompt: "Edit this subscription? Choose Cancel to leave it unchanged.",
     storageError: "Saved subscription data could not be read. Your existing data has been left untouched.",
     saveError: "Your changes could not be saved on this device.",
-    language: "العربية"
+    languageLabel: "Language"
   }),
   ar: Object.freeze({
     tagline: "اشتراكاتك، بتنظيم ووضوح.",
@@ -69,13 +69,190 @@ const MESSAGES = Object.freeze({
     editPrompt: "هل تريد تعديل هذا الاشتراك؟ اختر إلغاء لتركه دون تغيير.",
     storageError: "تعذرت قراءة بيانات الاشتراكات المحفوظة. تركنا بياناتك الحالية دون تغيير.",
     saveError: "تعذر حفظ التغييرات على هذا الجهاز.",
-    language: "English"
+    languageLabel: "اللغة"
+  }),
+  fr: Object.freeze({
+    tagline: "Vos abonnements, au bon rythme.",
+    monthlySpend: "VOS DÉPENSES RÉCURRENTES · PAR MOIS",
+    activeSubscriptions: "Abonnements actifs",
+    nextRenewal: "Prochain renouvellement",
+    subscriptions: "Vos abonnements",
+    add: "＋ Ajouter",
+    addTitle: "Ajouter un abonnement",
+    editTitle: "Modifier l’abonnement",
+    serviceName: "Nom du service",
+    servicePlaceholder: "Ex. : service de streaming",
+    serviceSuggestions: "Services populaires (facultatif)",
+    serviceSearchLabel: "Rechercher des services",
+    serviceSearchPlaceholder: "Rechercher un service...",
+    serviceCustom: "Autre service / personnalisé",
+    serviceNoResults: "Aucun service trouvé. Choisissez « Autre » pour saisir son nom.",
+    price: "Prix",
+    currency: "Devise",
+    billingCycle: "Périodicité",
+    monthly: "Mensuel",
+    yearly: "Annuel",
+    weekly: "Hebdomadaire",
+    nextRenewalDate: "Prochain renouvellement",
+    cancel: "Annuler",
+    save: "Enregistrer l’abonnement",
+    empty: "Aucun abonnement pour le moment. Ajoutez votre premier abonnement.",
+    overdue: "En retard",
+    today: "Aujourd’hui",
+    tomorrow: "Demain",
+    days: "jours",
+    editPrompt: "Modifier cet abonnement ? Choisissez Annuler pour ne rien changer.",
+    storageError: "Impossible de lire les abonnements enregistrés. Vos données existantes n’ont pas été modifiées.",
+    saveError: "Impossible d’enregistrer les modifications sur cet appareil.",
+    languageLabel: "Langue"
+  }),
+  es: Object.freeze({
+    tagline: "Tus suscripciones, siempre al día.",
+    monthlySpend: "TUS GASTOS RECURRENTES · AL MES",
+    activeSubscriptions: "Suscripciones activas",
+    nextRenewal: "Próxima renovación",
+    subscriptions: "Tus suscripciones",
+    add: "＋ Añadir",
+    addTitle: "Añadir suscripción",
+    editTitle: "Editar suscripción",
+    serviceName: "Nombre del servicio",
+    servicePlaceholder: "p. ej., servicio de streaming",
+    serviceSuggestions: "Servicios populares (opcional)",
+    serviceSearchLabel: "Buscar servicios",
+    serviceSearchPlaceholder: "Buscar un servicio...",
+    serviceCustom: "Otro / personalizado",
+    serviceNoResults: "No se encontró el servicio. Elige «Otro» para escribir su nombre.",
+    price: "Precio",
+    currency: "Moneda",
+    billingCycle: "Frecuencia de pago",
+    monthly: "Mensual",
+    yearly: "Anual",
+    weekly: "Semanal",
+    nextRenewalDate: "Próxima renovación",
+    cancel: "Cancelar",
+    save: "Guardar suscripción",
+    empty: "Todavía no tienes suscripciones. Añade la primera para empezar.",
+    overdue: "Vencida",
+    today: "Hoy",
+    tomorrow: "Mañana",
+    days: "días",
+    editPrompt: "¿Editar esta suscripción? Pulsa Cancelar para dejarla sin cambios.",
+    storageError: "No se pudieron leer los datos guardados. Tus datos actuales no se han modificado.",
+    saveError: "No se pudieron guardar los cambios en este dispositivo.",
+    languageLabel: "Idioma"
+  }),
+  de: Object.freeze({
+    tagline: "Deine Abos, im richtigen Takt.",
+    monthlySpend: "DEINE LAUFENDEN AUSGABEN · PRO MONAT",
+    activeSubscriptions: "Aktive Abos",
+    nextRenewal: "Nächste Verlängerung",
+    subscriptions: "Deine Abos",
+    add: "＋ Hinzufügen",
+    addTitle: "Abo hinzufügen",
+    editTitle: "Abo bearbeiten",
+    serviceName: "Name des Dienstes",
+    servicePlaceholder: "z. B. Streamingdienst",
+    serviceSuggestions: "Beliebte Dienste (optional)",
+    serviceSearchLabel: "Dienste suchen",
+    serviceSearchPlaceholder: "Dienst suchen...",
+    serviceCustom: "Sonstiger / eigener Dienst",
+    serviceNoResults: "Kein passender Dienst. Wähle „Sonstiger Dienst“, um einen Namen einzugeben.",
+    price: "Preis",
+    currency: "Währung",
+    billingCycle: "Abrechnungszeitraum",
+    monthly: "Monatlich",
+    yearly: "Jährlich",
+    weekly: "Wöchentlich",
+    nextRenewalDate: "Nächste Verlängerung",
+    cancel: "Abbrechen",
+    save: "Abo speichern",
+    empty: "Noch keine Abos vorhanden. Füge dein erstes Abo hinzu.",
+    overdue: "Überfällig",
+    today: "Heute",
+    tomorrow: "Morgen",
+    days: "Tage",
+    editPrompt: "Dieses Abo bearbeiten? Wähle Abbrechen, um nichts zu ändern.",
+    storageError: "Gespeicherte Abodaten konnten nicht gelesen werden. Deine vorhandenen Daten bleiben unverändert.",
+    saveError: "Änderungen konnten auf diesem Gerät nicht gespeichert werden.",
+    languageLabel: "Sprache"
+  }),
+  pt: Object.freeze({
+    tagline: "As suas subscrições, sempre em dia.",
+    monthlySpend: "AS SUAS DESPESAS RECORRENTES · POR MÊS",
+    activeSubscriptions: "Subscrições ativas",
+    nextRenewal: "Próxima renovação",
+    subscriptions: "As suas subscrições",
+    add: "＋ Adicionar",
+    addTitle: "Adicionar subscrição",
+    editTitle: "Editar subscrição",
+    serviceName: "Nome do serviço",
+    servicePlaceholder: "Ex.: serviço de streaming",
+    serviceSuggestions: "Serviços populares (opcional)",
+    serviceSearchLabel: "Pesquisar serviços",
+    serviceSearchPlaceholder: "Pesquisar um serviço...",
+    serviceCustom: "Outro / personalizado",
+    serviceNoResults: "Nenhum serviço encontrado. Escolha «Outro» para escrever o nome.",
+    price: "Preço",
+    currency: "Moeda",
+    billingCycle: "Periodicidade",
+    monthly: "Mensal",
+    yearly: "Anual",
+    weekly: "Semanal",
+    nextRenewalDate: "Próxima renovação",
+    cancel: "Cancelar",
+    save: "Guardar subscrição",
+    empty: "Ainda não tem subscrições. Adicione a primeira para começar.",
+    overdue: "Em atraso",
+    today: "Hoje",
+    tomorrow: "Amanhã",
+    days: "dias",
+    editPrompt: "Editar esta subscrição? Escolha Cancelar para a manter sem alterações.",
+    storageError: "Não foi possível ler os dados guardados. Os seus dados atuais não foram alterados.",
+    saveError: "Não foi possível guardar as alterações neste dispositivo.",
+    languageLabel: "Idioma"
+  }),
+  tr: Object.freeze({
+    tagline: "Aboneliklerin, kontrolün altında.",
+    monthlySpend: "DÜZENLİ HARCAMALARIN · AYLIK",
+    activeSubscriptions: "Aktif abonelikler",
+    nextRenewal: "Sonraki yenileme",
+    subscriptions: "Aboneliklerin",
+    add: "＋ Ekle",
+    addTitle: "Abonelik ekle",
+    editTitle: "Aboneliği düzenle",
+    serviceName: "Hizmet adı",
+    servicePlaceholder: "Örn. yayın hizmeti",
+    serviceSuggestions: "Popüler hizmetler (isteğe bağlı)",
+    serviceSearchLabel: "Hizmet ara",
+    serviceSearchPlaceholder: "Hizmet ara...",
+    serviceCustom: "Diğer / özel hizmet",
+    serviceNoResults: "Eşleşen hizmet bulunamadı. Adını yazmak için «Diğer» seçeneğini kullan.",
+    price: "Fiyat",
+    currency: "Para birimi",
+    billingCycle: "Ödeme sıklığı",
+    monthly: "Aylık",
+    yearly: "Yıllık",
+    weekly: "Haftalık",
+    nextRenewalDate: "Sonraki yenileme",
+    cancel: "İptal",
+    save: "Aboneliği kaydet",
+    empty: "Henüz abonelik yok. Başlamak için ilk aboneliğini ekle.",
+    overdue: "Gecikmiş",
+    today: "Bugün",
+    tomorrow: "Yarın",
+    days: "gün",
+    editPrompt: "Bu abonelik düzenlensin mi? Değişiklik yapmamak için İptal'i seç.",
+    storageError: "Kaydedilmiş abonelik verileri okunamadı. Mevcut verilerin değiştirilmedi.",
+    saveError: "Değişiklikler bu cihaza kaydedilemedi.",
+    languageLabel: "Dil"
   })
 });
 
+export const MESSAGE_KEYS = Object.freeze(Object.keys(MESSAGES.en));
+
 export function resolveLocale(preferredLanguage = "en") {
-  const language = String(preferredLanguage).toLowerCase();
-  return language === "ar" || language.startsWith("ar-") ? "ar" : "en";
+  const language = String(preferredLanguage).trim().toLowerCase().split(/[-_]/)[0];
+  return SUPPORTED_LOCALES.includes(language) ? language : "en";
 }
 
 export function translate(key, locale = "en") {
@@ -85,4 +262,16 @@ export function translate(key, locale = "en") {
 
 export function getDirection(locale) {
   return locale === "ar" ? "rtl" : "ltr";
+}
+
+export function getIntlLocale(locale) {
+  return ({
+    en: "en-US",
+    ar: "ar-DZ",
+    fr: "fr-DZ",
+    es: "es-ES",
+    de: "de-DE",
+    pt: "pt-PT",
+    tr: "tr-TR"
+  })[locale] || "en-US";
 }

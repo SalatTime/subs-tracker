@@ -13,7 +13,8 @@ Lopyra is a lightweight, local-first subscription tracker. It helps people keep 
 - Renewal countdown and next-renewal summary.
 - Multiple currencies.
 - Responsive mobile-first interface.
-- English and Arabic interface with right-to-left layout.
+- Seven interface languages: English, Arabic (RTL), French, Spanish, German, Portuguese and Turkish.
+- Automatic language detection, manual language selection and localized dates and currency formatting.
 - Light and dark appearance based on device preference.
 - PWA manifest and service-worker app-shell caching.
 
@@ -56,17 +57,7 @@ The workflow assigns a monotonically increasing Android `versionCode` from its r
 
 #### Existing customers currently using an old debug APK
 
-The previous debug APKs were signed with temporary runner-generated keys, and the old private key was not retained. This cannot be repaired by changing the next APK: Android requires the same signing identity for an in-place update.
-
-For the one-time move to the permanent release key:
-
-1. Open the old Lopyra app and export **Export backup (JSON)**.
-2. Confirm the JSON backup is saved outside the app.
-3. Uninstall the old debug APK once.
-4. Install the first permanently signed `app-release.apk`.
-5. Open Lopyra and use **Import backup (JSON)** to restore the saved subscriptions.
-
-After this migration, install future APKs from the **Android release APK** workflow directly over the existing app. Do not use debug APKs for customer updates.
+The previous debug APKs were signed with temporary runner-generated keys, and the old private key was not retained. Android requires the same signing identity for an in-place update. Do not install debug APKs over customer releases. Install future updates from the signed Android release APK workflow.
 
 ## Core tests
 

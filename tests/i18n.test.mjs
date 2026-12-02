@@ -1,33 +1,51 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { getDirection, resolveLocale, translate } from "../src/i18n/messages.mjs";
+import {
+  SUPPORTED_LOCALES,
+  MESSAGE_KEYS,
+  getDirection,
+  getIntlLocale,
+  resolveLocale,
+  translate
+} from "../src/i18n/messages.mjs";
 
-test("Arabic language tags resolve to Arabic", () => {
-  assert.equal(resolveLocale("ar"), "ar");
+test("supported locales include the seven app languages", () => {
+  assert.deepEqual(SUPPORTED_LOCALES, ["en", "ar", "fr", "es", "de", "pt", "tr"]);
+});
+
+test("locale tags and regional variants resolve correctly", () => {
   assert.equal(resolveLocale("ar-DZ"), "ar");
+  assert.equal(resolveLocale("fr-DZ"), "fr");
+  assert.equal(resolveLocale("es-MX"), "es");
+  assert.equal(resolveLocale("de-AT"), "de");
+  assert.equal(resolveLocale("pt-BR"), "pt");
+  assert.equal(resolveLocale("tr-TR"), "tr");
   assert.equal(resolveLocale("en-US"), "en");
 });
 
 test("unsupported languages safely fall back to English", () => {
-  assert.equal(resolveLocale("fr-FR"), "en");
-  assert.equal(translate("add", "fr"), "＋ Add");
+  assert.equal(resolveLocale("it-IT"), "en");
+  assert.equal(translate("add", "it"), "＋ Add");
 });
 
-test("translations exist for both supported locales", () => {
-  assert.equal(translate("add", "en"), "＋ Add");
-  assert.equal(translate("add", "ar"), "＋ إضافة");
-  assert.equal(translate("monthly", "ar"), "شهري");
+test("all interface messages exist in every supported language", () => {
+  for (const locale of SUPPORTED_LOCALES) {
+    for (const key of MESSAGE_KEYS) {
+      assert.notEqual(translate(key, locale), key, locale + " is missing " + key);
+    }
+  }
 });
 
 test("direction follows the selected locale", () => {
   assert.equal(getDirection("ar"), "rtl");
-  assert.equal(getDirection("en"), "ltr");
+  for (const locale of ["en", "fr", "es", "de", "pt", "tr"]) {
+    assert.equal(getDirection(locale), "ltr");
+  }
 });
 
-
-test("service picker labels are translated in English and Arabic", () => {
-  for (const key of ["serviceSuggestions", "serviceSearchLabel", "serviceSearchPlaceholder", "serviceCustom"]) {
-    assert.notEqual(translate(key, "en"), key);
-    assert.notEqual(translate(key, "ar"), key);
-  }
+test("currency and date formatting locales are defined", () => {
+  assert.equal(getIntlLocale("ar"), "ar-DZ");
+  assert.equal(getIntlLocale("fr"), "fr-DZ");
+  assert.equal(getIntlLocale("pt"), "pt-PT");
+  assert.equal(getIntlLocale("unknown"), "en-US");
 });

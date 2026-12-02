@@ -1,7 +1,7 @@
 import { monthlyEquivalent } from "./domain/billing.mjs";
 import { daysUntilDate } from "./domain/dates.mjs";
 import { loadSubscriptions, saveSubscriptions } from "./storage/subscriptions.mjs";
-import { getDirection, resolveLocale, translate } from "./i18n/messages.mjs";
+import { getDirection, getIntlLocale, resolveLocale, translate } from "./i18n/messages.mjs";
 import { SERVICE_SUGGESTIONS, searchServiceSuggestions } from "./domain/services.mjs";
 
 const $ = (id) => document.getElementById(id);
@@ -25,9 +25,8 @@ try {
 }
 
 function money(amount, currency) {
-  const language = locale === "ar" ? "ar-DZ" : "en";
   try {
-    return new Intl.NumberFormat(language, { style: "currency", currency }).format(amount);
+    return new Intl.NumberFormat(getIntlLocale(locale), { style: "currency", currency }).format(amount);
   } catch {
     return amount.toFixed(2) + " " + currency;
   }
@@ -79,7 +78,8 @@ function applyLanguage() {
   $("cycleWeek").textContent = translate("weekly", locale);
   $("cancel").textContent = translate("cancel", locale);
   $("saveButton").textContent = translate("save", locale);
-  $("language").textContent = translate("language", locale);
+  $("language").value = locale;
+  $("language").setAttribute("aria-label", translate("languageLabel", locale));
   render();
 }
 
@@ -128,7 +128,7 @@ function render() {
 
   const sorted = [...items].sort((a, b) => a.date.localeCompare(b.date));
   $("next").textContent = sorted.length
-    ? dateOnly(sorted[0].date).toLocaleDateString(locale === "ar" ? "ar-DZ" : "en", { month: "short", day: "numeric" })
+    ? dateOnly(sorted[0].date).toLocaleDateString(getIntlLocale(locale), { month: "short", day: "numeric" })
     : "—";
 
   $("list").innerHTML = sorted.length
@@ -154,7 +154,7 @@ function render() {
           escapeHtml(money(item.price, item.currency)) + ' / ' + escapeHtml(cycleText) +
           '</small></span><span class="due ' + (remaining <= 3 ? "soon" : "") + '">' +
           escapeHtml(dueText) + '<small>' +
-          escapeHtml(dateOnly(item.date).toLocaleDateString(locale === "ar" ? "ar-DZ" : "en")) +
+          escapeHtml(dateOnly(item.date).toLocaleDateString(getIntlLocale(locale))) +
           '</small></span></button>';
       }).join("")
     : '<p class="empty">' + escapeHtml(translate("empty", locale)) + "</p>";
@@ -215,8 +215,8 @@ $("name").addEventListener("input", () => {
     renderServiceSuggestions($("serviceSearch").value);
   }
 });
-$("language").addEventListener("click", () => {
-  locale = locale === "ar" ? "en" : "ar";
+$("language").addEventListener("change", () => {
+  locale = resolveLocale($("language").value);
   try { localStorage.setItem(LOCALE_KEY, locale); } catch {}
   applyLanguage();
 });
