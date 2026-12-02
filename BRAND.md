@@ -15,29 +15,36 @@ Use a descriptive store title where search context is useful:
 - **App Store subtitle:** Subscriptions & Bills (21 characters)
 - **Store short description:** Track subscriptions, recurring bills, free trials, budgets and renewal dates.
 
-This keeps the brand memorable while making the product category clear. Google Play and Apple both limit app names to 30 characters; Apple's listing guidance recommends using the subtitle to explain the value rather than overloading the app name.
-
-The name has not received formal trademark, domain, or app-store clearance. Search the relevant trademark registers and app stores before a commercial public launch.
+This keeps the brand memorable while making the product category clear. The name has not received formal trademark, domain, or app-store clearance; check relevant registers before a public commercial launch.
 
 ## Symbol
 
-The icon is a single recurring-payment metaphor: a mint renewal loop encloses a gold coin.
+The icon is a centered white payment card with a recurring-payment arrow and dollar mark overlapping its lower-right corner. Four small service cues (Facebook, YouTube, Netflix and Spotify) peek over the card's top edge to communicate the subscription category. They are secondary accents; the card and recurring-payment mark remain the primary silhouette. These marks are illustrative category cues and do not imply sponsorship, endorsement or payment integration with those services.
 
-- The loop communicates recurring renewals and repeating schedules.
-- The coin communicates the cost attached to each renewal.
-- No words, initials, currency sign, notification badge, or third-party brand marks appear in the icon.
-- The coin is currency-neutral, so the icon works for DZD, EUR, USD and every supported language.
-- Keep the icon artwork centered and simple enough to remain recognizable on a 48 px launcher tile.
+## Icon background
 
-## Palette
+Use a restrained, full-bleed indigo-to-plum gradient. The four corner colors are:
+
+| Corner | Hex |
+|---|---|
+| Top left | #282056 |
+| Top right | #33214F |
+| Bottom left | #322858 |
+| Bottom right | #694991 |
+
+Do not add an outer border, baked corner mask, or external shadow to the master icon. Android and Google Play apply the launcher mask. The same gradient is the Android adaptive-icon background; the transparent symbol is the foreground.
+
+## App interface palette
+
+The application's UI intentionally retains its deep-teal and mint accents. The icon background is a separate brand surface and must not recolor the app's cards, charts, buttons or page backgrounds.
 
 | Token | Hex | Use |
 |---|---|---|
-| Deep Teal | #062E34 | Icon background, dark theme anchor |
-| Bright Mint | #27E4C5 | Main renewal-loop color |
-| Mint Highlight | #8BFFE9 | Small highlights and bright edge |
-| Warm Gold | #FFC13B | Coin face |
-| Deep Gold | #C97814 | Coin rim and depth |
+| Deep Teal | #062E34 | App UI/system bars and dark theme anchor |
+| Bright Mint | #27E4C5 | App UI highlight |
+| Mint Highlight | #8BFFE9 | Small UI highlights |
+| Warm Gold | #FFC13B | Existing visual accent |
+| Deep Gold | #C97814 | Existing visual accent |
 | Light Surface | #F1F6F4 | Light theme background |
 | Dark Surface | #071A1E | Dark theme background |
 | Light Accent | #087D71 | Light theme primary buttons |
@@ -47,11 +54,11 @@ The light-theme primary accent has approximately 5.0:1 contrast against white. T
 
 ## Icon production rules
 
-- icon.svg is the full-bleed 512 × 512 master artwork. Do not bake rounded corners or an external drop shadow into the source; Google Play applies its own mask and shadow.
-- icon-foreground.svg is the transparent Android adaptive foreground. The symbol is kept within the centered 66 × 66 safe area of the 108 × 108 adaptive canvas.
-- icon-background.svg supplies a solid deep-teal adaptive background.
-- icon-monochrome.svg supplies Android 13+ themed launcher icons.
-- logo.svg pairs the symbol with the independent Lopyra wordmark.
-- scripts/make-icons.mjs generates 1024 px Capacitor source PNGs, 192/512 px PWA icons, and 512 px Google Play artwork.
+- `icon.svg` is the full-bleed 512 × 512 master. Its artwork is intentionally square; do not bake rounded corners into it.
+- `icon-foreground.svg` is derived from the same master artwork and scaled to 88% to stay within Android's centered 66 × 66 safe area on the 108 × 108 adaptive canvas.
+- `icon-background.svg` supplies the four-corner gradient as a separate adaptive background layer.
+- `icon-monochrome.svg` is generated from the master foreground with all marks set to white for Android themed icons.
+- `logo.svg` pairs the symbol with the independent Lopyra wordmark.
+- `scripts/make-icons.mjs` renders the master, adaptive layers, monochrome artwork, 192/512 px PWA icons, splash artwork and 512 px Google Play artwork from the SVG sources.
 
-Keep one consistent symbol and palette across Android, PWA, store artwork, splash screen and promotional materials.
+Keep one consistent symbol and gradient across Android, PWA, store artwork, splash screen and promotional materials. Keep the app interface palette independent from the icon gradient.

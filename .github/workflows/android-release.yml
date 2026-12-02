@@ -60,7 +60,7 @@ jobs:
           fi
 
       - name: Generate Android launcher and splash resources
-        run: npx @capacitor/assets generate --android --iconBackgroundColor '#062E34' --splashBackgroundColor '#062E34'
+        run: npx @capacitor/assets generate --android --iconBackgroundColor '#282056' --splashBackgroundColor '#282056'
 
       - name: Sync Capacitor Android project
         run: npx cap sync android
