@@ -63,8 +63,74 @@ export function parseSubscriptions(serialized) {
   return subscriptions;
 }
 
+function unwrapBackup(value) {
+  if (Array.isArray(value)) return value;
+  if (!value || typeof value !== "object") {
+    throw new TypeError("Backup must contain a subscription list.");
+  }
+  for (const key of ["subscriptions", "items", "services", "data"]) {
+    if (Array.isArray(value[key])) return value[key];
+  }
+  if (value.data && typeof value.data === "object") {
+    for (const key of ["subscriptions", "items", "services"]) {
+      if (Array.isArray(value.data[key])) return value.data[key];
+    }
+  }
+  throw new TypeError("Backup does not contain a supported subscription list.");
+}
+
+function normalizeLegacySubscription(input, index) {
+  if (!input || typeof input !== "object" || Array.isArray(input)) {
+    throw new TypeError("Backup contains an invalid subscription record.");
+  }
+  const first = (...values) => values.find((value) => value !== undefined && value !== null && value !== "");
+  const name = first(input.name, input.service, input.title, input.serviceName);
+  const price = first(input.price, input.amount, input.cost, input.value);
+  const currency = String(first(input.currency, input.currencyCode, "USD")).toUpperCase();
+  const rawCycle = String(first(input.cycle, input.billingCycle, input.interval, input.frequency, "month")).toLowerCase();
+  const cycleAliases = {
+    weekly: "week", week: "week", every_week: "week",
+    monthly: "month", month: "month", every_month: "month",
+    yearly: "year", annually: "year", annual: "year", year: "year", every_year: "year"
+  };
+  const rawDate = first(input.date, input.renewalDate, input.nextRenewalDate, input.nextPaymentDate, input.billingDate);
+  let date = rawDate;
+  if (typeof date === "number" && Number.isFinite(date)) {
+    const parsed = new Date(date);
+    if (!Number.isNaN(parsed.getTime())) date = parsed.toISOString().slice(0, 10);
+  } else if (typeof date === "string" && /^\\d{4}-\\d{2}-\\d{2}T/.test(date)) {
+    date = date.slice(0, 10);
+  }
+  const id = first(input.id, input.uuid, input.subscriptionId, "imported-" + index);
+  return validateSubscription({
+    id: String(id),
+    name,
+    price,
+    currency,
+    cycle: cycleAliases[rawCycle] || rawCycle,
+    date
+  });
+}
+
+export function parseBackupSubscriptions(serialized) {
+  let value;
+  try {
+    value = JSON.parse(serialized);
+  } catch {
+    throw new SyntaxError("Backup file is not valid JSON.");
+  }
+  const records = unwrapBackup(value);
+  const imported = records.map(normalizeLegacySubscription);
+  const ids = new Set();
+  for (const item of imported) {
+    if (ids.has(item.id)) throw new TypeError("Backup contains duplicate subscription ids.");
+    ids.add(item.id);
+  }
+  return imported;
+}
+
 export function importSubscriptions(storage, serialized) {
-  const imported = parseSubscriptions(serialized);
+  const imported = parseBackupSubscriptions(serialized);
   return saveSubscriptions(storage, imported);
 }
 
