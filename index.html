@@ -29,6 +29,27 @@ dialog{width:min(94%,480px);max-height:calc(100dvh - 28px);overflow-y:auto;paddi
 @media(max-width:380px){main{padding-right:14px;padding-left:14px}.summary{padding:20px 17px}.feature-panel{padding:15px}.total{font-size:30px}.stats{gap:8px}.stats>div{padding:10px}.budget-fields{grid-template-columns:minmax(0,1fr) 100px}.calendar-grid{gap:3px}.calendar-day{min-height:38px}.upcoming-side{max-width:42%}}
 @media(min-width:760px){main{padding-top:25px}.bottom-nav{bottom:16px}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;transition:none!important;animation:none!important}}
+
+/* First-run Google welcome */
+.welcome-dialog{width:min(92vw,440px);max-height:min(90dvh,680px);padding:0;overflow:auto;border:1px solid var(--line);border-radius:28px;background:var(--surface);color:var(--ink);box-shadow:0 28px 90px rgba(13,10,36,.34)}
+.welcome-dialog::backdrop{background:rgba(13,10,30,.68);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
+.welcome-content{padding:30px 25px 22px;background:linear-gradient(180deg,var(--surface-soft) 0%,var(--surface) 44%)}
+.welcome-brand{display:flex;align-items:center;justify-content:center;gap:10px;margin-bottom:25px}
+.welcome-app-icon{width:54px;height:54px;object-fit:cover;border-radius:17px;box-shadow:0 8px 22px rgba(46,34,105,.17)}
+.welcome-brand-name{font-size:20px;font-weight:830;letter-spacing:-.055em}
+.welcome-eyebrow{margin:0 0 9px;color:var(--accent);font-size:10px;font-weight:800;letter-spacing:.11em;text-align:center}
+.welcome-title{margin:0;color:var(--ink);font-size:26px;font-weight:820;letter-spacing:-.055em;line-height:1.16;text-align:center}
+.welcome-description{max-width:330px;margin:12px auto 19px;color:var(--muted);font-size:14px;line-height:1.65;text-align:center}
+.welcome-privacy{display:flex;align-items:flex-start;gap:10px;margin:0 0 20px;padding:12px 13px;border:1px solid var(--line);border-radius:15px;background:var(--surface);text-align:start}
+.welcome-privacy-icon{display:grid;width:25px;height:25px;flex:0 0 25px;place-items:center;border-radius:8px;background:var(--positive-soft);color:var(--positive);font-size:13px;font-weight:900}
+.welcome-privacy p{margin:0;color:var(--muted);font-size:11px;line-height:1.6}
+.welcome-google-button{display:flex;width:100%;min-height:52px;align-items:center;justify-content:center;gap:11px;border:1px solid #dadce0;border-radius:14px;background:#fff;color:#202124;font-size:14px;font-weight:760;box-shadow:0 5px 14px rgba(20,18,35,.08)}
+.welcome-google-button:disabled{opacity:.55;cursor:not-allowed}
+.welcome-google-g{font-family:Arial,sans-serif;font-size:21px;font-weight:850;color:#4285f4}
+.welcome-skip{display:block;width:100%;min-height:46px;margin-top:8px;border:0;border-radius:13px;background:transparent;color:var(--muted);font-size:13px;font-weight:720}
+.welcome-skip:active{background:var(--surface-soft)}
+.welcome-status{min-height:17px;margin:7px 0 0;color:var(--muted);font-size:11px;line-height:1.5;text-align:center}
+@media(max-width:380px){.welcome-content{padding:24px 18px 18px}.welcome-title{font-size:23px}.welcome-brand{margin-bottom:20px}}
 </style>
 <script>
 if ("serviceWorker" in navigator) {
@@ -66,6 +87,19 @@ if ("serviceWorker" in navigator) {
  <div class="google-account-actions"><button class="primary" id="googleSignIn" type="button">Continue with Google</button><button class="secondary" id="googleSignOut" type="button" hidden>Sign out</button></div>
  <p id="googleAccountStatus" class="budget-status" role="status" aria-live="polite"></p>
 </div></section></section>
+
+<dialog id="welcomeDialog" class="welcome-dialog" aria-labelledby="welcomeTitle" aria-describedby="welcomeDescription">
+ <div class="welcome-content">
+  <div class="welcome-brand"><img class="welcome-app-icon" src="icon.svg" alt=""><span class="welcome-brand-name">Lopyra</span></div>
+  <p class="welcome-eyebrow" id="welcomeEyebrow">A CLEARER WAY TO MANAGE SUBSCRIPTIONS</p>
+  <h2 class="welcome-title" id="welcomeTitle">Welcome to Lopyra</h2>
+  <p class="welcome-description" id="welcomeDescription">Would you like to continue with your Google account?</p>
+  <div class="welcome-privacy"><span class="welcome-privacy-icon" aria-hidden="true">✓</span><p id="welcomePrivacy">Google connects your identity only. Your subscriptions and budget stay on this device and are not synced to the cloud.</p></div>
+  <button class="welcome-google-button" id="welcomeGoogleSignIn" type="button"><span class="welcome-google-g" aria-hidden="true">G</span><span id="welcomeGoogleLabel">Continue with Google</span></button>
+  <button class="welcome-skip" id="welcomeContinueWithoutAccount" type="button">Continue without an account</button>
+  <p class="welcome-status" id="welcomeStatus" role="status" aria-live="polite"></p>
+ </div>
+</dialog>
 <dialog id="editor"><form id="form" method="dialog"><h2 id="formTitle">Add subscription</h2><section class="service-picker" id="servicePicker"><label id="suggestionsLabel" for="serviceSearch">Popular services (optional)</label><input id="serviceSearch" type="search" autocomplete="off" placeholder="Search services..." aria-label="Search services"><div id="serviceOptions" class="service-grid" role="group" aria-label="Popular services"></div></section><label id="nameLabel" for="name">Service name</label><input id="name" maxlength="50" required placeholder="e.g. Streaming service"><div class="grid"><div><label id="categoryLabel" for="category">Category</label><select id="category"><option value="entertainment">Entertainment</option><option value="productivity">Productivity</option><option value="cloud">Cloud &amp; storage</option><option value="gaming">Gaming</option><option value="social">Social</option><option value="education">Education</option><option value="health">Health &amp; fitness</option><option value="other">Other</option></select></div><div><label id="trialEndLabel" for="trialEndDate">Free trial ends (optional)</label><input id="trialEndDate" type="date"></div></div><p class="muted-copy" id="trialHelper">Set this if the service starts charging after a free trial.</p><div class="grid"><div><label id="priceLabel" for="price">Price</label><input id="price" type="number" min="0.01" step="any" required></div><div><label id="currencyLabel" for="currency">Currency</label><select id="currency"><option>USD</option><option>EUR</option><option>GBP</option><option>DZD</option><option>MAD</option><option>TND</option><option>CAD</option></select></div></div><div class="grid"><div><label id="cycleLabel" for="cycle">Billing cycle</label><select id="cycle"><option id="cycleMonth" value="month">Monthly</option><option id="cycleYear" value="year">Yearly</option><option id="cycleWeek" value="week">Weekly</option></select></div><div><label id="dateLabel" for="date">Next renewal</label><input id="date" type="date" required></div></div><div class="modal-actions"><button class="secondary" type="button" id="cancel">Cancel</button><button class="primary" id="saveButton" type="submit">Save subscription</button></div></form></dialog>
 </main>
 <nav class="bottom-nav" id="bottomNav" aria-label="Main navigation">
