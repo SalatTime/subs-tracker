@@ -1,4 +1,6 @@
 import { Capacitor } from "@capacitor/core";
+import { normalizeGoogleProfile } from "./google-profile.mjs";
+export { normalizeGoogleProfile } from "./google-profile.mjs";
 
 export const GOOGLE_PROFILE_KEY = "lopyra.google.profile.v1";
 const META = 'meta[name="lopyra-google-web-client-id"]';
@@ -11,17 +13,6 @@ function webClientId() {
 export function isGoogleSignInSupported() { return Capacitor.isNativePlatform(); }
 export function isGoogleSignInConfigured() { return CLIENT_ID.test(webClientId()); }
 
-export function normalizeGoogleProfile(result) {
-  const p = result?.profile;
-  if (!result?.idToken || !p?.id) throw new Error("Google identity is incomplete.");
-  return {
-    id: String(p.id).slice(0, 256),
-    name: typeof p.name === "string" ? p.name.slice(0, 160) : "",
-    email: typeof p.email === "string" ? p.email.slice(0, 254) : "",
-    imageUrl: typeof p.imageUrl === "string" && /^https:\/\//i.test(p.imageUrl) ? p.imageUrl : null,
-    connectedAt: new Date().toISOString()
-  };
-}
 
 export function getGoogleProfile(storage = localStorage) {
   try {
