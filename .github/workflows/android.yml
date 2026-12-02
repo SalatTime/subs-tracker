@@ -43,7 +43,7 @@ jobs:
           set +o pipefail
           yes | "$SDKMANAGER" --licenses
           set -o pipefail
-          "$SDKMANAGER" --install "platform-tools" "platforms;android-35" "build-tools;35.0.0"
+          "$SDKMANAGER" --install "platform-tools" "platforms;android-36" "build-tools;36.0.0"
 
       - name: Install npm dependencies
         run: npm install
@@ -72,7 +72,6 @@ jobs:
 
       - name: Sync Capacitor Android project
         run: npx cap sync android
-
 
       - name: Add user-approved exact-alarm manifest permission
         run: python3 scripts/patch-android-manifest.py android/app/src/main/AndroidManifest.xml
