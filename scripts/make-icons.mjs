@@ -32,7 +32,7 @@ const manifestPath = path.join(root, "manifest.webmanifest");
 const manifest = JSON.parse(await readFile(manifestPath, "utf8"));
 manifest.name = "Lopyra"; manifest.short_name = "Lopyra"; manifest.theme_color = brandDeep;
 manifest.icons = [{ src: "icon-192.png", sizes: "192x192", type: "image/png", purpose: "any" }, { src: "icon-512.png", sizes: "512x512", type: "image/png", purpose: "any" }];
-const manifestJson = JSON.stringify(manifest, null, 2) + "\\n";
+const manifestJson = JSON.stringify(manifest, null, 2) + "\n";
 await writeFile(manifestPath, manifestJson);
 await writeFile(path.join(www, "manifest.webmanifest"), manifestJson);
 console.log("Generated Lopyra app, adaptive, monochrome, Play Store and PWA icon assets.");
