@@ -65,6 +65,7 @@ AUTH_SHORT_CIRCUIT = """                    // LOPYRA_AUTH_ONLY_GOOGLE_LOGIN: No
                         resultObj.put("responseType", "online");
                         response.put("result", resultObj);
                         persistState(googleIdTokenCredential.getIdToken(), null);
+                        Log.i(LOG_TAG, "LOPYRA_OIDC_DIRECT_RESOLVE");
                         call.resolve(response);
                         return;
                     }
@@ -110,31 +111,122 @@ def patch_google_provider(path: Path) -> bool:
     if not path.is_file():
         raise FileNotFoundError(f"Capgo GoogleProvider.java not found: {path}")
     content = path.read_text(encoding="utf-8")
-    if "LOPYRA_AUTH_ONLY_GOOGLE_LOGIN" in content:
-        return False
+    changed = False
 
-    method_anchor = "    private void handleSignInResult(GetCredentialResponse result, PluginCall call) {"
-    future_anchor = "                    ListenableFuture<AuthorizationResult> future = getAuthorizationResult(forceRefreshToken);"
-    email_scope = 'uniqueScopes.add("https://www.googleapis.com/auth/userinfo.email");'
-    profile_scope = 'uniqueScopes.add("https://www.googleapis.com/auth/userinfo.profile");'
-    if (
-        content.count(method_anchor) != 1
-        or content.count(future_anchor) != 1
-        or content.count(email_scope) != 1
-        or content.count(profile_scope) != 1
-    ):
-        raise ValueError(
-            "Unexpected @capgo/capacitor-social-login GoogleProvider.java structure or identity scopes; "
-            "refusing to apply an unverified auth-flow patch."
-        )
+    required_imports = [
+        "import android.os.CancellationSignal;",
+        "import android.os.Handler;",
+        "import android.os.Looper;",
+        "import java.util.concurrent.atomic.AtomicBoolean;",
+    ]
+    for import_line in required_imports:
+        if import_line not in content:
+            package_match = re.search(r"(?m)^package [^;]+;\s*", content)
+            if not package_match:
+                raise ValueError("GoogleProvider.java has no recognizable package declaration.")
+            content = content[:package_match.end()] + "\n\n" + import_line + content[package_match.end():]
+            changed = True
 
-    # Use the canonical OpenID Connect identity scopes: no Google API access is requested.
-    content = content.replace(email_scope, 'uniqueScopes.add("email");', 1)
-    content = content.replace(profile_scope, 'uniqueScopes.add("profile");', 1)
-    content = content.replace(method_anchor, AUTH_HELPER + method_anchor, 1)
-    content = content.replace(future_anchor, AUTH_SHORT_CIRCUIT + future_anchor, 1)
+    if "LOPYRA_AUTH_ONLY_GOOGLE_LOGIN" not in content:
+        method_anchor = "    private void handleSignInResult(GetCredentialResponse result, PluginCall call) {"
+        future_anchor = "                    ListenableFuture<AuthorizationResult> future = getAuthorizationResult(forceRefreshToken);"
+        email_scope = 'uniqueScopes.add("https://www.googleapis.com/auth/userinfo.email");'
+        profile_scope = 'uniqueScopes.add("https://www.googleapis.com/auth/userinfo.profile");'
+        if (
+            content.count(method_anchor) != 1
+            or content.count(future_anchor) != 1
+            or content.count(email_scope) != 1
+            or content.count(profile_scope) != 1
+        ):
+            raise ValueError(
+                "Unexpected @capgo/capacitor-social-login GoogleProvider.java structure or identity scopes; "
+                "refusing to apply an unverified auth-flow patch."
+            )
+
+        # Use canonical OIDC identity scopes: no Google API access is requested.
+        content = content.replace(email_scope, 'uniqueScopes.add("email");', 1)
+        content = content.replace(profile_scope, 'uniqueScopes.add("profile");', 1)
+        content = content.replace(method_anchor, AUTH_HELPER + method_anchor, 1)
+        content = content.replace(future_anchor, AUTH_SHORT_CIRCUIT + future_anchor, 1)
+        changed = True
+
+    if "LOPYRA_CM_DIAGNOSTICS" not in content:
+        original_callback = """        // Execute credential request
+        Executor executor = Executors.newSingleThreadExecutor();
+        credentialManager.getCredentialAsync(
+            context,
+            filteredRequest,
+            null,
+            executor,
+            new CredentialManagerCallback<GetCredentialResponse, GetCredentialException>() {
+                @Override
+                public void onResult(GetCredentialResponse result) {
+                    handleSignInResult(result, call);
+                }
+
+                @Override
+                public void onError(@NonNull GetCredentialException e) {
+                    handleSignInError(e, call, config);
+                }
+            }
+        );"""
+        diagnostic_callback = """        // LOPYRA_CM_DIAGNOSTICS: expose each native stage and settle abandoned calls.
+        final CancellationSignal lopyraCancellationSignal = new CancellationSignal();
+        final AtomicBoolean lopyraCredentialCallSettled = new AtomicBoolean(false);
+        final Handler lopyraHandler = new Handler(Looper.getMainLooper());
+        final Runnable lopyraTimeout = new Runnable() {
+            @Override
+            public void run() {
+                if (lopyraCredentialCallSettled.compareAndSet(false, true)) {
+                    Log.e(LOG_TAG, "LOPYRA_CM_TIMEOUT after 60000ms");
+                    lopyraCancellationSignal.cancel();
+                    call.reject("Google sign-in timed out waiting for Google. Please try again.");
+                }
+            }
+        };
+        lopyraHandler.postDelayed(lopyraTimeout, 60000L);
+        Log.i(LOG_TAG, "LOPYRA_CM_REQUEST_STARTED");
+
+        Executor executor = Executors.newSingleThreadExecutor();
+        credentialManager.getCredentialAsync(
+            context,
+            filteredRequest,
+            lopyraCancellationSignal,
+            executor,
+            new CredentialManagerCallback<GetCredentialResponse, GetCredentialException>() {
+                @Override
+                public void onResult(GetCredentialResponse result) {
+                    if (!lopyraCredentialCallSettled.compareAndSet(false, true)) {
+                        Log.w(LOG_TAG, "LOPYRA_CM_LATE_SUCCESS_IGNORED");
+                        return;
+                    }
+                    lopyraHandler.removeCallbacks(lopyraTimeout);
+                    Log.i(LOG_TAG, "LOPYRA_CM_CALLBACK_SUCCESS");
+                    handleSignInResult(result, call);
+                }
+
+                @Override
+                public void onError(@NonNull GetCredentialException e) {
+                    if (!lopyraCredentialCallSettled.compareAndSet(false, true)) {
+                        Log.w(LOG_TAG, "LOPYRA_CM_LATE_ERROR_IGNORED");
+                        return;
+                    }
+                    lopyraHandler.removeCallbacks(lopyraTimeout);
+                    Log.e(LOG_TAG, "LOPYRA_CM_CALLBACK_ERROR type=" + e.getClass().getSimpleName());
+                    handleSignInError(e, call, config);
+                }
+            }
+        );"""
+        if content.count(original_callback) != 1:
+            raise ValueError(
+                "Unexpected @capgo/capacitor-social-login Credential Manager callback structure; "
+                "refusing to add timeout/diagnostics."
+            )
+        content = content.replace(original_callback, diagnostic_callback, 1)
+        changed = True
+
     path.write_text(content, encoding="utf-8")
-    return True
+    return changed
 
 def patch_android(android: Path) -> bool:
     activities = sorted(android.rglob("MainActivity.java"))
