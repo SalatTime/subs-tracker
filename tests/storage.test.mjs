@@ -5,6 +5,7 @@ import {
   importSubscriptions,
   loadSubscriptions,
   parseSubscriptions,
+  parseBackupSubscriptions,
   saveSubscriptions,
   validateSubscription
 } from "../src/storage/subscriptions.mjs";
@@ -104,4 +105,46 @@ test("backup import rejects duplicate subscription ids", () => {
     /duplicate subscription ids/
   );
   assert.deepEqual(loadSubscriptions(storage), [valid]);
+});
+
+test("backup import accepts legacy wrapper and field aliases", () => {
+  const legacy = {
+    subscriptions: [{
+      uuid: "legacy-1",
+      serviceName: "Video",
+      amount: "12.50",
+      currencyCode: "dzd",
+      billingCycle: "monthly",
+      renewalDate: "2027-02-15T00:00:00.000Z"
+    }]
+  };
+  assert.deepEqual(parseBackupSubscriptions(JSON.stringify(legacy)), [{
+    id: "legacy-1",
+    name: "Video",
+    price: 12.5,
+    currency: "DZD",
+    cycle: "month",
+    date: "2027-02-15"
+  }]);
+});
+
+test("backup import accepts legacy services array and generates missing ids", () => {
+  const legacy = { services: [{
+    title: "Cloud",
+    cost: 5,
+    currency: "EUR",
+    frequency: "annually",
+    nextPaymentDate: "2027-06-01"
+  }] };
+  const imported = parseBackupSubscriptions(JSON.stringify(legacy));
+  assert.equal(imported.length, 1);
+  assert.equal(imported[0].id, "imported-0");
+  assert.equal(imported[0].cycle, "year");
+  assert.equal(imported[0].date, "2027-06-01");
+});
+
+test("legacy import rejects records with missing required billing data", () => {
+  assert.throws(
+    () => parseBackupSubscriptions(JSON.stringify({ items: [{ name: "Broken" }] }))
+  );
 });
