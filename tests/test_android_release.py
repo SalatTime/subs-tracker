@@ -14,6 +14,11 @@ SPEC = importlib.util.spec_from_file_location("prepare_android_release", SCRIPT_
 MODULE = importlib.util.module_from_spec(SPEC)
 SPEC.loader.exec_module(MODULE)
 
+MANIFEST_SCRIPT_PATH = Path("scripts/patch-android-manifest.py")
+MANIFEST_SPEC = importlib.util.spec_from_file_location("patch_android_manifest", MANIFEST_SCRIPT_PATH)
+MANIFEST_MODULE = importlib.util.module_from_spec(MANIFEST_SPEC)
+MANIFEST_SPEC.loader.exec_module(MANIFEST_MODULE)
+
 
 class PrepareAndroidReleaseTests(unittest.TestCase):
     def test_patches_version_and_adds_persistent_release_signing(self):
@@ -91,6 +96,42 @@ android {
         ):
             with self.assertRaises(SystemExit):
                 MODULE.main()
+
+
+class PatchAndroidManifestTests(unittest.TestCase):
+    def test_disables_android_backup_and_adds_exact_alarm_permission_idempotently(self):
+        with tempfile.TemporaryDirectory() as temp:
+            manifest = Path(temp) / "AndroidManifest.xml"
+            manifest.write_text(
+                """<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <application
+        android:allowBackup="true"
+        android:label="@string/app_name">
+    </application>
+</manifest>
+""",
+                encoding="utf-8",
+            )
+            self.assertTrue(MANIFEST_MODULE.patch_manifest(manifest))
+            patched = manifest.read_text(encoding="utf-8")
+            self.assertIn('android:allowBackup="false"', patched)
+            self.assertNotIn('android:allowBackup="true"', patched)
+            self.assertEqual(patched.count("android.permission.SCHEDULE_EXACT_ALARM"), 1)
+            self.assertFalse(MANIFEST_MODULE.patch_manifest(manifest))
+
+    def test_inserts_allow_backup_false_when_attribute_is_missing(self):
+        with tempfile.TemporaryDirectory() as temp:
+            manifest = Path(temp) / "AndroidManifest.xml"
+            manifest.write_text(
+                """<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <application android:label="@string/app_name">
+    </application>
+</manifest>
+""",
+                encoding="utf-8",
+            )
+            MANIFEST_MODULE.patch_manifest(manifest)
+            self.assertIn('android:allowBackup="false"', manifest.read_text(encoding="utf-8"))
 
 
 if __name__ == "__main__":

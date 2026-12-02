@@ -6,6 +6,7 @@ import {
   loadSubscriptions,
   parseSubscriptions,
   parseBackupSubscriptions,
+  parseBackupDocument,
   saveSubscriptions,
   validateSubscription
 } from "../src/storage/subscriptions.mjs";
@@ -153,6 +154,58 @@ test("legacy import rejects records with missing required billing data", () => {
   assert.throws(
     () => parseBackupSubscriptions(JSON.stringify({ items: [{ name: "Broken" }] }))
   );
+});
+
+test("backup document accepts a bare subscription array without app or version metadata", () => {
+  const document = parseBackupDocument(JSON.stringify([valid]));
+  assert.deepEqual(document.subscriptions, [valid]);
+  assert.equal(document.hasBudget, false);
+  assert.equal(document.locale, undefined);
+});
+
+test("backup document accepts legacy items even when envelope metadata is absent or foreign", () => {
+  const document = parseBackupDocument(JSON.stringify({
+    app: "LegacySubscriptions",
+    version: 7,
+    items: [{
+      id: "legacy-items-1",
+      name: "Video",
+      price: 7.5,
+      currency: "EUR",
+      cycle: "month",
+      date: "2027-04-10"
+    }]
+  }));
+  assert.equal(document.subscriptions.length, 1);
+  assert.equal(document.subscriptions[0].id, "legacy-items-1");
+});
+
+test("backup document accepts data.services and nested backup metadata", () => {
+  const document = parseBackupDocument(JSON.stringify({
+    data: {
+      services: [{
+        uuid: "legacy-service-1",
+        service: "Cloud",
+        amount: 4,
+        currency: "DZD",
+        interval: "monthly",
+        billingDate: "2027-05-12"
+      }],
+      budget: { amount: 80, currency: "DZD" },
+      locale: "ar"
+    }
+  }));
+  assert.equal(document.subscriptions.length, 1);
+  assert.equal(document.subscriptions[0].name, "Cloud");
+  assert.equal(document.hasBudget, true);
+  assert.deepEqual(document.budget, { amount: 80, currency: "DZD" });
+  assert.equal(document.locale, "ar");
+});
+
+test("backup document rejects malformed JSON and unsupported or invalid subscription lists", () => {
+  assert.throws(() => parseBackupDocument("{broken"), SyntaxError);
+  assert.throws(() => parseBackupDocument(JSON.stringify({ app: "Lopyra", version: 1 })), TypeError);
+  assert.throws(() => parseBackupDocument(JSON.stringify({ items: [{ ...valid, price: -1 }] })));
 });
 
 test("subscription validation preserves category and optional free trial date", () => {

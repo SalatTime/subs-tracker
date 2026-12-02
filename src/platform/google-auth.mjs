@@ -8,6 +8,18 @@ const CLIENT_ID = /^\d+-[A-Za-z0-9_-]+\.apps\.googleusercontent\.com$/;
 let configuredClientId = "";
 let authManagerPromise = null;
 
+function authDiagnostic(stage, error = null) {
+  try {
+    const detail = error ? {
+      name: typeof error.name === "string" ? error.name : "Error",
+      code: typeof error.code === "string" ? error.code : "unknown"
+    } : undefined;
+    console.info("[Lopyra Google Auth]", stage, detail || "");
+  } catch {
+    // Diagnostics must never affect authentication.
+  }
+}
+
 function webClientId() {
   return typeof document === "undefined" ? "" : document.querySelector(META)?.content?.trim() || "";
 }
@@ -36,6 +48,7 @@ async function authManager() {
 
   configuredClientId = clientId;
   authManagerPromise = (async () => {
+    authDiagnostic("manager-import-start");
     const { auth, AuthProvider } = await import("capacitor-auth-manager");
     auth.configure({
       providers: {
@@ -51,9 +64,12 @@ async function authManager() {
       persistence: "memory",
       enableLogging: false
     });
+    authDiagnostic("prepare-start");
     await auth.prepare(AuthProvider.GOOGLE);
+    authDiagnostic("prepare-complete");
     return { auth, AuthProvider };
   })().catch((error) => {
+    authDiagnostic("prepare-failed", error);
     if (configuredClientId === clientId) {
       configuredClientId = "";
       authManagerPromise = null;
@@ -64,18 +80,33 @@ async function authManager() {
 }
 
 export async function signInWithGoogle(storage = localStorage) {
-  const { auth, AuthProvider } = await authManager();
-  const result = await auth.signIn(AuthProvider.GOOGLE);
-  const profile = normalizeGoogleProfile(result);
-  storage.setItem(GOOGLE_PROFILE_KEY, JSON.stringify(profile));
-  return profile;
+  try {
+    const { auth, AuthProvider } = await authManager();
+    authDiagnostic("sign-in-start");
+    const result = await auth.signIn(AuthProvider.GOOGLE);
+    authDiagnostic("native-result-received");
+    const profile = normalizeGoogleProfile(result);
+    storage.setItem(GOOGLE_PROFILE_KEY, JSON.stringify(profile));
+    authDiagnostic("profile-saved");
+    return profile;
+  } catch (error) {
+    authDiagnostic("sign-in-failed", error);
+    throw error;
+  }
 }
 
 export async function signOutWithGoogle(storage = localStorage) {
   try {
     if (isGoogleSignInSupported() && isGoogleSignInConfigured()) {
       const { auth, AuthProvider } = await authManager();
+      authDiagnostic("sign-out-start");
       await auth.signOut({ provider: AuthProvider.GOOGLE });
+      authDiagnostic("sign-out-complete");
     }
-  } finally { storage.removeItem(GOOGLE_PROFILE_KEY); }
+  } catch (error) {
+    authDiagnostic("sign-out-failed", error);
+    throw error;
+  } finally {
+    storage.removeItem(GOOGLE_PROFILE_KEY);
+  }
 }

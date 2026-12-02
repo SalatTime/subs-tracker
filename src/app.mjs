@@ -1,7 +1,7 @@
 import { monthlyEquivalent } from "./domain/billing.mjs";
 import { shouldShowWelcome } from "./domain/onboarding.mjs";
 import { daysUntilDate } from "./domain/dates.mjs";
-import { STORAGE_KEY, loadSubscriptions, saveSubscriptions, parseBackupSubscriptions } from "./storage/subscriptions.mjs";
+import { STORAGE_KEY, loadSubscriptions, saveSubscriptions, parseBackupDocument } from "./storage/subscriptions.mjs";
 import { getDirection, getIntlLocale, resolveLocale, translate } from "./i18n/messages.mjs";
 import { SERVICE_SUGGESTIONS, searchServiceSuggestions } from "./domain/services.mjs";
 import { summarizeSpending, getBudgetStatus } from "./domain/finance.mjs";
@@ -701,20 +701,20 @@ $("importBackupFile").addEventListener("change", async (event) => {
   try {
     if (file.size > 2 * 1024 * 1024) throw new RangeError("Backup file is too large.");
     const serialized = await file.text();
-    const parsed = JSON.parse(serialized);
-    if (!parsed || typeof parsed !== "object" || parsed.app !== "Lopyra" || parsed.version !== 1) {
-      throw new TypeError("Unsupported backup format.");
-    }
-    const imported = parseBackupSubscriptions(serialized);
-    const importedBudget = parsed.budget && typeof parsed.budget === "object"
-      ? { amount: Number(parsed.budget.amount), currency: parsed.budget.currency }
-      : { amount: 0, currency: "DZD" };
-    if (!Number.isFinite(importedBudget.amount) || importedBudget.amount < 0 ||
-        !["DZD", "EUR", "USD", "GBP", "MAD", "TND", "CAD"].includes(importedBudget.currency)) {
+    // Compatibility is decided by the validated subscription schema, not app/version
+    // envelope fields. Older backups may be a bare array or use legacy wrapper keys.
+    const backup = parseBackupDocument(serialized);
+    const imported = backup.subscriptions;
+    const importedBudget = backup.hasBudget
+      ? { amount: Number(backup.budget?.amount), currency: backup.budget?.currency }
+      : budget;
+    if (backup.hasBudget && (!backup.budget || typeof backup.budget !== "object" ||
+        !Number.isFinite(importedBudget.amount) || importedBudget.amount < 0 ||
+        !["DZD", "EUR", "USD", "GBP", "MAD", "TND", "CAD"].includes(importedBudget.currency))) {
       throw new TypeError("Invalid backup budget.");
     }
-    const importedLocale = ["en", "ar", "fr", "es", "de", "pt", "tr"].includes(parsed.locale)
-      ? parsed.locale : locale;
+    const importedLocale = ["en", "ar", "fr", "es", "de", "pt", "tr"].includes(backup.locale)
+      ? backup.locale : locale;
     if (!window.confirm(translate("backupConfirm", locale) + " (" + imported.length + ")")) return;
     // Validate first, then retain the previous values for rollback if storage fails.
     const previousSubscriptions = localStorage.getItem(STORAGE_KEY);

@@ -125,13 +125,15 @@ function normalizeLegacySubscription(input, index) {
   });
 }
 
-export function parseBackupSubscriptions(serialized) {
-  let value;
+function parseBackupJson(serialized) {
   try {
-    value = JSON.parse(serialized);
+    return JSON.parse(serialized);
   } catch {
     throw new SyntaxError("Backup file is not valid JSON.");
   }
+}
+
+function normalizeBackupValue(value) {
   const records = unwrapBackup(value);
   const imported = records.map(normalizeLegacySubscription);
   const ids = new Set();
@@ -140,6 +142,35 @@ export function parseBackupSubscriptions(serialized) {
     ids.add(item.id);
   }
   return imported;
+}
+
+export function parseBackupSubscriptions(serialized) {
+  return normalizeBackupValue(parseBackupJson(serialized));
+}
+
+/**
+ * Parses both current and legacy backup envelopes.
+ * The subscription schema remains strict; app/version metadata is intentionally optional
+ * because older supported exports did not always include those fields.
+ */
+export function parseBackupDocument(serialized) {
+  const value = parseBackupJson(serialized);
+  const metadata = Array.isArray(value) ? {} : value;
+  if (!metadata || typeof metadata !== "object") {
+    throw new TypeError("Backup must contain a subscription list.");
+  }
+  const nested = metadata.data && typeof metadata.data === "object" && !Array.isArray(metadata.data)
+    ? metadata.data : {};
+  const hasRootBudget = Object.prototype.hasOwnProperty.call(metadata, "budget");
+  const hasNestedBudget = Object.prototype.hasOwnProperty.call(nested, "budget");
+  const hasRootLocale = Object.prototype.hasOwnProperty.call(metadata, "locale");
+  const hasNestedLocale = Object.prototype.hasOwnProperty.call(nested, "locale");
+  return {
+    subscriptions: normalizeBackupValue(value),
+    hasBudget: hasRootBudget || hasNestedBudget,
+    budget: hasRootBudget ? metadata.budget : nested.budget,
+    locale: hasRootLocale ? metadata.locale : nested.locale
+  };
 }
 
 export function importSubscriptions(storage, serialized) {
