@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Configure Google OAuth and patch Capacitor MainActivity for Google Sign-In."""
+"""Configure Google OAuth and patch Capacitor Android Google Sign-In."""
 import html
 import os
 import re
@@ -41,6 +41,36 @@ METHODS = """
     public void IHaveModifiedTheMainActivityForTheUseWithSocialLoginPlugin() {}
 """
 
+AUTH_HELPER = """
+    // LOPYRA_AUTH_ONLY_GOOGLE_LOGIN
+    private boolean isLopyraAuthenticationOnlyScopes() {
+        for (String scope : this.scopes) {
+            if (!"openid".equals(scope)
+                    && !"https://www.googleapis.com/auth/userinfo.email".equals(scope)
+                    && !"https://www.googleapis.com/auth/userinfo.profile".equals(scope)) {
+                return false;
+            }
+        }
+        return true;
+    }
+
+"""
+
+AUTH_SHORT_CIRCUIT = """                    // LOPYRA_AUTH_ONLY_GOOGLE_LOGIN: No Google API access token is needed.
+                    // Return the ID token and basic profile directly, without AuthorizationClient.
+                    if (GoogleProvider.this.mode == GoogleProviderLoginType.ONLINE &&
+                            isLopyraAuthenticationOnlyScopes()) {
+                        resultObj.put("profile", user);
+                        resultObj.put("idToken", googleIdTokenCredential.getIdToken());
+                        resultObj.put("responseType", "online");
+                        response.put("result", resultObj);
+                        persistState(googleIdTokenCredential.getIdToken(), null);
+                        call.resolve(response);
+                        return;
+                    }
+
+"""
+
 def configure(index: Path, client_id: str) -> bool:
     if not index.is_file():
         raise FileNotFoundError(f"index.html not found: {index}")
@@ -76,11 +106,39 @@ def patch_activity(path: Path) -> bool:
     path.write_text(content, encoding="utf-8")
     return True
 
+def patch_google_provider(path: Path) -> bool:
+    if not path.is_file():
+        raise FileNotFoundError(f"Capgo GoogleProvider.java not found: {path}")
+    content = path.read_text(encoding="utf-8")
+    if "LOPYRA_AUTH_ONLY_GOOGLE_LOGIN" in content:
+        return False
+
+    method_anchor = "    private void handleSignInResult(GetCredentialResponse result, PluginCall call) {"
+    future_anchor = "                    ListenableFuture<AuthorizationResult> future = getAuthorizationResult(forceRefreshToken);"
+    if content.count(method_anchor) != 1 or content.count(future_anchor) != 1:
+        raise ValueError(
+            "Unexpected @capgo/capacitor-social-login GoogleProvider.java structure; "
+            "refusing to apply an unverified auth-flow patch."
+        )
+
+    content = content.replace(method_anchor, AUTH_HELPER + method_anchor, 1)
+    content = content.replace(future_anchor, AUTH_SHORT_CIRCUIT + future_anchor, 1)
+    path.write_text(content, encoding="utf-8")
+    return True
+
 def patch_android(android: Path) -> bool:
     activities = sorted(android.rglob("MainActivity.java"))
     if len(activities) != 1:
         raise ValueError(f"Expected one MainActivity.java under {android}; found {len(activities)}.")
-    return patch_activity(activities[0])
+    activity_changed = patch_activity(activities[0])
+
+    provider = (
+        android.parent / "node_modules" / "@capgo" / "capacitor-social-login"
+        / "android" / "src" / "main" / "java" / "ee" / "forgr"
+        / "capacitor" / "social" / "login" / "GoogleProvider.java"
+    )
+    provider_changed = patch_google_provider(provider)
+    return activity_changed or provider_changed
 
 def main():
     if len(sys.argv) != 3:
@@ -91,7 +149,7 @@ def main():
         print("Google OAuth client configured." if enabled else "Google sign-in left disabled: GOOGLE_WEB_CLIENT_ID is empty.")
     elif action == "patch-android":
         changed = patch_android(target)
-        print("Added Google Sign-In activity callback." if changed else "Google Sign-In callback already present.")
+        print("Applied Lopyra Google Sign-In activity and ID-token flow patches." if changed else "Google Sign-In patches already present.")
     else:
         raise SystemExit("Unknown action: " + action)
 
