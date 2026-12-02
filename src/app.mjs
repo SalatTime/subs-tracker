@@ -3,14 +3,23 @@ import { daysUntilDate } from "./domain/dates.mjs";
 import { loadSubscriptions, saveSubscriptions } from "./storage/subscriptions.mjs";
 import { getDirection, getIntlLocale, resolveLocale, translate } from "./i18n/messages.mjs";
 import { SERVICE_SUGGESTIONS, searchServiceSuggestions } from "./domain/services.mjs";
+import { summarizeSpending, getBudgetStatus } from "./domain/finance.mjs";
+import { getCalendarGrid, getEventsForMonth } from "./domain/calendar.mjs";
+import {
+  areRemindersEnabled, disableReminders, enableReminders, isNativeReminderAvailable,
+  synchronizeReminders
+} from "./platform/notification-manager.mjs";
 
 const $ = (id) => document.getElementById(id);
 const LOCALE_KEY = "lopyra.locale.v1";
+const BUDGET_KEY = "lopyra.budget.v1";
 let locale = "en";
 let items = [];
 let storageReadError = false;
 let editing = null;
 let selectedServiceId = null;
+let calendarView = new Date(new Date().getFullYear(), new Date().getMonth(), 1);
+let selectedCalendarDate = localDateValue();
 
 try {
   locale = resolveLocale(localStorage.getItem(LOCALE_KEY) || navigator.language);
@@ -28,7 +37,7 @@ function money(amount, currency) {
   try {
     return new Intl.NumberFormat(getIntlLocale(locale), { style: "currency", currency }).format(amount);
   } catch {
-    return amount.toFixed(2) + " " + currency;
+    return Number(amount).toFixed(2) + " " + currency;
   }
 }
 
@@ -47,40 +56,84 @@ function daysUntil(value) {
   return daysUntilDate(value, localDateValue());
 }
 
+function formatDate(value, options = {}) {
+  return dateOnly(value).toLocaleDateString(getIntlLocale(locale), options);
+}
+
 function escapeHtml(value) {
   return String(value).replace(/[&<>"']/g, (character) => ({
     "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
   })[character]);
 }
 
+function categoryKey(category) {
+  return "category" + category.charAt(0).toUpperCase() + category.slice(1);
+}
+
+function serviceForName(name) {
+  return SERVICE_SUGGESTIONS.find((service) =>
+    service.name.toLocaleLowerCase("en") === String(name).toLocaleLowerCase("en")
+  );
+}
+
+function effectiveCategory(item) {
+  if (item.category && item.category !== "other") return item.category;
+  return serviceForName(item.name)?.category || "other";
+}
+
+function readBudget() {
+  try {
+    const value = JSON.parse(localStorage.getItem(BUDGET_KEY) || "null");
+    if (!value || typeof value !== "object") return { amount: 0, currency: "DZD" };
+    return {
+      amount: Number.isFinite(Number(value.amount)) && Number(value.amount) > 0 ? Number(value.amount) : 0,
+      currency: ["DZD", "EUR", "USD", "GBP", "MAD", "TND", "CAD"].includes(value.currency) ? value.currency : "DZD"
+    };
+  } catch {
+    return { amount: 0, currency: "DZD" };
+  }
+}
+
+let budget = readBudget();
+$("budgetAmount").value = budget.amount || "";
+$("budgetCurrency").value = budget.currency;
+
 function applyLanguage() {
   document.documentElement.lang = locale;
   document.documentElement.dir = getDirection(locale);
-  $("tagline").textContent = translate("tagline", locale);
-  $("summaryLabel").textContent = translate("monthlySpend", locale);
-  $("activeLabel").textContent = translate("activeSubscriptions", locale);
-  $("nextLabel").textContent = translate("nextRenewal", locale);
-  $("listTitle").textContent = translate("subscriptions", locale);
-  $("add").textContent = translate("add", locale);
-  $("nameLabel").textContent = translate("serviceName", locale);
-  $("suggestionsLabel").textContent = translate("serviceSuggestions", locale);
+  const textFields = {
+    tagline: "tagline", summaryLabel: "monthlySpend", activeLabel: "activeSubscriptions",
+    nextLabel: "nextRenewal", listTitle: "subscriptions", add: "add",
+    nameLabel: "serviceName", suggestionsLabel: "serviceSuggestions", priceLabel: "price",
+    currencyLabel: "currency", cycleLabel: "billingCycle", dateLabel: "nextRenewalDate",
+    cycleMonth: "monthly", cycleYear: "yearly", cycleWeek: "weekly",
+    categoryLabel: "categoryLabel", trialEndLabel: "trialEndLabel", trialHelper: "trialHelper",
+    analyticsTitle: "analyticsTitle", budgetTitle: "budgetTitle", budgetAmountLabel: "budgetAmount",
+    budgetCurrencyLabel: "budgetCurrency", saveBudget: "budgetSave", categoryBreakdown: "categoryBreakdown",
+    currencyNote: "currencyNote", calendarTitle: "calendarTitle", remindersTitle: "remindersTitle",
+    remindersDescription: "remindersDescription", cancel: "cancel", saveButton: "save"
+  };
+  for (const [id, key] of Object.entries(textFields)) {
+    $(id).textContent = translate(key, locale);
+  }
+  $("name").placeholder = translate("servicePlaceholder", locale);
   $("serviceSearch").placeholder = translate("serviceSearchPlaceholder", locale);
   $("serviceSearch").setAttribute("aria-label", translate("serviceSearchLabel", locale));
   $("serviceOptions").setAttribute("aria-label", translate("serviceSuggestions", locale));
-  renderServiceSuggestions($("serviceSearch").value);
-  $("name").placeholder = translate("servicePlaceholder", locale);
-  $("priceLabel").textContent = translate("price", locale);
-  $("currencyLabel").textContent = translate("currency", locale);
-  $("cycleLabel").textContent = translate("billingCycle", locale);
-  $("dateLabel").textContent = translate("nextRenewalDate", locale);
-  $("cycleMonth").textContent = translate("monthly", locale);
-  $("cycleYear").textContent = translate("yearly", locale);
-  $("cycleWeek").textContent = translate("weekly", locale);
-  $("cancel").textContent = translate("cancel", locale);
-  $("saveButton").textContent = translate("save", locale);
   $("language").value = locale;
   $("language").setAttribute("aria-label", translate("languageLabel", locale));
+  const categories = ["entertainment", "productivity", "cloud", "gaming", "social", "education", "health", "other"];
+  for (const category of categories) {
+    const option = $("category").querySelector('option[value="' + category + '"]');
+    if (option) option.textContent = translate(categoryKey(category), locale);
+  }
+  $("budgetAmount").setAttribute("aria-label", translate("budgetAmount", locale));
+  $("budgetCurrency").setAttribute("aria-label", translate("budgetCurrency", locale));
+  $("calendarPrev").setAttribute("aria-label", translate("calendarPrev", locale));
+  $("calendarNext").setAttribute("aria-label", translate("calendarNext", locale));
+  renderServiceSuggestions($("serviceSearch").value);
   render();
+  renderReminderStatus();
 }
 
 function showNotice(message) {
@@ -94,27 +147,127 @@ function renderServiceSuggestions(query = "") {
   const cards = matches.map((service) => {
     const selected = selectedServiceId === service.id;
     const iconColor = service.iconColor || "#ffffff";
-    return '<button class="service-option' + (selected ? ' selected' : '') +
+    return '<button class="service-option' + (selected ? " selected" : "") +
       '" type="button" data-service-id="' + escapeHtml(service.id) +
       '" aria-pressed="' + String(selected) + '">' +
       '<span class="service-icon" style="--service-color:' + service.color +
-      ';--service-icon-color:' + iconColor + '" aria-hidden="true">' +
+      ";--service-icon-color:" + iconColor + '" aria-hidden="true">' +
       escapeHtml(service.icon) + '</span><span class="service-name">' +
-      escapeHtml(service.name) + '</span></button>';
+      escapeHtml(service.name) + "</span></button>";
   }).join("");
   const noResults = query.trim() && matches.length === 0
-    ? '<p class="service-empty">' + escapeHtml(translate("serviceNoResults", locale)) + '</p>'
-    : '';
+    ? '<p class="service-empty">' + escapeHtml(translate("serviceNoResults", locale)) + "</p>"
+    : "";
   const customSelected = selectedServiceId === "custom";
   const custom = '<button class="service-option custom-option' +
-    (customSelected ? ' selected' : '') +
+    (customSelected ? " selected" : "") +
     '" type="button" data-service-custom aria-pressed="' + String(customSelected) + '">' +
     '<span class="service-icon custom-icon" aria-hidden="true">＋</span>' +
     '<span class="service-name">' + escapeHtml(translate("serviceCustom", locale)) +
-    '</span></button>';
+    "</span></button>";
   $("serviceOptions").innerHTML = cards + noResults + custom;
 }
 
+function renderSpendingInsights() {
+  const summaries = summarizeSpending(items);
+  const budgetStatus = getBudgetStatus(items, budget);
+  const progress = $("budgetProgress");
+  const fill = $("budgetProgressFill");
+
+  if (!budgetStatus.configured) {
+    $("budgetFeedback").textContent = translate("budgetNotSet", locale);
+    progress.hidden = true;
+    fill.style.width = "0%";
+    fill.classList.remove("over");
+  } else {
+    const spentText = money(budgetStatus.spent, budgetStatus.currency);
+    const totalText = money(budgetStatus.budget, budgetStatus.currency);
+    const remainder = budgetStatus.overBudget
+      ? translate("budgetExceeded", locale) + " · " + money(Math.abs(budgetStatus.remaining), budgetStatus.currency)
+      : money(budgetStatus.remaining, budgetStatus.currency) + " " + translate("budgetAvailable", locale);
+    $("budgetFeedback").textContent = translate("budgetSpent", locale) + ": " + spentText +
+      " / " + totalText + " · " + remainder;
+    progress.hidden = false;
+    fill.style.width = Math.min(100, budgetStatus.percentage).toFixed(1) + "%";
+    fill.classList.toggle("over", budgetStatus.overBudget);
+  }
+
+  $("categoryInsights").innerHTML = summaries.length
+    ? summaries.map((group) => {
+        const rows = group.categories.map((entry) =>
+          '<div class="category-row"><div class="category-head"><strong>' +
+          escapeHtml(translate(categoryKey(entry.category), locale)) +
+          '</strong><span>' + escapeHtml(money(entry.amount, group.currency)) +
+          '</span></div><div class="category-track"><div class="category-fill" style="width:' +
+          (entry.share * 100).toFixed(1) + '%"></div></div></div>'
+        ).join("");
+        return '<div class="category-currency">' + escapeHtml(group.currency) +
+          " · " + escapeHtml(money(group.total, group.currency)) + "</div>" + rows;
+      }).join("")
+    : '<p class="muted-copy">' + escapeHtml(translate("empty", locale)) + "</p>";
+}
+
+function renderCalendar() {
+  const year = calendarView.getFullYear();
+  const month = calendarView.getMonth();
+  const monthEvents = getEventsForMonth(items, year, month);
+  $("calendarMonth").textContent = calendarView.toLocaleDateString(getIntlLocale(locale), { month: "long", year: "numeric" });
+
+  const weekdays = Array.from({ length: 7 }, (_, index) => {
+    const day = new Date(2025, 5, 2 + index);
+    return '<span class="calendar-weekday">' +
+      escapeHtml(day.toLocaleDateString(getIntlLocale(locale), { weekday: "short" })) +
+      "</span>";
+  }).join("");
+  $("calendarWeekdays").innerHTML = weekdays;
+
+  const eventsByDate = new Map();
+  for (const event of monthEvents) {
+    if (!eventsByDate.has(event.date)) eventsByDate.set(event.date, []);
+    eventsByDate.get(event.date).push(event);
+  }
+
+  const today = localDateValue();
+  $("calendarGrid").innerHTML = getCalendarGrid(year, month).map((date) => {
+    const dateEvents = eventsByDate.get(date) || [];
+    const outside = date.slice(0, 7) !== year + "-" + String(month + 1).padStart(2, "0");
+    const classes = [
+      "calendar-day",
+      outside ? "outside" : "",
+      date === selectedCalendarDate ? "selected" : "",
+      date === today ? "today" : "",
+      dateEvents.length ? "has-events" : "",
+      dateEvents.some((event) => event.kind === "trial") ? "has-trial" : ""
+    ].filter(Boolean).join(" ");
+    return '<button type="button" class="' + classes + '" data-calendar-date="' + date +
+      '" aria-pressed="' + String(date === selectedCalendarDate) + '">' +
+      String(Number(date.slice(8, 10))) + "</button>";
+  }).join("");
+
+  const selectedEvents = eventsByDate.get(selectedCalendarDate) || [];
+  $("calendarEvents").innerHTML = selectedEvents.length
+    ? '<div class="muted-copy">' + escapeHtml(formatDate(selectedCalendarDate, { weekday: "long", month: "long", day: "numeric" })) + "</div>" +
+      selectedEvents.map((event) =>
+        '<div class="calendar-event"><span class="event-mark ' + (event.kind === "trial" ? "trial" : "") +
+        '"></span><span class="calendar-event-name">' + escapeHtml(event.name) +
+        '</span><span class="calendar-event-meta">' +
+        escapeHtml(translate(event.kind === "trial" ? "calendarTrial" : "calendarRenewal", locale)) +
+        " · " + escapeHtml(money(event.price, event.currency)) + "</span></div>"
+      ).join("")
+    : '<p class="muted-copy">' + escapeHtml(translate("calendarNoEvents", locale)) + "</p>";
+}
+
+function renderReminderStatus() {
+  const native = isNativeReminderAvailable();
+  $("remindersPanel").hidden = !native;
+  if (!native) return;
+  const enabled = areRemindersEnabled(localStorage);
+  $("reminderToggle").textContent = translate(enabled ? "remindersDisable" : "remindersEnable", locale);
+  $("remindersStatus").textContent = "";
+  $("reminderStatus").textContent = enabled
+    ? translate("remindersEnabled", locale)
+    : translate("remindersDescription", locale);
+}
 
 function render() {
   const totals = new Map();
@@ -123,12 +276,12 @@ function render() {
   }
   $("monthly").textContent = totals.size
     ? [...totals.entries()].map(([currency, total]) => money(total, currency)).join(" · ")
-    : money(0, "USD");
+    : money(0, "DZD");
   $("count").textContent = String(items.length);
 
   const sorted = [...items].sort((a, b) => a.date.localeCompare(b.date));
   $("next").textContent = sorted.length
-    ? dateOnly(sorted[0].date).toLocaleDateString(getIntlLocale(locale), { month: "short", day: "numeric" })
+    ? formatDate(sorted[0].date, { month: "short", day: "numeric" })
     : "—";
 
   $("list").innerHTML = sorted.length
@@ -142,22 +295,26 @@ function render() {
               ? translate("tomorrow", locale)
               : remaining + " " + translate("days", locale);
         const cycleText = translate(item.cycle === "week" ? "weekly" : item.cycle === "year" ? "yearly" : "monthly", locale);
-        const serviceIcon = SERVICE_SUGGESTIONS.find((service) =>
-          service.name.toLocaleLowerCase("en") === item.name.toLocaleLowerCase("en")
-        );
+        const serviceIcon = serviceForName(item.name);
         const avatarStyle = serviceIcon
           ? ' style="--service-color:' + serviceIcon.color + ';--service-icon-color:' + (serviceIcon.iconColor || "#ffffff") + '"'
-          : '';
-        return '<button class="item" data-id="' + escapeHtml(item.id) + '"><span class="avatar"' + avatarStyle + '>' +
+          : "";
+        const trial = item.trialEndDate
+          ? '<small>' + escapeHtml(translate("calendarTrial", locale)) + ": " + escapeHtml(formatDate(item.trialEndDate)) + "</small>"
+          : "";
+        return '<button class="item" data-id="' + escapeHtml(item.id) + '"><span class="avatar"' + avatarStyle + ">" +
           escapeHtml(serviceIcon ? serviceIcon.icon : item.name.trim().charAt(0).toUpperCase()) +
-          '</span><span class="details"><b>' + escapeHtml(item.name) + '</b><small>' +
-          escapeHtml(money(item.price, item.currency)) + ' / ' + escapeHtml(cycleText) +
-          '</small></span><span class="due ' + (remaining <= 3 ? "soon" : "") + '">' +
-          escapeHtml(dueText) + '<small>' +
-          escapeHtml(dateOnly(item.date).toLocaleDateString(getIntlLocale(locale))) +
-          '</small></span></button>';
+          '</span><span class="details"><b>' + escapeHtml(item.name) + "</b><small>" +
+          escapeHtml(money(item.price, item.currency)) + " / " + escapeHtml(cycleText) +
+          " · " + escapeHtml(translate(categoryKey(effectiveCategory(item)), locale)) +
+          "</small>" + trial + '</span><span class="due ' + (remaining <= 3 ? "soon" : "") + '">' +
+          escapeHtml(dueText) + "<small>" + escapeHtml(formatDate(item.date)) +
+          "</small></span></button>";
       }).join("")
     : '<p class="empty">' + escapeHtml(translate("empty", locale)) + "</p>";
+
+  renderSpendingInsights();
+  renderCalendar();
 
   if (storageReadError) {
     showNotice(translate("storageError", locale));
@@ -174,22 +331,20 @@ function openEditor(item) {
   $("formTitle").textContent = translate(editing ? "editTitle" : "addTitle", locale);
   $("name").value = item?.name || "";
   $("price").value = item?.price ?? "";
-  $("currency").value = item?.currency || "USD";
+  $("currency").value = item?.currency || "DZD";
   $("cycle").value = item?.cycle || "month";
   $("date").value = item?.date || localDateValue();
+  $("category").value = item ? effectiveCategory(item) : "other";
+  $("trialEndDate").value = item?.trialEndDate || "";
   $("editor").showModal();
 }
 
 $("add").addEventListener("click", () => openEditor());
-
-$("serviceSearch").addEventListener("input", () => {
-  renderServiceSuggestions($("serviceSearch").value);
-});
+$("serviceSearch").addEventListener("input", () => renderServiceSuggestions($("serviceSearch").value));
 
 $("serviceOptions").addEventListener("click", (event) => {
   const option = event.target.closest(".service-option");
   if (!option) return;
-
   if (option.hasAttribute("data-service-custom")) {
     selectedServiceId = "custom";
     $("name").value = "";
@@ -198,11 +353,11 @@ $("serviceOptions").addEventListener("click", (event) => {
     $("name").focus();
     return;
   }
-
   const service = SERVICE_SUGGESTIONS.find((candidate) => candidate.id === option.dataset.serviceId);
   if (!service) return;
   selectedServiceId = service.id;
   $("name").value = service.name;
+  if (service.category) $("category").value = service.category;
   renderServiceSuggestions($("serviceSearch").value);
   $("name").focus();
 });
@@ -215,14 +370,16 @@ $("name").addEventListener("input", () => {
     renderServiceSuggestions($("serviceSearch").value);
   }
 });
+
 $("language").addEventListener("change", () => {
   locale = resolveLocale($("language").value);
   try { localStorage.setItem(LOCALE_KEY, locale); } catch {}
   applyLanguage();
 });
+
 $("cancel").addEventListener("click", () => $("editor").close());
 
-$("form").addEventListener("submit", (event) => {
+$("form").addEventListener("submit", async (event) => {
   event.preventDefault();
   if (storageReadError) return;
 
@@ -232,9 +389,10 @@ $("form").addEventListener("submit", (event) => {
     price: Number($("price").value),
     currency: $("currency").value,
     cycle: $("cycle").value,
-    date: $("date").value
+    date: $("date").value,
+    category: $("category").value,
+    trialEndDate: $("trialEndDate").value || null
   };
-
   const nextItems = editing
     ? items.map((item) => item.id === editing ? record : item)
     : [...items, record];
@@ -244,6 +402,9 @@ $("form").addEventListener("submit", (event) => {
     showNotice("");
     $("editor").close();
     render();
+    if (areRemindersEnabled(localStorage)) {
+      synchronizeReminders(items, locale).then(renderReminderStatus).catch(() => {});
+    }
   } catch {
     showNotice(translate("saveError", locale));
   }
@@ -256,8 +417,80 @@ $("list").addEventListener("click", (event) => {
   if (item && confirm(translate("editPrompt", locale))) openEditor(item);
 });
 
+$("saveBudget").addEventListener("click", () => {
+  const amount = Number($("budgetAmount").value);
+  const currency = $("budgetCurrency").value;
+  if (!Number.isFinite(amount) || amount < 0) {
+    showNotice(translate("saveError", locale));
+    return;
+  }
+  budget = { amount, currency };
+  try {
+    localStorage.setItem(BUDGET_KEY, JSON.stringify(budget));
+    showNotice("");
+    renderSpendingInsights();
+  } catch {
+    showNotice(translate("saveError", locale));
+  }
+});
+
+$("calendarPrev").addEventListener("click", () => {
+  calendarView = new Date(calendarView.getFullYear(), calendarView.getMonth() - 1, 1);
+  selectedCalendarDate = localDateValue(calendarView);
+  renderCalendar();
+});
+$("calendarNext").addEventListener("click", () => {
+  calendarView = new Date(calendarView.getFullYear(), calendarView.getMonth() + 1, 1);
+  selectedCalendarDate = localDateValue(calendarView);
+  renderCalendar();
+});
+$("calendarGrid").addEventListener("click", (event) => {
+  const button = event.target.closest("[data-calendar-date]");
+  if (!button) return;
+  selectedCalendarDate = button.dataset.calendarDate;
+  const [year, month] = selectedCalendarDate.split("-").map(Number);
+  calendarView = new Date(year, month - 1, 1);
+  renderCalendar();
+});
+
+$("reminderToggle").addEventListener("click", async () => {
+  try {
+    if (areRemindersEnabled(localStorage)) {
+      await disableReminders(localStorage);
+      renderReminderStatus();
+      return;
+    }
+    const result = await enableReminders(items, locale, localStorage);
+    if (!result.granted) {
+      $("reminderStatus").textContent = translate("remindersDenied", locale);
+    } else {
+      $("reminderStatus").textContent = translate("remindersEnabled", locale);
+    }
+    renderReminderStatus();
+  } catch {
+    $("reminderStatus").textContent = translate("remindersDenied", locale);
+  }
+});
+
+async function refreshDeviceReminders() {
+  if (!isNativeReminderAvailable()) {
+    renderReminderStatus();
+    return;
+  }
+  renderReminderStatus();
+  if (areRemindersEnabled(localStorage)) {
+    try {
+      await synchronizeReminders(items, locale);
+      renderReminderStatus();
+    } catch {
+      $("reminderStatus").textContent = translate("remindersDenied", locale);
+    }
+  }
+}
+
 if ("serviceWorker" in navigator && location.protocol.startsWith("http")) {
   navigator.serviceWorker.register("./sw.js").catch(() => {});
 }
 
 applyLanguage();
+refreshDeviceReminders();
