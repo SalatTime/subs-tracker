@@ -26,6 +26,18 @@ jobs:
       - name: Check app module syntax
         run: node --check src/app.mjs
 
+      - name: Check Google auth module syntax
+        run: node --check src/platform/google-auth.mjs
+
+      - name: Check Google OAuth setup script
+        run: python3 -m py_compile scripts/google-auth-setup.py
+
+      - name: Test Google auth helpers
+        run: node --test tests/google-auth.test.mjs
+
+      - name: Test Google OAuth setup script
+        run: python3 -m unittest tests/test_google_auth_setup.py
+
       - name: Check Android release-signing script syntax
         run: python3 -m py_compile scripts/prepare-android-release.py
 
