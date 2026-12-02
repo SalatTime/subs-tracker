@@ -65,6 +65,9 @@ jobs:
       - name: Sync Capacitor Android project
         run: npx cap sync android
 
+      - name: Add user-approved exact-alarm manifest permission
+        run: python3 scripts/patch-android-manifest.py android/app/src/main/AndroidManifest.xml
+
       - name: Apply Lopyra Android themed monochrome icon
         run: python3 scripts/patch-android-icons.py android/app/src/main/res
 

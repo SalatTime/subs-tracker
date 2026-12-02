@@ -6,9 +6,9 @@ import { SERVICE_SUGGESTIONS, searchServiceSuggestions } from "./domain/services
 import { summarizeSpending, getBudgetStatus } from "./domain/finance.mjs";
 import { getCalendarGrid, getEventsForMonth } from "./domain/calendar.mjs";
 import {
-  areRemindersEnabled, disableReminders, enableReminders, getReminderSettings,
-  isNativeReminderAvailable, saveReminderSettings as persistReminderSettings,
-  sendTestNotification, synchronizeReminders
+  areRemindersEnabled, checkExactAlarmPermission, disableReminders, enableReminders,
+  getReminderSettings, isNativeReminderAvailable, requestExactAlarmPermission,
+  saveReminderSettings as persistReminderSettings, sendTestNotification, synchronizeReminders
 } from "./platform/notification-manager.mjs";
 
 const $ = (id) => document.getElementById(id);
@@ -144,6 +144,7 @@ function applyLanguage() {
   "reminderFrequencyLabel": "reminderFrequency",
   "saveReminderSettings": "reminderSave",
   "testReminder": "reminderTest",
+  "exactAlarmButton": "reminderPrecise",
   "backupTitle": "backupTitle",
   "backupDescription": "backupDescription",
   "exportBackup": "backupExport",
@@ -319,6 +320,14 @@ function renderReminderStatus() {
   $("reminderStatus").textContent = enabled
     ? translate("remindersEnabled", locale)
     : translate("remindersDescription", locale);
+  $("exactAlarmButton").hidden = !enabled;
+  checkExactAlarmPermission().then((status) => {
+    const exact = status.exact_alarm === "granted";
+    $("exactAlarmButton").hidden = !enabled || exact;
+    if (enabled && !exact) $("reminderStatus").textContent = translate("remindersApproximate", locale);
+  }).catch(() => {
+    $("exactAlarmButton").hidden = !enabled;
+  });
 }
 
 
@@ -666,12 +675,26 @@ $("saveReminderSettings").addEventListener("click", async () => {
   }
 });
 
+$("exactAlarmButton").addEventListener("click", async () => {
+  try {
+    const result = await requestExactAlarmPermission();
+    if (result.exactAlarmGranted && areRemindersEnabled(localStorage)) {
+      await synchronizeReminders(items, locale);
+    }
+    await renderReminderStatus();
+  } catch {
+    $("reminderStatus").textContent = translate("reminderTestFailed", locale);
+  }
+});
+
 $("testReminder").addEventListener("click", async () => {
   try {
     const result = await sendTestNotification(locale);
-    $("reminderStatus").textContent = result.granted
-      ? translate("reminderTestScheduled", locale)
-      : translate("remindersDenied", locale);
+    $("reminderStatus").textContent = !result.granted
+      ? translate("remindersDenied", locale)
+      : result.exactAlarmGranted
+        ? translate("reminderTestScheduled", locale)
+        : translate("remindersApproximate", locale);
   } catch {
     $("reminderStatus").textContent = translate("reminderTestFailed", locale);
   }
@@ -686,9 +709,11 @@ $("reminderToggle").addEventListener("click", async () => {
     }
     const result = await enableReminders(items, locale, localStorage);
     renderReminderStatus();
-    $("reminderStatus").textContent = result.granted
-      ? translate("remindersEnabled", locale)
-      : translate("remindersDenied", locale);
+    $("reminderStatus").textContent = !result.granted
+      ? translate("remindersDenied", locale)
+      : result.exactAlarmGranted
+        ? translate("remindersEnabled", locale)
+        : translate("remindersApproximate", locale);
   } catch {
     $("reminderStatus").textContent = translate("remindersDenied", locale);
   }
@@ -705,6 +730,7 @@ async function refreshDeviceReminders() {
       const result = await synchronizeReminders(items, locale);
       renderReminderStatus();
       if (result.permissionDenied) $("reminderStatus").textContent = translate("remindersDenied", locale);
+      else if (!result.exactAlarmGranted) $("reminderStatus").textContent = translate("remindersApproximate", locale);
     } catch {
       $("reminderStatus").textContent = translate("remindersDenied", locale);
     }

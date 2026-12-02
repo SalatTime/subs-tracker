@@ -24,7 +24,7 @@ Lopyra is a lightweight, local-first subscription tracker. It helps people keep 
 
 ## Privacy
 
-Subscription data is stored in the browser's `localStorage` on the device. This version has no account system, backend, or cloud synchronization; Gmail/Google sign-in is not yet connected. The existing JSON export/import remains the backup route until a real, user-scoped cloud sync service is configured. It does not use analytics, trackers, remote fonts, or CDNs. Your subscriptions, categories, trial dates and budget remain on this device. Android reminders are optional and require notification permission. Android power-management settings may delay some notifications; Lopyra does not request special exact-alarm access.
+Subscription data is stored in the browser's `localStorage` on the device. This version has no account system, backend, or cloud synchronization; Gmail/Google sign-in is not yet connected. The existing JSON export/import remains the backup route until a real, user-scoped cloud sync service is configured. It does not use analytics, trackers, remote fonts, or CDNs. Your subscriptions, categories, trial dates and budget remain on this device. Android reminders are optional and require notification permission. Android 12+ may also ask for separate “Alarms & reminders” access so chosen times can be followed more reliably; if declined, notifications remain best-effort and may be delayed.
 
 ## Android APK builds
 
