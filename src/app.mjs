@@ -1,6 +1,6 @@
 import { monthlyEquivalent } from "./domain/billing.mjs";
 import { daysUntilDate } from "./domain/dates.mjs";
-import { loadSubscriptions, parseSubscriptions, saveSubscriptions } from "./storage/subscriptions.mjs";
+import { loadSubscriptions, parseBackupSubscriptions, saveSubscriptions } from "./storage/subscriptions.mjs";
 import { getDirection, resolveLocale, translate } from "./i18n/messages.mjs";
 
 const $ = (id) => document.getElementById(id);
@@ -202,7 +202,7 @@ $("restoreFile").addEventListener("change", async () => {
       throw new RangeError("Backup file is too large.");
     }
 
-    const parsedBackup = parseSubscriptions(await file.text());
+    const parsedBackup = parseBackupSubscriptions(await file.text());
     if (!confirm(translate("importConfirm", locale))) return;
 
     items = saveSubscriptions(localStorage, parsedBackup);
