@@ -1,4 +1,5 @@
 import { monthlyEquivalent } from "./domain/billing.mjs";
+import { shouldShowWelcome } from "./domain/onboarding.mjs";
 import { daysUntilDate } from "./domain/dates.mjs";
 import { STORAGE_KEY, loadSubscriptions, saveSubscriptions, parseBackupSubscriptions } from "./storage/subscriptions.mjs";
 import { getDirection, getIntlLocale, resolveLocale, translate } from "./i18n/messages.mjs";
@@ -18,6 +19,7 @@ import {
 const $ = (id) => document.getElementById(id);
 const LOCALE_KEY = "lopyra.locale.v1";
 const BUDGET_KEY = "lopyra.budget.v1";
+const WELCOME_KEY = "lopyra.welcome.completed.v1";
 let locale = "en";
 let items = [];
 let storageReadError = false;
@@ -153,6 +155,12 @@ function applyLanguage() {
   "googleAccountDescription": "googleAccountDescription",
   "googleSignIn": "googleSignIn",
   "googleSignOut": "googleSignOut",
+  "welcomeEyebrow": "welcomeEyebrow",
+  "welcomeTitle": "welcomeTitle",
+  "welcomeDescription": "welcomeDescription",
+  "welcomePrivacy": "welcomePrivacy",
+  "welcomeGoogleLabel": "googleSignIn",
+  "welcomeContinueWithoutAccount": "welcomeSkip",
   "backupTitle": "backupTitle",
   "backupDescription": "backupDescription",
   "exportBackup": "backupExport",
@@ -228,6 +236,69 @@ function renderGoogleAccount(statusMessage = null) {
     connected ? translate("googleConnected", locale) :
     isGoogleSignInConfigured() ? "" : translate("googleSetupRequired", locale)
   );
+}
+
+function completeFirstRunWelcome() {
+  try { localStorage.setItem(WELCOME_KEY, "1"); } catch {}
+}
+
+function showFirstRunWelcome() {
+  if (!isGoogleSignInSupported()) return;
+  try {
+    const completed = localStorage.getItem(WELCOME_KEY) === "1";
+    const hasExistingData =
+      localStorage.getItem(STORAGE_KEY) !== null ||
+      localStorage.getItem(BUDGET_KEY) !== null;
+    const hasGoogleProfile = Boolean(getGoogleProfile(localStorage));
+
+    // Do not interrupt existing users who are upgrading from an older Lopyra build.
+    if (hasExistingData || hasGoogleProfile) completeFirstRunWelcome();
+
+    if (!shouldShowWelcome({
+      native: true,
+      completed,
+      hasExistingData,
+      hasGoogleProfile
+    })) return;
+
+    const button = $("welcomeGoogleSignIn");
+    button.disabled = !isGoogleSignInConfigured();
+    if (button.disabled) {
+      $("welcomeStatus").textContent = translate("googleSetupRequired", locale);
+    }
+    $("welcomeDialog").showModal();
+  } catch {
+    // A storage or dialog issue must never prevent access to the app.
+  }
+}
+
+async function connectGoogleAccount(button, statusNode, fromWelcome = false) {
+  if (!isGoogleSignInConfigured()) {
+    statusNode.textContent = translate("googleSetupRequired", locale);
+    return;
+  }
+  button.disabled = true;
+  if (fromWelcome) $("welcomeContinueWithoutAccount").disabled = true;
+  statusNode.textContent = translate("googleSigningIn", locale);
+  try {
+    await signInWithGoogle(localStorage);
+    renderGoogleAccount(translate("googleConnected", locale));
+    if (fromWelcome) {
+      completeFirstRunWelcome();
+      $("welcomeDialog").close();
+    }
+  } catch (error) {
+    const reason = String(error?.code || error?.message || error);
+    const message = translate(
+      /cancel/i.test(reason) ? "googleSignInCancelled" : "googleSignInError",
+      locale
+    );
+    if (fromWelcome) statusNode.textContent = message;
+    else renderGoogleAccount(message);
+  } finally {
+    button.disabled = !isGoogleSignInConfigured();
+    if (fromWelcome) $("welcomeContinueWithoutAccount").disabled = false;
+  }
 }
 
 function renderServiceSuggestions(query = "") {
@@ -697,23 +768,22 @@ $("calendarGrid").addEventListener("click", (event) => {
   renderCalendar();
 });
 
-$("googleSignIn").addEventListener("click", async () => {
-  if (!isGoogleSignInConfigured()) {
-    renderGoogleAccount(translate("googleSetupRequired", locale));
-    return;
-  }
-  const button = $("googleSignIn");
-  button.disabled = true;
-  $("googleAccountStatus").textContent = translate("googleSigningIn", locale);
-  try {
-    await signInWithGoogle(localStorage);
-    renderGoogleAccount(translate("googleConnected", locale));
-  } catch (error) {
-    const reason = String(error?.code || error?.message || error);
-    renderGoogleAccount(translate(/cancel/i.test(reason) ? "googleSignInCancelled" : "googleSignInError", locale));
-  } finally {
-    button.disabled = !isGoogleSignInConfigured();
-  }
+$("googleSignIn").addEventListener("click", () => {
+  connectGoogleAccount($("googleSignIn"), $("googleAccountStatus"));
+});
+
+$("welcomeGoogleSignIn").addEventListener("click", () => {
+  connectGoogleAccount($("welcomeGoogleSignIn"), $("welcomeStatus"), true);
+});
+
+$("welcomeContinueWithoutAccount").addEventListener("click", () => {
+  completeFirstRunWelcome();
+  $("welcomeDialog").close();
+});
+
+$("welcomeDialog").addEventListener("cancel", () => {
+  // Android Back or Escape means "continue without connecting an account".
+  completeFirstRunWelcome();
 });
 
 $("googleSignOut").addEventListener("click", async () => {
@@ -813,3 +883,4 @@ if ("serviceWorker" in navigator && location.protocol.startsWith("http")) {
 setActiveView("overview");
 applyLanguage();
 refreshDeviceReminders();
+showFirstRunWelcome();
