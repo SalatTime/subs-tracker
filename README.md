@@ -11,6 +11,9 @@ Lopyra is a lightweight, local-first subscription tracker. It helps people keep 
 - Weekly, monthly and yearly billing cycles.
 - Monthly recurring-cost estimate.
 - Renewal countdown and next-renewal summary.
+- Searchable monthly calendar with projected weekly, monthly and yearly renewal dates.
+- Optional free-trial end dates with local Android reminders 7, 3 and 1 day before, plus on the due day.
+- Spending insights by category and currency, with an optional monthly budget.
 - Multiple currencies.
 - Responsive mobile-first interface.
 - Seven interface languages: English, Arabic (RTL), French, Spanish, German, Portuguese and Turkish.
@@ -20,7 +23,7 @@ Lopyra is a lightweight, local-first subscription tracker. It helps people keep 
 
 ## Privacy
 
-Subscription data is stored in the browser's `localStorage` on the device. This version has no account system, backend, or cloud synchronization. It does not use analytics, trackers, remote fonts, or CDNs. Your subscriptions remain on this device.
+Subscription data is stored in the browser's `localStorage` on the device. This version has no account system, backend, or cloud synchronization. It does not use analytics, trackers, remote fonts, or CDNs. Your subscriptions, categories, trial dates and budget remain on this device. Android reminders are optional and require notification permission. Android power-management settings may delay some notifications; Lopyra does not request special exact-alarm access.
 
 ## Android APK builds
 
