@@ -11,7 +11,6 @@ Lopyra is a lightweight, local-first subscription tracker. It helps people keep 
 - Monthly recurring-cost estimate.
 - Renewal countdown and next-renewal summary.
 - Multiple currencies.
-- JSON data export and validated JSON backup import.
 - Responsive mobile-first interface.
 - English and Arabic interface with right-to-left layout.
 - Light and dark appearance based on device preference.
@@ -19,7 +18,7 @@ Lopyra is a lightweight, local-first subscription tracker. It helps people keep 
 
 ## Privacy
 
-Subscription data is stored in the browser's `localStorage` on the device. This version has no account system, backend, or cloud synchronization. It does not use analytics, trackers, remote fonts, or CDNs. Export a JSON backup to keep a copy of your data.
+Subscription data is stored in the browser's `localStorage` on the device. This version has no account system, backend, or cloud synchronization. It does not use analytics, trackers, remote fonts, or CDNs. Your subscriptions remain on this device.
 
 ## Android APK builds
 
