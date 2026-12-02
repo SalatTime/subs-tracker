@@ -2,6 +2,7 @@ import { assertValidCycle, assertValidPrice } from "../domain/billing.mjs";
 
 export const STORAGE_KEY = "lopyra.subscriptions.v1";
 export const SUPPORTED_CURRENCIES = Object.freeze(["USD", "EUR", "GBP", "DZD", "MAD", "TND", "CAD"]);
+export const SUBSCRIPTION_CATEGORIES = Object.freeze(["entertainment", "productivity", "cloud", "gaming", "social", "education", "health", "other"]);
 
 function isDateOnly(value) {
   if (typeof value !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
@@ -31,6 +32,14 @@ export function validateSubscription(input) {
   if (!isDateOnly(input.date)) {
     throw new RangeError("Subscription renewal date must be a real YYYY-MM-DD date.");
   }
+  const category = input.category || "other";
+  if (!SUBSCRIPTION_CATEGORIES.includes(category)) {
+    throw new RangeError("Unsupported subscription category.");
+  }
+  const trialEndDate = input.trialEndDate || null;
+  if (trialEndDate !== null && !isDateOnly(trialEndDate)) {
+    throw new RangeError("Trial end date must be a real YYYY-MM-DD date.");
+  }
 
   return {
     id: input.id.trim(),
@@ -38,7 +47,9 @@ export function validateSubscription(input) {
     price,
     currency: input.currency,
     cycle,
-    date: input.date
+    date: input.date,
+    category,
+    trialEndDate
   };
 }
 
@@ -108,7 +119,9 @@ function normalizeLegacySubscription(input, index) {
     price,
     currency,
     cycle: cycleAliases[rawCycle] || rawCycle,
-    date
+    date,
+    category: input.category,
+    trialEndDate: first(input.trialEndDate, input.freeTrialEnds, input.trialExpiryDate, null)
   });
 }
 
