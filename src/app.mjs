@@ -1,6 +1,6 @@
 import { monthlyEquivalent } from "./domain/billing.mjs";
 import { daysUntilDate } from "./domain/dates.mjs";
-import { loadSubscriptions, saveSubscriptions, parseBackupSubscriptions } from "./storage/subscriptions.mjs";
+import { STORAGE_KEY, loadSubscriptions, saveSubscriptions, parseBackupSubscriptions } from "./storage/subscriptions.mjs";
 import { getDirection, getIntlLocale, resolveLocale, translate } from "./i18n/messages.mjs";
 import { SERVICE_SUGGESTIONS, searchServiceSuggestions } from "./domain/services.mjs";
 import { summarizeSpending, getBudgetStatus } from "./domain/finance.mjs";
@@ -139,6 +139,10 @@ function applyLanguage() {
   "currencyNote": "currencyNote",
   "remindersTitle": "remindersTitle",
   "remindersDescription": "remindersDescription",
+  "backupTitle": "backupTitle",
+  "backupDescription": "backupDescription",
+  "exportBackup": "backupExport",
+  "chooseBackup": "backupImport",
   "cancel": "cancel",
   "saveButton": "save"
 };
@@ -573,10 +577,25 @@ $("importBackupFile").addEventListener("change", async (event) => {
     const importedLocale = ["en", "ar", "fr", "es", "de", "pt", "tr"].includes(parsed.locale)
       ? parsed.locale : locale;
     if (!window.confirm(translate("backupConfirm", locale) + " (" + imported.length + ")")) return;
-    // Validate the complete payload before changing any stored values.
-    saveSubscriptions(localStorage, imported);
-    localStorage.setItem(BUDGET_KEY, JSON.stringify(importedBudget));
-    localStorage.setItem(LOCALE_KEY, importedLocale);
+    // Validate first, then retain the previous values for rollback if storage fails.
+    const previousSubscriptions = localStorage.getItem(STORAGE_KEY);
+    const previousBudget = localStorage.getItem(BUDGET_KEY);
+    const previousLocale = localStorage.getItem(LOCALE_KEY);
+    try {
+      saveSubscriptions(localStorage, imported);
+      localStorage.setItem(BUDGET_KEY, JSON.stringify(importedBudget));
+      localStorage.setItem(LOCALE_KEY, importedLocale);
+    } catch (storageError) {
+      try {
+        if (previousSubscriptions === null) localStorage.removeItem(STORAGE_KEY);
+        else localStorage.setItem(STORAGE_KEY, previousSubscriptions);
+        if (previousBudget === null) localStorage.removeItem(BUDGET_KEY);
+        else localStorage.setItem(BUDGET_KEY, previousBudget);
+        if (previousLocale === null) localStorage.removeItem(LOCALE_KEY);
+        else localStorage.setItem(LOCALE_KEY, previousLocale);
+      } catch {}
+      throw storageError;
+    }
     items = imported;
     budget = importedBudget;
     locale = importedLocale;
