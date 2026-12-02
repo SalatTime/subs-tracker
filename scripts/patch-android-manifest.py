@@ -1,12 +1,12 @@
 #!/usr/bin/env python3
 """Patch the generated manifest for exact alarms and local-only app data."""
+import re
 import sys
 from pathlib import Path
-import re
 
 PERMISSION = '<uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" />'
-APPLICATION = re.compile(r"<application\\b[^>]*>", re.DOTALL)
-ALLOW_BACKUP = re.compile(r"""android:allowBackup\\s*=\\s*(?:"[^"]*"|'[^']*')""")
+APPLICATION = re.compile(r"<application\b[^>]*>", re.DOTALL)
+ALLOW_BACKUP = re.compile(r"""android:allowBackup\s*=\s*(?:"[^"]*"|'[^']*')""")
 
 
 def patch_manifest(path: Path) -> bool:
@@ -29,11 +29,11 @@ def patch_manifest(path: Path) -> bool:
 
     if PERMISSION not in updated:
         application_position = updated.find("<application")
-        line_start = updated.rfind("\\n", 0, application_position) + 1
+        line_start = updated.rfind("\n", 0, application_position) + 1
         indent = updated[line_start:application_position]
         if indent.strip():
             raise ValueError("The <application> element must start on its own line.")
-        updated = updated[:application_position] + indent + PERMISSION + "\\n" + updated[application_position:]
+        updated = updated[:application_position] + indent + PERMISSION + "\n" + updated[application_position:]
 
     changed = updated != content
     if changed:
