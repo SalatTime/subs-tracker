@@ -34,7 +34,15 @@ async function plugin() {
   if (!CLIENT_ID.test(clientId)) throw new Error("Google Web OAuth client ID is not configured.");
   const { SocialLogin } = await import("@capgo/capacitor-social-login");
   if (initializedClient !== clientId) {
-    await SocialLogin.initialize({ google: { webClientId: clientId, mode: "online" } });
+    await SocialLogin.initialize({
+      google: {
+        webClientId: clientId,
+        mode: "online",
+        // Lopyra only needs the OpenID identity. Skip the extra Google
+        // AuthorizationClient step, which can remain pending on Android.
+        skipAuthOnlyAuthorizationAfterSignIn: true
+      }
+    });
     initializedClient = clientId;
   }
   return SocialLogin;
