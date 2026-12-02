@@ -20,6 +20,7 @@ const $ = (id) => document.getElementById(id);
 const LOCALE_KEY = "lopyra.locale.v1";
 const BUDGET_KEY = "lopyra.budget.v1";
 const WELCOME_KEY = "lopyra.welcome.completed.v1";
+let googleSignInInFlight = false;
 let locale = "en";
 let items = [];
 let storageReadError = false;
@@ -273,11 +274,24 @@ async function connectGoogleAccount(button, statusNode, fromWelcome = false) {
     statusNode.textContent = translate("googleSetupRequired", locale);
     return;
   }
+  if (googleSignInInFlight) return;
+
+  googleSignInInFlight = true;
   button.disabled = true;
   if (fromWelcome) $("welcomeContinueWithoutAccount").disabled = true;
   statusNode.textContent = translate("googleSigningIn", locale);
+
+  let uiTimeoutId;
   try {
-    await signInWithGoogle(localStorage);
+    // Native Credential Manager also has a cancellation timeout. This longer
+    // UI watchdog protects the screen if a native bridge callback is lost.
+    const uiTimeout = new Promise((_, reject) => {
+      uiTimeoutId = setTimeout(
+        () => reject(new Error("Google sign-in timed out. Please try again.")),
+        75000
+      );
+    });
+    await Promise.race([signInWithGoogle(localStorage), uiTimeout]);
     renderGoogleAccount(translate("googleConnected", locale));
     if (fromWelcome) {
       completeFirstRunWelcome();
@@ -292,6 +306,8 @@ async function connectGoogleAccount(button, statusNode, fromWelcome = false) {
     if (fromWelcome) statusNode.textContent = message;
     else renderGoogleAccount(message);
   } finally {
+    if (uiTimeoutId !== undefined) clearTimeout(uiTimeoutId);
+    googleSignInInFlight = false;
     button.disabled = !isGoogleSignInConfigured();
     if (fromWelcome) $("welcomeContinueWithoutAccount").disabled = false;
   }
