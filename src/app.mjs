@@ -10,6 +10,10 @@ import {
   getReminderSettings, isNativeReminderAvailable, requestExactAlarmPermission,
   saveReminderSettings as persistReminderSettings, sendTestNotification, synchronizeReminders
 } from "./platform/notification-manager.mjs";
+import {
+  getGoogleProfile, isGoogleSignInConfigured, isGoogleSignInSupported,
+  signInWithGoogle, signOutWithGoogle
+} from "./platform/google-auth.mjs";
 
 const $ = (id) => document.getElementById(id);
 const LOCALE_KEY = "lopyra.locale.v1";
@@ -145,6 +149,10 @@ function applyLanguage() {
   "saveReminderSettings": "reminderSave",
   "testReminder": "reminderTest",
   "exactAlarmButton": "reminderPrecise",
+  "googleAccountTitle": "googleAccountTitle",
+  "googleAccountDescription": "googleAccountDescription",
+  "googleSignIn": "googleSignIn",
+  "googleSignOut": "googleSignOut",
   "backupTitle": "backupTitle",
   "backupDescription": "backupDescription",
   "exportBackup": "backupExport",
@@ -185,12 +193,41 @@ function applyLanguage() {
   renderServiceSuggestions($("serviceSearch").value);
   render();
   renderReminderStatus();
+  renderGoogleAccount();
 }
 
 function showNotice(message) {
   const notice = $("notice");
   notice.textContent = message;
   notice.hidden = !message;
+}
+
+function renderGoogleAccount(statusMessage = null) {
+  const panel = $("googleAccountPanel");
+  panel.hidden = !isGoogleSignInSupported();
+  if (panel.hidden) return;
+  const profile = getGoogleProfile(localStorage);
+  const connected = Boolean(profile);
+  $("googleProfile").hidden = !connected;
+  $("googleSignIn").hidden = connected;
+  $("googleSignOut").hidden = !connected;
+  $("googleSignIn").disabled = !isGoogleSignInConfigured();
+  $("googleAccountName").textContent = profile?.name || profile?.email || "";
+  $("googleAccountEmail").textContent = profile?.email || "";
+  const avatar = $("googleAccountAvatar");
+  if (profile?.imageUrl) {
+    avatar.src = profile.imageUrl;
+    avatar.alt = profile.name || translate("googleAccountTitle", locale);
+    avatar.hidden = false;
+  } else {
+    avatar.removeAttribute("src");
+    avatar.alt = "";
+    avatar.hidden = true;
+  }
+  $("googleAccountStatus").textContent = statusMessage || (
+    connected ? translate("googleConnected", locale) :
+    isGoogleSignInConfigured() ? "" : translate("googleSetupRequired", locale)
+  );
 }
 
 function renderServiceSuggestions(query = "") {
@@ -658,6 +695,38 @@ $("calendarGrid").addEventListener("click", (event) => {
   const [year, month] = selectedCalendarDate.split("-").map(Number);
   calendarView = new Date(year, month - 1, 1);
   renderCalendar();
+});
+
+$("googleSignIn").addEventListener("click", async () => {
+  if (!isGoogleSignInConfigured()) {
+    renderGoogleAccount(translate("googleSetupRequired", locale));
+    return;
+  }
+  const button = $("googleSignIn");
+  button.disabled = true;
+  $("googleAccountStatus").textContent = translate("googleSigningIn", locale);
+  try {
+    await signInWithGoogle(localStorage);
+    renderGoogleAccount(translate("googleConnected", locale));
+  } catch (error) {
+    const reason = String(error?.code || error?.message || error);
+    renderGoogleAccount(translate(/cancel/i.test(reason) ? "googleSignInCancelled" : "googleSignInError", locale));
+  } finally {
+    button.disabled = !isGoogleSignInConfigured();
+  }
+});
+
+$("googleSignOut").addEventListener("click", async () => {
+  const button = $("googleSignOut");
+  button.disabled = true;
+  try {
+    await signOutWithGoogle(localStorage);
+    renderGoogleAccount(translate("googleSignedOut", locale));
+  } catch {
+    renderGoogleAccount(translate("googleSignOutError", locale));
+  } finally {
+    button.disabled = false;
+  }
 });
 
 $("saveReminderSettings").addEventListener("click", async () => {
