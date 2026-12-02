@@ -17,12 +17,12 @@ def patch_manifest(path: Path) -> bool:
     if application_position < 0:
         raise ValueError("Android manifest has no <application> element.")
 
-    line_start = content.rfind("\\n", 0, application_position) + 1
+    line_start = content.rfind("\n", 0, application_position) + 1
     indent = content[line_start:application_position]
     if indent.strip():
         raise ValueError("The <application> element must start on its own line.")
 
-    insertion = indent + PERMISSION + "\\n"
+    insertion = indent + PERMISSION + "\n"
     path.write_text(
         content[:application_position] + insertion + content[application_position:],
         encoding="utf-8",
