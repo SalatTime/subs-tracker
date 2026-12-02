@@ -47,6 +47,11 @@ jobs:
       - name: Install npm dependencies
         run: npm install
 
+      - name: Configure Google Sign-In Web client ID
+        env:
+          GOOGLE_WEB_CLIENT_ID: ${{ vars.GOOGLE_WEB_CLIENT_ID }}
+        run: python3 scripts/google-auth-setup.py configure index.html
+
       - name: Stage PWA files
         run: node scripts/build-web.mjs
 
@@ -64,6 +69,9 @@ jobs:
 
       - name: Sync Capacitor Android project
         run: npx cap sync android
+
+      - name: Enable Google Sign-In Android activity callback
+        run: python3 scripts/google-auth-setup.py patch-android android
 
       - name: Add user-approved exact-alarm manifest permission
         run: python3 scripts/patch-android-manifest.py android/app/src/main/AndroidManifest.xml
