@@ -24,3 +24,10 @@ test("direction follows the selected locale", () => {
   assert.equal(getDirection("en"), "ltr");
 });
 
+
+test("service picker labels are translated in English and Arabic", () => {
+  for (const key of ["serviceSuggestions", "serviceSearchLabel", "serviceSearchPlaceholder", "serviceCustom"]) {
+    assert.notEqual(translate(key, "en"), key);
+    assert.notEqual(translate(key, "ar"), key);
+  }
+});

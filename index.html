@@ -22,10 +22,16 @@ button,input,select{font:inherit}button{cursor:pointer}.primary{border:0;backgro
 .avatar{width:42px;height:42px;border-radius:12px;background:#d8eee7;color:#145d54;display:grid;place-items:center;font-weight:800}
 .details{flex:1;min-width:0}.details b{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.details small,.due small{color:var(--muted);display:block}.due{text-align:right;font-weight:700;white-space:nowrap}.due.soon{color:var(--warn)}
 .empty{color:var(--muted);padding:30px 8px;text-align:center}
-dialog{border:1px solid var(--line);border-radius:22px;background:var(--bg);color:var(--ink);width:min(94%,480px);padding:22px;box-shadow:0 18px 70px #0004}dialog::backdrop{background:#061417aa}
+dialog{border:1px solid var(--line);border-radius:22px;background:var(--bg);color:var(--ink);width:min(94%,480px);max-height:calc(100dvh - 24px);overflow-y:auto;padding:22px;box-shadow:0 18px 70px #0004}dialog::backdrop{background:#061417aa}
 label{display:block;font-size:13px;color:var(--muted);margin:13px 0 5px}input,select{width:100%;padding:11px;border-radius:11px;border:1px solid var(--line);background:var(--card);color:var(--ink)}
 .grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}.modal-actions{display:flex;gap:10px;margin-top:20px}.modal-actions button{flex:1}
 .secondary{border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:13px;padding:11px}
+.service-picker{margin:0 0 10px}.service-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;margin-top:8px;max-height:min(28vh,230px);overflow-y:auto;overscroll-behavior:contain;padding:2px}
+.service-option{display:flex;align-items:center;gap:7px;min-width:0;min-height:52px;padding:7px;border:1px solid var(--line);border-radius:12px;background:var(--card);color:var(--ink);text-align:start;font-size:11px;line-height:1.25}
+.service-option.selected{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent)}
+.service-option:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.service-icon{flex:0 0 29px;width:29px;height:29px;display:grid;place-items:center;border-radius:9px;background:var(--service-color);color:var(--service-icon-color,#fff);font-weight:800;font-size:15px}
+.service-name{min-width:0;overflow-wrap:anywhere;font-weight:650}.custom-icon{background:var(--accent);color:#fff}.service-empty{grid-column:1/-1;color:var(--muted);font-size:12px;padding:5px 3px;margin:0}
 .notice{padding:12px;border-radius:12px;background:#fff0d9;color:#8a451b;font-size:13px}.notice[hidden]{display:none}button:disabled{opacity:.55;cursor:not-allowed}
 @media(min-width:560px){main{padding-top:30px}.summary{padding:25px}.total{font-size:42px}}
 </style>
@@ -39,6 +45,11 @@ label{display:block;font-size:13px;color:var(--muted);margin:13px 0 5px}input,se
 </main>
 <dialog id="editor"><form id="form" method="dialog">
 <h2 id="formTitle">Add subscription</h2>
+<section class="service-picker" id="servicePicker">
+<label id="suggestionsLabel" for="serviceSearch">Popular services (optional)</label>
+<input id="serviceSearch" type="search" autocomplete="off" placeholder="Search services..." aria-label="Search services">
+<div id="serviceOptions" class="service-grid" role="group" aria-label="Popular services"></div>
+</section>
 <label id="nameLabel" for="name">Service name</label><input id="name" maxlength="50" required placeholder="e.g. Streaming service">
 <div class="grid"><div><label id="priceLabel" for="price">Price</label><input id="price" type="number" min="0.01" step="any" required></div><div><label id="currencyLabel" for="currency">Currency</label><select id="currency"><option>USD</option><option>EUR</option><option>GBP</option><option>DZD</option><option>MAD</option><option>TND</option><option>CAD</option></select></div></div>
 <div class="grid"><div><label id="cycleLabel" for="cycle">Billing cycle</label><select id="cycle"><option id="cycleMonth" value="month">Monthly</option><option id="cycleYear" value="year">Yearly</option><option id="cycleWeek" value="week">Weekly</option></select></div><div><label id="dateLabel" for="date">Next renewal</label><input id="date" type="date" required></div></div>

@@ -2,6 +2,7 @@ import { monthlyEquivalent } from "./domain/billing.mjs";
 import { daysUntilDate } from "./domain/dates.mjs";
 import { loadSubscriptions, saveSubscriptions } from "./storage/subscriptions.mjs";
 import { getDirection, resolveLocale, translate } from "./i18n/messages.mjs";
+import { SERVICE_SUGGESTIONS, searchServiceSuggestions } from "./domain/services.mjs";
 
 const $ = (id) => document.getElementById(id);
 const LOCALE_KEY = "lopyra.locale.v1";
@@ -9,6 +10,7 @@ let locale = "en";
 let items = [];
 let storageReadError = false;
 let editing = null;
+let selectedServiceId = null;
 
 try {
   locale = resolveLocale(localStorage.getItem(LOCALE_KEY) || navigator.language);
@@ -62,6 +64,11 @@ function applyLanguage() {
   $("listTitle").textContent = translate("subscriptions", locale);
   $("add").textContent = translate("add", locale);
   $("nameLabel").textContent = translate("serviceName", locale);
+  $("suggestionsLabel").textContent = translate("serviceSuggestions", locale);
+  $("serviceSearch").placeholder = translate("serviceSearchPlaceholder", locale);
+  $("serviceSearch").setAttribute("aria-label", translate("serviceSearchLabel", locale));
+  $("serviceOptions").setAttribute("aria-label", translate("serviceSuggestions", locale));
+  renderServiceSuggestions($("serviceSearch").value);
   $("name").placeholder = translate("servicePlaceholder", locale);
   $("priceLabel").textContent = translate("price", locale);
   $("currencyLabel").textContent = translate("currency", locale);
@@ -81,6 +88,33 @@ function showNotice(message) {
   notice.textContent = message;
   notice.hidden = !message;
 }
+
+function renderServiceSuggestions(query = "") {
+  const matches = searchServiceSuggestions(query);
+  const cards = matches.map((service) => {
+    const selected = selectedServiceId === service.id;
+    const iconColor = service.iconColor || "#ffffff";
+    return '<button class="service-option' + (selected ? ' selected' : '') +
+      '" type="button" data-service-id="' + escapeHtml(service.id) +
+      '" aria-pressed="' + String(selected) + '">' +
+      '<span class="service-icon" style="--service-color:' + service.color +
+      ';--service-icon-color:' + iconColor + '" aria-hidden="true">' +
+      escapeHtml(service.icon) + '</span><span class="service-name">' +
+      escapeHtml(service.name) + '</span></button>';
+  }).join("");
+  const noResults = query.trim() && matches.length === 0
+    ? '<p class="service-empty">' + escapeHtml(translate("serviceNoResults", locale)) + '</p>'
+    : '';
+  const customSelected = selectedServiceId === "custom";
+  const custom = '<button class="service-option custom-option' +
+    (customSelected ? ' selected' : '') +
+    '" type="button" data-service-custom aria-pressed="' + String(customSelected) + '">' +
+    '<span class="service-icon custom-icon" aria-hidden="true">＋</span>' +
+    '<span class="service-name">' + escapeHtml(translate("serviceCustom", locale)) +
+    '</span></button>';
+  $("serviceOptions").innerHTML = cards + noResults + custom;
+}
+
 
 function render() {
   const totals = new Map();
@@ -108,8 +142,14 @@ function render() {
               ? translate("tomorrow", locale)
               : remaining + " " + translate("days", locale);
         const cycleText = translate(item.cycle === "week" ? "weekly" : item.cycle === "year" ? "yearly" : "monthly", locale);
-        return '<button class="item" data-id="' + escapeHtml(item.id) + '"><span class="avatar">' +
-          escapeHtml(item.name.trim().charAt(0).toUpperCase()) +
+        const serviceIcon = SERVICE_SUGGESTIONS.find((service) =>
+          service.name.toLocaleLowerCase("en") === item.name.toLocaleLowerCase("en")
+        );
+        const avatarStyle = serviceIcon
+          ? ' style="--service-color:' + serviceIcon.color + ';--service-icon-color:' + (serviceIcon.iconColor || "#ffffff") + '"'
+          : '';
+        return '<button class="item" data-id="' + escapeHtml(item.id) + '"><span class="avatar"' + avatarStyle + '>' +
+          escapeHtml(serviceIcon ? serviceIcon.icon : item.name.trim().charAt(0).toUpperCase()) +
           '</span><span class="details"><b>' + escapeHtml(item.name) + '</b><small>' +
           escapeHtml(money(item.price, item.currency)) + ' / ' + escapeHtml(cycleText) +
           '</small></span><span class="due ' + (remaining <= 3 ? "soon" : "") + '">' +
@@ -127,6 +167,10 @@ function render() {
 
 function openEditor(item) {
   editing = item?.id || null;
+  selectedServiceId = null;
+  $("servicePicker").hidden = Boolean(item);
+  $("serviceSearch").value = "";
+  renderServiceSuggestions("");
   $("formTitle").textContent = translate(editing ? "editTitle" : "addTitle", locale);
   $("name").value = item?.name || "";
   $("price").value = item?.price ?? "";
@@ -137,6 +181,40 @@ function openEditor(item) {
 }
 
 $("add").addEventListener("click", () => openEditor());
+
+$("serviceSearch").addEventListener("input", () => {
+  renderServiceSuggestions($("serviceSearch").value);
+});
+
+$("serviceOptions").addEventListener("click", (event) => {
+  const option = event.target.closest(".service-option");
+  if (!option) return;
+
+  if (option.hasAttribute("data-service-custom")) {
+    selectedServiceId = "custom";
+    $("name").value = "";
+    $("serviceSearch").value = "";
+    renderServiceSuggestions("");
+    $("name").focus();
+    return;
+  }
+
+  const service = SERVICE_SUGGESTIONS.find((candidate) => candidate.id === option.dataset.serviceId);
+  if (!service) return;
+  selectedServiceId = service.id;
+  $("name").value = service.name;
+  renderServiceSuggestions($("serviceSearch").value);
+  $("name").focus();
+});
+
+$("name").addEventListener("input", () => {
+  if (!selectedServiceId || selectedServiceId === "custom") return;
+  const selected = SERVICE_SUGGESTIONS.find((service) => service.id === selectedServiceId);
+  if (selected && $("name").value !== selected.name) {
+    selectedServiceId = null;
+    renderServiceSuggestions($("serviceSearch").value);
+  }
+});
 $("language").addEventListener("click", () => {
   locale = locale === "ar" ? "en" : "ar";
   try { localStorage.setItem(LOCALE_KEY, locale); } catch {}

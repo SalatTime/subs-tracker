@@ -7,6 +7,7 @@ Lopyra is a lightweight, local-first subscription tracker. It helps people keep 
 ## Current features
 
 - Add and edit subscription records.
+- Searchable suggestions for 30 popular subscription and digital services, each with its own branded-color icon, plus a custom service option.
 - Weekly, monthly and yearly billing cycles.
 - Monthly recurring-cost estimate.
 - Renewal countdown and next-renewal summary.
