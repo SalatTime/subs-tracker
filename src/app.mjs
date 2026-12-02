@@ -1,6 +1,6 @@
 import { monthlyEquivalent } from "./domain/billing.mjs";
 import { daysUntilDate } from "./domain/dates.mjs";
-import { loadSubscriptions, parseBackupSubscriptions, saveSubscriptions } from "./storage/subscriptions.mjs";
+import { loadSubscriptions, saveSubscriptions } from "./storage/subscriptions.mjs";
 import { getDirection, resolveLocale, translate } from "./i18n/messages.mjs";
 
 const $ = (id) => document.getElementById(id);
@@ -61,8 +61,6 @@ function applyLanguage() {
   $("nextLabel").textContent = translate("nextRenewal", locale);
   $("listTitle").textContent = translate("subscriptions", locale);
   $("add").textContent = translate("add", locale);
-  $("backup").textContent = translate("exportBackup", locale);
-  $("restore").textContent = translate("importBackup", locale);
   $("nameLabel").textContent = translate("serviceName", locale);
   $("name").placeholder = translate("servicePlaceholder", locale);
   $("priceLabel").textContent = translate("price", locale);
@@ -124,7 +122,6 @@ function render() {
   if (storageReadError) {
     showNotice(translate("storageError", locale));
     $("add").disabled = true;
-    $("backup").disabled = true;
   }
 }
 
@@ -179,43 +176,6 @@ $("list").addEventListener("click", (event) => {
   if (!button) return;
   const item = items.find((candidate) => candidate.id === button.dataset.id);
   if (item && confirm(translate("editPrompt", locale))) openEditor(item);
-});
-
-$("backup").addEventListener("click", () => {
-  const blob = new Blob([JSON.stringify(items, null, 2)], { type: "application/json" });
-  const url = URL.createObjectURL(blob);
-  const anchor = document.createElement("a");
-  anchor.href = url;
-  anchor.download = "lopyra-backup.json";
-  anchor.click();
-  URL.revokeObjectURL(url);
-});
-
-$("restore").addEventListener("click", () => $("restoreFile").click());
-
-$("restoreFile").addEventListener("change", async () => {
-  const file = $("restoreFile").files?.[0];
-  if (!file) return;
-
-  try {
-    if (file.size > 1024 * 1024) {
-      throw new RangeError("Backup file is too large.");
-    }
-
-    const parsedBackup = parseBackupSubscriptions(await file.text());
-    if (!confirm(translate("importConfirm", locale))) return;
-
-    items = saveSubscriptions(localStorage, parsedBackup);
-    storageReadError = false;
-    $("add").disabled = false;
-    $("backup").disabled = false;
-    showNotice(translate("importSuccess", locale));
-    render();
-  } catch {
-    showNotice(translate("importError", locale));
-  } finally {
-    $("restoreFile").value = "";
-  }
 });
 
 if ("serviceWorker" in navigator && location.protocol.startsWith("http")) {
