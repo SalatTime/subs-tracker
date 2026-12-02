@@ -1,6 +1,6 @@
 import { monthlyEquivalent } from "./domain/billing.mjs";
 import { daysUntilDate } from "./domain/dates.mjs";
-import { loadSubscriptions, saveSubscriptions } from "./storage/subscriptions.mjs";
+import { loadSubscriptions, saveSubscriptions, parseBackupSubscriptions } from "./storage/subscriptions.mjs";
 import { getDirection, getIntlLocale, resolveLocale, translate } from "./i18n/messages.mjs";
 import { SERVICE_SUGGESTIONS, searchServiceSuggestions } from "./domain/services.mjs";
 import { summarizeSpending, getBudgetStatus } from "./domain/finance.mjs";
@@ -506,6 +506,8 @@ $("list").addEventListener("click", (event) => {
   if (item) openEditor(item);
 });
 
+$("chooseBackup").addEventListener("click", () => $("importBackupFile").click());
+
 $("saveBudget").addEventListener("click", () => {
   const amount = Number($("budgetAmount").value);
   const currency = $("budgetCurrency").value;
@@ -520,6 +522,76 @@ $("saveBudget").addEventListener("click", () => {
     renderSpendingInsights();
   } catch {
     showNotice(translate("saveError", locale));
+  }
+});
+
+
+function downloadBackup() {
+  const backup = {
+    app: "Lopyra",
+    version: 1,
+    createdAt: new Date().toISOString(),
+    locale,
+    budget,
+    subscriptions: items
+  };
+  const blob = new Blob([JSON.stringify(backup, null, 2)], { type: "application/json" });
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = "lopyra-backup-" + localDateValue() + ".json";
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+  $("backupFeedback").textContent = translate("backupExported", locale);
+}
+
+$("exportBackup").addEventListener("click", () => {
+  try { downloadBackup(); }
+  catch { $("backupFeedback").textContent = translate("backupExportError", locale); }
+});
+
+$("importBackupFile").addEventListener("change", async (event) => {
+  const file = event.target.files?.[0];
+  if (!file) return;
+  try {
+    if (file.size > 2 * 1024 * 1024) throw new RangeError("Backup file is too large.");
+    const serialized = await file.text();
+    const parsed = JSON.parse(serialized);
+    if (!parsed || typeof parsed !== "object" || parsed.app !== "Lopyra" || parsed.version !== 1) {
+      throw new TypeError("Unsupported backup format.");
+    }
+    const imported = parseBackupSubscriptions(serialized);
+    const importedBudget = parsed.budget && typeof parsed.budget === "object"
+      ? { amount: Number(parsed.budget.amount), currency: parsed.budget.currency }
+      : { amount: 0, currency: "DZD" };
+    if (!Number.isFinite(importedBudget.amount) || importedBudget.amount < 0 ||
+        !["DZD", "EUR", "USD", "GBP", "MAD", "TND", "CAD"].includes(importedBudget.currency)) {
+      throw new TypeError("Invalid backup budget.");
+    }
+    const importedLocale = ["en", "ar", "fr", "es", "de", "pt", "tr"].includes(parsed.locale)
+      ? parsed.locale : locale;
+    if (!window.confirm(translate("backupConfirm", locale) + " (" + imported.length + ")")) return;
+    // Validate the complete payload before changing any stored values.
+    saveSubscriptions(localStorage, imported);
+    localStorage.setItem(BUDGET_KEY, JSON.stringify(importedBudget));
+    localStorage.setItem(LOCALE_KEY, importedLocale);
+    items = imported;
+    budget = importedBudget;
+    locale = importedLocale;
+    $("budgetAmount").value = budget.amount || "";
+    $("budgetCurrency").value = budget.currency;
+    applyLanguage();
+    if (areRemindersEnabled(localStorage)) {
+      synchronizeReminders(items, locale).then(renderReminderStatus).catch(() => {});
+    }
+    $("backupFeedback").textContent = translate("backupImported", locale);
+    showNotice("");
+  } catch {
+    $("backupFeedback").textContent = translate("backupImportError", locale);
+  } finally {
+    event.target.value = "";
   }
 });
 
