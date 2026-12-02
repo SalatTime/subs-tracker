@@ -116,7 +116,19 @@ class PatchAndroidManifestTests(unittest.TestCase):
             patched = manifest.read_text(encoding="utf-8")
             self.assertIn('android:allowBackup="false"', patched)
             self.assertNotIn('android:allowBackup="true"', patched)
+            self.assertIn('android:fullBackupContent="@xml/lopyra_full_backup_rules"', patched)
+            self.assertIn('android:dataExtractionRules="@xml/lopyra_data_extraction_rules"', patched)
             self.assertEqual(patched.count("android.permission.SCHEDULE_EXACT_ALARM"), 1)
+
+            import xml.etree.ElementTree as ET
+            legacy_rules = manifest.parent / "res" / "xml" / "lopyra_full_backup_rules.xml"
+            modern_rules = manifest.parent / "res" / "xml" / "lopyra_data_extraction_rules.xml"
+            legacy_root = ET.parse(legacy_rules).getroot()
+            modern_root = ET.parse(modern_rules).getroot()
+            self.assertEqual(legacy_root.tag, "full-backup-content")
+            self.assertEqual(modern_root.tag, "data-extraction-rules")
+            self.assertEqual(len(modern_root.find("cloud-backup")), 5)
+            self.assertEqual(len(modern_root.find("device-transfer")), 5)
             self.assertFalse(MANIFEST_MODULE.patch_manifest(manifest))
 
     def test_inserts_allow_backup_false_when_attribute_is_missing(self):
