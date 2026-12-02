@@ -98,7 +98,7 @@ function normalizeLegacySubscription(input, index) {
   if (typeof date === "number" && Number.isFinite(date)) {
     const parsed = new Date(date);
     if (!Number.isNaN(parsed.getTime())) date = parsed.toISOString().slice(0, 10);
-  } else if (typeof date === "string" && /^\\d{4}-\\d{2}-\\d{2}T/.test(date)) {
+  } else if (typeof date === "string" && /^\d{4}-\d{2}-\d{2}T/.test(date)) {
     date = date.slice(0, 10);
   }
   const id = first(input.id, input.uuid, input.subscriptionId, "imported-" + index);
