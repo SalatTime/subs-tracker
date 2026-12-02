@@ -5,14 +5,14 @@ export { normalizeGoogleProfile } from "./google-profile.mjs";
 export const GOOGLE_PROFILE_KEY = "lopyra.google.profile.v1";
 const META = 'meta[name="lopyra-google-web-client-id"]';
 const CLIENT_ID = /^\d+-[A-Za-z0-9_-]+\.apps\.googleusercontent\.com$/;
-let initializedClient = "";
+let configuredClientId = "";
+let authManagerPromise = null;
 
 function webClientId() {
   return typeof document === "undefined" ? "" : document.querySelector(META)?.content?.trim() || "";
 }
 export function isGoogleSignInSupported() { return Capacitor.isNativePlatform(); }
 export function isGoogleSignInConfigured() { return CLIENT_ID.test(webClientId()); }
-
 
 export function getGoogleProfile(storage = localStorage) {
   try {
@@ -28,33 +28,45 @@ export function getGoogleProfile(storage = localStorage) {
   } catch { return null; }
 }
 
-async function plugin() {
+async function authManager() {
   if (!isGoogleSignInSupported()) throw new Error("Google sign-in requires the Android app.");
   const clientId = webClientId();
   if (!CLIENT_ID.test(clientId)) throw new Error("Google Web OAuth client ID is not configured.");
-  const { SocialLogin } = await import("@capgo/capacitor-social-login");
-  if (initializedClient !== clientId) {
-    await SocialLogin.initialize({
-      google: {
-        webClientId: clientId,
-        mode: "online",
-        // Lopyra only needs the OpenID identity. Skip the extra Google
-        // AuthorizationClient step, which can remain pending on Android.
-        skipAuthOnlyAuthorizationAfterSignIn: true
-      }
+  if (authManagerPromise && configuredClientId === clientId) return authManagerPromise;
+
+  configuredClientId = clientId;
+  authManagerPromise = (async () => {
+    const { auth, AuthProvider } = await import("capacitor-auth-manager");
+    auth.configure({
+      providers: {
+        [AuthProvider.GOOGLE]: {
+          clientId,
+          serverClientId: clientId,
+          scopes: ["openid", "email", "profile"],
+          // Legacy GoogleSignIn account chooser first; Credential Manager is the fallback.
+          androidFlow: "auto"
+        }
+      },
+      // Only non-secret profile metadata is saved by Lopyra; native credentials stay in memory.
+      persistence: "memory",
+      enableLogging: false
     });
-    initializedClient = clientId;
-  }
-  return SocialLogin;
+    await auth.prepare(AuthProvider.GOOGLE);
+    return { auth, AuthProvider };
+  })().catch((error) => {
+    if (configuredClientId === clientId) {
+      configuredClientId = "";
+      authManagerPromise = null;
+    }
+    throw error;
+  });
+  return authManagerPromise;
 }
 
 export async function signInWithGoogle(storage = localStorage) {
-  const SocialLogin = await plugin();
-  // The plugin's default OIDC scopes already provide openid, email and profile.
-  // Lopyra does not need Gmail or any other Google API access.
-  const response = await SocialLogin.login({ provider: "google" });
-  if (response?.provider !== "google") throw new Error("Google sign-in did not return a Google account.");
-  const profile = normalizeGoogleProfile(response.result);
+  const { auth, AuthProvider } = await authManager();
+  const result = await auth.signIn(AuthProvider.GOOGLE);
+  const profile = normalizeGoogleProfile(result);
   storage.setItem(GOOGLE_PROFILE_KEY, JSON.stringify(profile));
   return profile;
 }
@@ -62,8 +74,8 @@ export async function signInWithGoogle(storage = localStorage) {
 export async function signOutWithGoogle(storage = localStorage) {
   try {
     if (isGoogleSignInSupported() && isGoogleSignInConfigured()) {
-      const SocialLogin = await plugin();
-      await SocialLogin.logout({ provider: "google" });
+      const { auth, AuthProvider } = await authManager();
+      await auth.signOut({ provider: AuthProvider.GOOGLE });
     }
   } finally { storage.removeItem(GOOGLE_PROFILE_KEY); }
 }

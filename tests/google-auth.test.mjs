@@ -2,12 +2,12 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { normalizeGoogleProfile } from "../src/platform/google-profile.mjs";
 
-test("normalizes basic Google identity without retaining the ID token", () => {
+test("normalizes Auth Manager Google identity without retaining its ID token", () => {
   const profile = normalizeGoogleProfile({
-    idToken: "temporary-token",
-    profile: { id: "subject-123", name: "Example Person", email: "person@example.com", imageUrl: "https://example.com/avatar.png" }
+    user: { uid: "google-subject-123", displayName: "Example Person", email: "person@example.com", photoURL: "https://example.com/avatar.png" },
+    credential: { idToken: "temporary-token" }
   });
-  assert.equal(profile.id, "subject-123");
+  assert.equal(profile.id, "google-subject-123");
   assert.equal(profile.name, "Example Person");
   assert.equal(profile.email, "person@example.com");
   assert.equal(profile.imageUrl, "https://example.com/avatar.png");
@@ -15,8 +15,11 @@ test("normalizes basic Google identity without retaining the ID token", () => {
   assert.ok(profile.connectedAt);
 });
 
-test("rejects incomplete identity and non-HTTPS avatar URLs", () => {
-  assert.throws(() => normalizeGoogleProfile({ profile: { id: "subject-123" } }));
-  const profile = normalizeGoogleProfile({ idToken: "token", profile: { id: "subject-123", imageUrl: "http://example.com/avatar.png" } });
+test("rejects incomplete identity and non-HTTPS profile photo URLs", () => {
+  assert.throws(() => normalizeGoogleProfile({ user: { uid: "google-subject-123" } }));
+  const profile = normalizeGoogleProfile({
+    user: { uid: "google-subject-123", photoURL: "http://example.com/avatar.png" },
+    credential: { idToken: "token" }
+  });
   assert.equal(profile.imageUrl, null);
 });
