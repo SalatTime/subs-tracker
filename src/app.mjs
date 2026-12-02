@@ -246,18 +246,14 @@ function showFirstRunWelcome() {
   if (!isGoogleSignInSupported()) return;
   try {
     const completed = localStorage.getItem(WELCOME_KEY) === "1";
-    const hasExistingData =
-      localStorage.getItem(STORAGE_KEY) !== null ||
-      localStorage.getItem(BUDGET_KEY) !== null;
     const hasGoogleProfile = Boolean(getGoogleProfile(localStorage));
 
-    // Do not interrupt existing users who are upgrading from an older Lopyra build.
-    if (hasExistingData || hasGoogleProfile) completeFirstRunWelcome();
+    if (hasGoogleProfile) completeFirstRunWelcome();
 
+    // Show the new account choice once after this upgrade too; no saved data is changed.
     if (!shouldShowWelcome({
       native: true,
       completed,
-      hasExistingData,
       hasGoogleProfile
     })) return;
 
