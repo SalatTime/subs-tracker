@@ -12,7 +12,7 @@
     "@capacitor/android": "7.6.11",
     "@capacitor/core": "7.6.11",
     "@capacitor/local-notifications": "7.0.7",
-    "@capgo/capacitor-social-login": "^7.0.0"
+    "@capgo/capacitor-social-login": "7.8.3"
   },
   "devDependencies": {
     "@capacitor/assets": "4.0.0",
