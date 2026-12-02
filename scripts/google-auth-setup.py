@@ -46,8 +46,8 @@ AUTH_HELPER = """
     private boolean isLopyraAuthenticationOnlyScopes() {
         for (String scope : this.scopes) {
             if (!"openid".equals(scope)
-                    && !"https://www.googleapis.com/auth/userinfo.email".equals(scope)
-                    && !"https://www.googleapis.com/auth/userinfo.profile".equals(scope)) {
+                    && !"email".equals(scope)
+                    && !"profile".equals(scope)) {
                 return false;
             }
         }
@@ -115,12 +115,22 @@ def patch_google_provider(path: Path) -> bool:
 
     method_anchor = "    private void handleSignInResult(GetCredentialResponse result, PluginCall call) {"
     future_anchor = "                    ListenableFuture<AuthorizationResult> future = getAuthorizationResult(forceRefreshToken);"
-    if content.count(method_anchor) != 1 or content.count(future_anchor) != 1:
+    email_scope = 'uniqueScopes.add("https://www.googleapis.com/auth/userinfo.email");'
+    profile_scope = 'uniqueScopes.add("https://www.googleapis.com/auth/userinfo.profile");'
+    if (
+        content.count(method_anchor) != 1
+        or content.count(future_anchor) != 1
+        or content.count(email_scope) != 1
+        or content.count(profile_scope) != 1
+    ):
         raise ValueError(
-            "Unexpected @capgo/capacitor-social-login GoogleProvider.java structure; "
+            "Unexpected @capgo/capacitor-social-login GoogleProvider.java structure or identity scopes; "
             "refusing to apply an unverified auth-flow patch."
         )
 
+    # Use the canonical OpenID Connect identity scopes: no Google API access is requested.
+    content = content.replace(email_scope, 'uniqueScopes.add("email");', 1)
+    content = content.replace(profile_scope, 'uniqueScopes.add("profile");', 1)
     content = content.replace(method_anchor, AUTH_HELPER + method_anchor, 1)
     content = content.replace(future_anchor, AUTH_SHORT_CIRCUIT + future_anchor, 1)
     path.write_text(content, encoding="utf-8")
