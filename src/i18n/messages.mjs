@@ -34,7 +34,7 @@ const MESSAGES = Object.freeze({
     editPrompt: "Edit this subscription? Choose Cancel to leave it unchanged.",
     storageError: "Saved subscription data could not be read. Your existing data has been left untouched.",
     saveError: "Your changes could not be saved on this device.",
-    languageLabel: "Language"
+    languageLabel: "Language",
     categoryLabel: "Category",
     categoryEntertainment: "Entertainment",
     categoryProductivity: "Productivity",
@@ -110,7 +110,7 @@ const MESSAGES = Object.freeze({
     editPrompt: "هل تريد تعديل هذا الاشتراك؟ اختر إلغاء لتركه دون تغيير.",
     storageError: "تعذرت قراءة بيانات الاشتراكات المحفوظة. تركنا بياناتك الحالية دون تغيير.",
     saveError: "تعذر حفظ التغييرات على هذا الجهاز.",
-    languageLabel: "اللغة"
+    languageLabel: "اللغة",
     categoryLabel: "التصنيف",
     categoryEntertainment: "ترفيه",
     categoryProductivity: "إنتاجية",
@@ -186,7 +186,7 @@ const MESSAGES = Object.freeze({
     editPrompt: "Modifier cet abonnement ? Choisissez Annuler pour ne rien changer.",
     storageError: "Impossible de lire les abonnements enregistrés. Vos données existantes n’ont pas été modifiées.",
     saveError: "Impossible d’enregistrer les modifications sur cet appareil.",
-    languageLabel: "Langue"
+    languageLabel: "Langue",
     categoryLabel: "Catégorie",
     categoryEntertainment: "Divertissement",
     categoryProductivity: "Productivité",
@@ -262,7 +262,7 @@ const MESSAGES = Object.freeze({
     editPrompt: "¿Editar esta suscripción? Pulsa Cancelar para dejarla sin cambios.",
     storageError: "No se pudieron leer los datos guardados. Tus datos actuales no se han modificado.",
     saveError: "No se pudieron guardar los cambios en este dispositivo.",
-    languageLabel: "Idioma"
+    languageLabel: "Idioma",
     categoryLabel: "Categoría",
     categoryEntertainment: "Entretenimiento",
     categoryProductivity: "Productividad",
@@ -338,7 +338,7 @@ const MESSAGES = Object.freeze({
     editPrompt: "Dieses Abo bearbeiten? Wähle Abbrechen, um nichts zu ändern.",
     storageError: "Gespeicherte Abodaten konnten nicht gelesen werden. Deine vorhandenen Daten bleiben unverändert.",
     saveError: "Änderungen konnten auf diesem Gerät nicht gespeichert werden.",
-    languageLabel: "Sprache"
+    languageLabel: "Sprache",
     categoryLabel: "Kategorie",
     categoryEntertainment: "Unterhaltung",
     categoryProductivity: "Produktivität",
@@ -414,7 +414,7 @@ const MESSAGES = Object.freeze({
     editPrompt: "Editar esta subscrição? Escolha Cancelar para a manter sem alterações.",
     storageError: "Não foi possível ler os dados guardados. Os seus dados atuais não foram alterados.",
     saveError: "Não foi possível guardar as alterações neste dispositivo.",
-    languageLabel: "Idioma"
+    languageLabel: "Idioma",
     categoryLabel: "Categoria",
     categoryEntertainment: "Entretenimento",
     categoryProductivity: "Produtividade",
@@ -490,7 +490,7 @@ const MESSAGES = Object.freeze({
     editPrompt: "Bu abonelik düzenlensin mi? Değişiklik yapmamak için İptal'i seç.",
     storageError: "Kaydedilmiş abonelik verileri okunamadı. Mevcut verilerin değiştirilmedi.",
     saveError: "Değişiklikler bu cihaza kaydedilemedi.",
-    languageLabel: "Dil"
+    languageLabel: "Dil",
     categoryLabel: "Kategori",
     categoryEntertainment: "Eğlence",
     categoryProductivity: "Verimlilik",
