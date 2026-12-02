@@ -28,6 +28,16 @@ dialog{width:min(94%,480px);max-height:calc(100dvh - 28px);overflow-y:auto;paddi
 @media(min-width:760px){main{padding-top:25px}.bottom-nav{bottom:16px}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;transition:none!important;animation:none!important}}
 </style>
+<script>
+if ("serviceWorker" in navigator) {
+  let refreshingForWorkerUpdate = false;
+  navigator.serviceWorker.addEventListener("controllerchange", () => {
+    if (refreshingForWorkerUpdate) return;
+    refreshingForWorkerUpdate = true;
+    window.location.reload();
+  });
+}
+</script>
 </head>
 <body>
 <main>
