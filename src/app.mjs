@@ -242,7 +242,9 @@ function renderGoogleAccount(statusMessage = null) {
       ? (isGoogleSignInEnabled() ? "" : translate("googleSignInDisabled", locale))
       : translate("googleSetupRequired", locale)
   );
-  $("googleCopyDiagnosticReport").hidden = isGoogleSignInEnabled() && !statusMessage;
+  const reportAvailable = Boolean(statusMessage) ||
+    (isGoogleSignInConfigured() && !isGoogleSignInEnabled());
+  $("googleCopyDiagnosticReport").hidden = !reportAvailable;
 }
 
 function completeFirstRunWelcome() {
