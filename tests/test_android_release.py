@@ -21,6 +21,26 @@ MANIFEST_SPEC.loader.exec_module(MANIFEST_MODULE)
 
 
 class PrepareAndroidReleaseTests(unittest.TestCase):
+    def test_only_one_workflow_generates_release_version_codes(self):
+        workflow_dir = Path(".github/workflows")
+        workflow_files = sorted(workflow_dir.glob("*.yml")) + sorted(workflow_dir.glob("*.yaml"))
+        producers = []
+        for workflow_path in workflow_files:
+            workflow_text = workflow_path.read_text(encoding="utf-8")
+            if (
+                "prepare-android-release.py" in workflow_text
+                or "LOPYRA_RUN_NUMBER" in workflow_text
+                or "LOPYRA_RUN_ATTEMPT" in workflow_text
+            ):
+                producers.append(workflow_path.as_posix())
+
+        self.assertEqual(
+            producers,
+            [".github/workflows/android-release.yml"],
+            "Only the single Android release workflow may generate Play versionCode/versionName. "
+            "A second producer would have an independent run_number counter and could collide.",
+        )
+
     def test_run_attempt_prevents_version_code_collision(self):
         self.assertEqual(MODULE.calculate_versioning("42", "1"), (4201, "1.0.42", 42, 1))
         self.assertEqual(MODULE.calculate_versioning("42", "2"), (4202, "1.0.42", 42, 2))
