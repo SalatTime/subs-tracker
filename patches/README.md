@@ -1,7 +1,51 @@
-# Native plugin patches — Lopyra 1.0.84
+# Native plugin patch — Lopyra 1.0.84
 
-No plugin patch is currently applied.
+The native diagnostics patch is committed in this folder:
 
-The pinned dependency is upstream capacitor-auth-manager@3.2.2 (annotated tag object 8cc0f49d27e48906fcd53cab5c9adaf4352ee947, commit 2ea4a99f1e0f16257068d5faa90de7ffb9f691a1). A native change is needed for correlation-aware ActivityResult records, separate native PluginCall resolve/reject events, and a bounded rotating file log. These changes must be implemented in an owned fork, preserved as a unified diff in this directory, and covered by Android instrumented tests.
+- File: capacitor-auth-manager+3.2.2.patch
+- Package pin: capacitor-auth-manager 3.2.2
+- Upstream source commit: 2ea4a99f1e0f16257068d5faa90de7ffb9f691a1
+- Upstream annotated tag object: 8cc0f49d27e48906fcd53cab5c9adaf4352ee947
+- Patched Java file: android/src/main/java/com/aoneahsan/capacitor_auth_manager/CapacitorAuthManagerPlugin.java
 
-The available GitHub connection can write to SalatTime/subs-tracker but cannot create/fork the upstream plugin repository. This directory therefore deliberately contains no fake diff and no install-time patch to node_modules. The dependency remains unchanged until a real fork exists and is tested. See ../docs/1.0.84-release-gates.md.
+## Apply and verify
+
+The root package.json contains:
+
+- postinstall: patch-package
+- devDependency patch-package: 8.0.1
+
+A normal npm install downloads the pinned dependency and invokes the root postinstall lifecycle. patch-package then applies this committed patch to node_modules. Do not commit node_modules.
+
+To reproduce locally:
+
+~~~bash
+npm install
+node scripts/verify-auth-plugin-patch.mjs
+~~~
+
+If install lifecycle scripts were explicitly disabled, run:
+
+~~~bash
+npm run postinstall
+node scripts/verify-auth-plugin-patch.mjs
+~~~
+
+Core Tests and Android release CI run the verifier directly after npm install. The PR-specific Android native patch workflow additionally runs Capacitor sync and ./gradlew assembleDebug without the release keystore.
+
+## What the patch changes
+
+- Reads the diagnosticCorrelationId UUID passed in the plugin signIn options and validates its shape.
+- Carries that request ID from signIn through Activity launch, @ActivityCallback result delivery and final PluginCall settlement.
+- Emits native-result-received with the Android result code.
+- Emits native-plugin-call-resolve or native-plugin-call-reject at the actual settlement point.
+- Logs fixed stage names and allow-listed outcome/auth codes only; no email, account name, tokens, raw Intent, OAuth client ID or raw exception message.
+- Uses Logcat tag LopyraAuthNative. It intentionally does not write a persistent log file; the QA operator collects logs using adb logcat.
+
+The patch does not add permissions, change MainActivity, override onActivityResult, change the package ID, change signing, add cloud sync or request additional Google scopes.
+
+## CI evidence and remaining gate
+
+Core Tests run 47119662740 succeeded on commit 09bdab2240be302520f263f3919320dfaaf27457. Its patch verification step ran after npm install and passed. This proves patch-package applied the patch on that CI run.
+
+The separate Android native patch workflow must pass on the current PR head before the Java/Gradle compilation gate can be closed. Samsung A15 device behavior and exactly-once Activity/PluginCall acceptance also remain manual release gates. See ../docs/1.0.84-release-gates.md.
