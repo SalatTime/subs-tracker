@@ -30,7 +30,7 @@ for(const m of ["lateLegacyResultAfterAbandonmentIsDroppedAndCannotSettleAgain",
 const patch=await readFile(new URL("../patches/capacitor-auth-manager+3.2.2.patch",import.meta.url),"utf8");
 for(const m of ["SignInRequestRegistry.java","SignInRequestRegistryTest.java","native-late-result-dropped","CancellationSignal"])assert.ok(patch.includes(m),"Patch file missing "+m);
 const bytes=Buffer.from(patch,"utf8");
-const sha=createHash("sha1").update(`blob ${bytes.length}\\0`).update(bytes).digest("hex");
+const sha=createHash("sha1").update(`blob ${bytes.length}\0`).update(bytes).digest("hex");
 assert.equal(sha,"5191be428ba171216e30934bc6d0a085f4c0a0a0","The checked-in native auth patch differs from the reviewed patch.");
 const ph=createHash("sha256").update(plugin,"utf8").digest("hex"),rh=createHash("sha256").update(registry,"utf8").digest("hex");
 console.log(`Verified capacitor-auth-manager@3.2.2 native registry; patch_git_blob_sha1=${sha}; plugin_java_sha256=${ph}; registry_java_sha256=${rh}`);
