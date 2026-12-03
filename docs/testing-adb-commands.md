@@ -1,64 +1,147 @@
 # Lopyra — ADB commands for the Debug fresh-install test
 
-These commands are for a physical Samsung Galaxy A15 QA device and a Bash-compatible terminal (Linux, macOS or Git Bash). They do **not** modify application source, Package ID or signing configuration.
+These commands are for a physical Samsung Galaxy A15 QA device and a Bash-compatible terminal (Linux, macOS or Git Bash). They do not modify application source, Package ID or signing configuration.
 
-> **Critical data-safety rule:** do not uninstall `com.salattime.lopyra` until the 1.0.83 JSON export has been completed in the app, copied outside the app/device, validated and duplicated. Uninstalling removes the app's private local data. Never use `pm clear` for this procedure.
+> **Data-safety warning:** this process deliberately uninstalls the package twice. An uninstall removes the app's private data. Do not run it on the only device copy of data that must be preserved. The current Lopyra JSON export contains **subscriptions, budget and locale only**; it does not contain reminders/settings, scheduled notification IDs, notification permissions, Google profile/auth state or arbitrary WebView/localStorage. A valid JSON file is therefore not a complete app backup and cannot guarantee zero data loss. Use a dedicated disposable QA device and synthetic data. Stop if any required state is not covered by the export or recorded for separate reconfiguration.
 
-## 0. Prepare the files and select the device
+## 0. Prepare the trusted files and Samsung USB connection
+
+### Files and rollback precondition
 
 Download the exact CI Debug artifact from [PR Android run 47157972252](https://github.com/SalatTime/subs-tracker/actions/runs/47157972252), extract the ZIP, and keep `app-debug.apk` beside `app-debug.apk.sha256`. Do not rename one without updating the checksum filename.
 
-Obtain the **trusted original Release-signed 1.0.83 APK** for the final reinstall step. It must be the original approved distribution artifact (or reinstall 1.0.83 from its trusted store/distribution channel). Do not substitute another CI Debug APK. If the 1.0.83 package was delivered as split APKs, retain the complete trusted split set; a lone `base.apk` may not be sufficient.
+Before uninstalling 1.0.83, also secure a trusted way to reinstall the **exact original Release-signed 1.0.83**:
+- a trusted original single APK; or
+- the complete original split-APK set if it was installed as a split; or
+- confirmed availability of the same 1.0.83 through the trusted Play/Galaxy Store or distribution account.
 
-Run:
+If that exact reinstall source is not available and verified, **do not uninstall 1.0.83**. Do not assume that a lone `base.apk` is a complete split install.
+
+### Enable ADB on Samsung Galaxy A15
+
+1. On the phone, open **Settings → About phone → Software information**.
+2. Tap **Build number** seven times; enter the screen-lock PIN/password if requested. Developer options should appear at the bottom of Settings.
+3. Open **Settings → Developer options → USB debugging** and enable it.
+4. Connect with a USB **data** cable (not a charge-only cable), unlock the phone and watch for the **Allow USB debugging?** RSA fingerprint prompt.
+5. Approve only if this is your own trusted computer. Use **Always allow from this computer** only on a computer you control. Do not approve an unknown computer.
+6. Samsung devices may have **Auto Blocker** enabled. Open **Settings → Security and privacy → Auto Blocker**. Samsung documents that Auto Blocker can block commands over USB and installations from unauthorized sources. For this controlled test only, temporarily turn it off if it prevents ADB/sideloading; do not change unrelated protections, and turn it back on at the end. Menu names vary by One UI version/region.
+
+Official device instructions: [Samsung — enable Developer options](https://www.samsung.com/us/support/answer/ANS10003430/) · [Android — enable USB debugging and approve RSA key](https://developer.android.com/tools/adb) · [Samsung — Auto Blocker](https://www.samsung.com/us/support/answer/ANS10003636/).
+
+On the computer, run:
 
 ```bash
 adb devices -l
 ```
 
-Copy the exact device serial shown for the Samsung A15 and set these paths/values (replace the examples):
+The intended device must appear with state `device`. If it appears as `unauthorized`, unlock the phone and approve the RSA prompt; do not continue to any uninstall command. If no prompt appears, reconnect the cable, check USB debugging and Auto Blocker, then restart the host ADB server:
+
+```bash
+adb kill-server
+adb start-server
+adb devices -l
+```
+
+If multiple devices are listed, use the exact Samsung serial below for every command. Stop if you cannot positively identify the intended device.
+
+### Set paths and select the device
+
+Replace all example paths. Use a second backup path on a separate storage location (for example, an external drive or a separately secured storage location), not merely another filename in the same folder.
 
 ```bash
 export SERIAL="PASTE_SAMSUNG_A15_SERIAL_HERE"
 export DEBUG_APK="$PWD/artifacts/app-debug.apk"
-export RELEASE_1083_APK="$PWD/release/lopyra-1.0.83.apk"
+export RELEASE_1083_APK="$PWD/release/lopyra-1.0.83.apk"  # leave empty only if reinstalling from confirmed trusted store/channel
 export BACKUP_JSON="$PWD/backup/lopyra-1.0.83-before-debug.json"
+export BACKUP_COPY="$PWD/lopyra-qa-backups/lopyra-1.0.83-before-debug-copy1.json"
+export BACKUP_COPY_2="/path/on/SEPARATE-DRIVE/lopyra-1.0.83-before-debug-copy2.json"
 export PACKAGE="com.salattime.lopyra"
 ```
 
-Confirm that exactly the intended device is connected and both APK paths are valid:
+Check the selected device and Debug APK. The single-APK Release file is optional only when the exact 1.0.83 reinstall through its trusted distribution channel has already been confirmed:
 
 ```bash
 adb -s "$SERIAL" get-state
 test -s "$DEBUG_APK"
-test -s "$RELEASE_1083_APK"
+if [ -n "$RELEASE_1083_APK" ]; then test -s "$RELEASE_1083_APK"; fi
 ```
 
-If the Release APK is not available as a single trusted APK (for example, it is a split install from a store), do not use the sample `adb install "$RELEASE_1083_APK"` command below. Reinstall the same 1.0.83 release from its trusted distribution channel instead, then continue at section 6.
+Expected device state is `device`. Do not proceed if the Debug APK is missing, the device is not authorized, or no trusted reinstall route for 1.0.83 is secured.
 
 ## 1. Record 1.0.83 and export JSON before uninstalling
 
-Record the currently installed package/version details:
+Record the currently installed package/version details and compare the actual numeric versionCode with the CI Debug APK's versionCode:
 
 ```bash
 adb -s "$SERIAL" shell dumpsys package "$PACKAGE" | grep -E 'versionName|versionCode'
 adb -s "$SERIAL" shell pm path "$PACKAGE"
 ```
 
-On the phone, open Lopyra 1.0.83 and use the app's visible **Export JSON** action. Save the exported JSON to a location accessible outside the app. Copy it to the workstation at the path assigned to `BACKUP_JSON`. Do not guess an app-private path or use `adb pull` on an undocumented export location.
+On the phone, open Lopyra 1.0.83 and use the app's visible **Export JSON** action. Find the exported file in Samsung My Files (usually Downloads or the location selected by the Android save dialog). Copy it to the workstation using USB file transfer/MTP or another trusted file-transfer method. Do not guess an app-private path or use `adb pull` on an undocumented export location.
 
-Validate the backup and make a second copy:
+### Understand exactly what the JSON contains
+
+The current `src/app.mjs` export code writes a JSON object with `app`, `version`, `createdAt`, `locale`, `budget` and `subscriptions`. The import code restores subscriptions, budget and locale. It does **not** back up reminder enabled/settings, scheduled notification IDs/alarms, notification permission/exact-alarm state, Google profile/auth state or arbitrary other localStorage/WebView data.
+
+Before uninstalling, manually record any of those excluded items that matter to your QA setup. They cannot be restored from this JSON file.
+
+### Validate and duplicate the JSON
+
+Create the output directories first (ensure the second path is on separate storage):
+
+```bash
+mkdir -p "$(dirname "$BACKUP_JSON")" "$(dirname "$BACKUP_COPY")"
+```
+
+Check the file is non-empty and valid JSON, and that it contains a supported subscription list. The supported legacy shapes include a bare array, or arrays named `subscriptions`, `items`, `services`, or nested under `data`:
 
 ```bash
 test -s "$BACKUP_JSON"
 python3 -m json.tool "$BACKUP_JSON" >/dev/null
-mkdir -p "$PWD/lopyra-qa-backups"
-cp "$BACKUP_JSON" "$PWD/lopyra-qa-backups/lopyra-1.0.83-before-debug.json"
-cmp "$BACKUP_JSON" "$PWD/lopyra-qa-backups/lopyra-1.0.83-before-debug.json"
-sha256sum "$BACKUP_JSON" "$PWD/lopyra-qa-backups/lopyra-1.0.83-before-debug.json"
+python3 - "$BACKUP_JSON" <<'PY'
+import json, sys
+with open(sys.argv[1], encoding="utf-8") as f:
+    doc = json.load(f)
+records = None
+if isinstance(doc, list):
+    records = doc
+elif isinstance(doc, dict):
+    for key in ("subscriptions", "items", "services", "data"):
+        if isinstance(doc.get(key), list):
+            records = doc[key]
+            break
+    nested = doc.get("data")
+    if records is None and isinstance(nested, dict):
+        for key in ("subscriptions", "items", "services"):
+            if isinstance(nested.get(key), list):
+                records = nested[key]
+                break
+if not isinstance(records, list):
+    raise SystemExit("STOP: no supported subscription list found")
+if not all(isinstance(item, dict) for item in records):
+    raise SystemExit("STOP: one or more subscription records are not objects")
+print("Subscription records in JSON:", len(records))
+if isinstance(doc, dict):
+    print("App marker:", doc.get("app", "(legacy/no marker)"))
+    print("Backup version:", doc.get("version", "(legacy/no marker)"))
+    print("Locale present:", "locale" in doc)
+    print("Budget present:", "budget" in doc)
+PY
 ```
 
-Both files must have the same SHA-256 and be non-empty valid JSON. Keep both copies unchanged and outside the phone/app. **Stop here** if export, copy, JSON validation or checksum comparison fails.
+Compare the printed subscription count and representative records with the live 1.0.83 app (names, amounts, currencies and cycle/renewal information). Check budget and locale values too when present. A JSON parser pass proves syntax only; the structural script proves a list is present only. Neither proves that the export is complete or that app import will succeed. Do not continue if the record count/important records differ or the contents are unclear.
+
+Make two independent copies and compare hashes:
+
+```bash
+cp "$BACKUP_JSON" "$BACKUP_COPY"
+cp "$BACKUP_JSON" "$BACKUP_COPY_2"
+cmp "$BACKUP_JSON" "$BACKUP_COPY"
+cmp "$BACKUP_JSON" "$BACKUP_COPY_2"
+sha256sum "$BACKUP_JSON" "$BACKUP_COPY" "$BACKUP_COPY_2"
+```
+
+All three SHA-256 values must match, and both copies must be stored outside the phone/app. Keep the second copy on separate storage. **Stop here** if export, JSON validation, record comparison, copy, or checksum comparison fails.
 
 ## 2. Verify the downloaded Debug APK and uninstall Release 1.0.83
 
@@ -84,20 +167,34 @@ Optionally inspect the APK signer and metadata on the workstation (set `ANDROID_
 "$ANDROID_HOME/build-tools/35.0.0/aapt" dump badging "$DEBUG_APK" | grep -E 'package|versionCode|versionName|sdkVersion'
 ```
 
-The CI Debug build is expected to show package `com.salattime.lopyra`, versionCode `1`, versionName `1.0`, and an `Android Debug` certificate. The certificate fingerprint is tied to that CI build; verify the actual artifact rather than hardcoding a fingerprint from a different run.
+The CI Debug build is expected to show package `com.salattime.lopyra`, `versionCode=1`, `versionName=1.0`, and an `Android Debug` certificate. The certificate fingerprint is tied to that CI build; verify the exact artifact rather than hardcoding a fingerprint from another run.
 
-Only after section 1 has passed, uninstall the currently installed Release-signed application:
+**Mandatory backup gate immediately before uninstall.** This block rechecks the two external copies and requires an explicit typed confirmation. Do not bypass it:
 
 ```bash
-adb -s "$SERIAL" shell am force-stop "$PACKAGE"
-adb -s "$SERIAL" uninstall "$PACKAGE"
+if test -s "$BACKUP_JSON" &&
+   python3 -m json.tool "$BACKUP_JSON" >/dev/null &&
+   test -s "$BACKUP_COPY" &&
+   test -s "$BACKUP_COPY_2" &&
+   cmp -s "$BACKUP_JSON" "$BACKUP_COPY" &&
+   cmp -s "$BACKUP_JSON" "$BACKUP_COPY_2"; then
+  read -r -p 'JSON export and both matching copies verified. Type UNINSTALL_1.0.83 to continue: ' CONFIRM
+  if [ "$CONFIRM" = "UNINSTALL_1.0.83" ]; then
+    adb -s "$SERIAL" shell am force-stop "$PACKAGE" &&
+    adb -s "$SERIAL" uninstall "$PACKAGE"
+  else
+    echo "STOP: confirmation did not match; app was not uninstalled."
+  fi
+else
+  echo "STOP: backup files are missing, invalid, or do not match; app was not uninstalled."
+fi
 ```
 
-The uninstall must return `Success`. This is a deliberate fresh-install test and removes the app's private local data; the external JSON backup is the recovery source for the JSON-exported records.
+The uninstall must return `Success`. It removes the app's private local data; the JSON copies recover only the subscriptions, budget and locale contained in that export. This procedure is for a disposable QA installation, not a no-risk backup guarantee.
 
 ## 3. Install the CI Debug APK as a fresh install
 
-Do **not** use `adb install -r` for this step. The package should already be uninstalled:
+Do **not** use `adb install -r`. The package should already be uninstalled:
 
 ```bash
 adb -s "$SERIAL" install "$DEBUG_APK"
@@ -116,51 +213,71 @@ adb -s "$SERIAL" shell dumpsys package "$PACKAGE" | grep -E 'versionName|version
 adb -s "$SERIAL" shell monkey -p "$PACKAGE" 1
 ```
 
-Confirm the app opens without a crash, create one synthetic QA subscription and confirm it persists after force-stop/relaunch:
+Confirm the app opens without a crash. Create one synthetic QA subscription and confirm it persists after force-stop/relaunch:
 
 ```bash
 adb -s "$SERIAL" shell am force-stop "$PACKAGE"
 adb -s "$SERIAL" shell monkey -p "$PACKAGE" 1
 ```
 
-## 4. Capture authentication-only log lines and start the Google Sign-In flow
+To import the JSON into the Debug installation, copy it to the phone's public Downloads folder:
 
-Clear old logs immediately before the test:
+```bash
+adb -s "$SERIAL" push "$BACKUP_JSON" /sdcard/Download/lopyra-1.0.83-before-debug.json
+```
+
+Then use the app's visible **Import JSON** action and select `lopyra-1.0.83-before-debug.json` from Downloads. Confirm subscriptions, budget and locale that are present in the export. Reminders and Google profile are not restored by this JSON.
+
+## 4. Capture authentication-only log lines and start the Google Sign-In diagnostic flow
+
+Clear the old Android log buffers immediately before the test:
 
 ```bash
 adb -s "$SERIAL" logcat -c
 ```
 
-In terminal A, capture only lines matching the app's native or JavaScript authentication diagnostic stages:
+**This clears diagnostic log-buffer entries only; it does not clear Lopyra app data.** It should be run after the JSON backup gate, as it removes earlier logs that may be useful for investigation.
+
+In terminal A, capture the app's JavaScript/WebView and native authentication diagnostic events:
 
 ```bash
-adb -s "$SERIAL" logcat -v threadtime | grep --line-buffered -Ei 'LopyraAuthNative|js-preflight|sign-in-start|native-sign-in-start|native-activity-launch-requested|native-result-received|activity_result_code|native-plugin-call-resolve|native-plugin-call-reject|js-promise-resolve|js-promise-reject|profile-saved|sign-in-timeout-possible-hang' | tee "$PWD/lopyra-auth-p0.log"
+adb -s "$SERIAL" logcat -v threadtime | grep --line-buffered -Ei 'LopyraAuthNative|Lopyra Google Auth|manager-import|prepare-|js-preflight|sign-in-start|native-sign-in-start|native-activity-launch-requested|native-result-received|activity_result_code|native-plugin-call-resolve|native-plugin-call-reject|js-promise-resolve|js-promise-reject|profile-saved|sign-in-timeout-possible-hang|sign-in-failed' | tee "$PWD/lopyra-auth-p0.log"
 ```
 
-For **native-tag-only** output, use this instead (it excludes WebView/JavaScript console records):
+For **native-tag-only** output (native events only; it excludes WebView/JavaScript console records):
 
 ```bash
 adb -s "$SERIAL" logcat -v threadtime -s LopyraAuthNative:I '*:S' | tee "$PWD/lopyra-native-auth.log"
 ```
 
-While logging is running, launch Lopyra if necessary and navigate to its Google Sign-In screen/action. Tap the Google Sign-In control once. Observe whether the Google chooser/activity opens or the app produces a bounded, visible error. Wait for the result or the documented timeout state; do not repeatedly tap while one request is pending. Stop the log capture with Ctrl+C after the attempt. Keep the log private and redact account/device-sensitive information before sharing it.
+While logging is running, unlock the phone, launch Lopyra if necessary, navigate to the Google Sign-In action and tap it once. Observe whether the Google chooser/activity opens or whether a preflight/prepare error occurs. Wait for the result or documented timeout; do not repeatedly tap while one request is pending. Stop capture with Ctrl+C after the attempt. Keep logs private and redact account/device-sensitive information before sharing them.
 
-The minimum fresh-install check proves only that the screen is reachable and the flow starts with diagnostic output. It does not prove successful OAuth sign-in. Complete P0-A1 through P0-A8 in `docs/1.0.84-release-gates.md` for the full Google Sign-In acceptance gate.
+**Interpretation:** the purpose is to find the last diagnostic stage and where the flow stops (WebView preflight, auth manager import/prepare, native launch, Activity result, PluginCall resolve/reject). A visible chooser, `sign-in-start`, or `native-activity-launch-requested` is **not** proof of successful OAuth. OAuth success requires the expected Activity result, exactly one native resolve, matching JavaScript promise resolution and profile-saved event for the same correlation ID. If those do not appear, record the last event and keep the sign-in gate open. Follow P0-A1 through P0-A8 in `docs/1.0.84-release-gates.md` for the complete test.
 
 ## 5. Uninstall Debug after the test
 
-After all Debug test evidence has been collected and the external JSON backup is still safe:
+After all Debug evidence has been collected, recheck the external JSON copies immediately before removing Debug:
 
 ```bash
-adb -s "$SERIAL" shell am force-stop "$PACKAGE"
-adb -s "$SERIAL" uninstall "$PACKAGE"
+if test -s "$BACKUP_JSON" &&
+   python3 -m json.tool "$BACKUP_JSON" >/dev/null &&
+   test -s "$BACKUP_COPY" &&
+   test -s "$BACKUP_COPY_2" &&
+   cmp -s "$BACKUP_JSON" "$BACKUP_COPY" &&
+   cmp -s "$BACKUP_JSON" "$BACKUP_COPY_2"; then
+  read -r -p 'Both backup copies still match. Type UNINSTALL_DEBUG to continue: ' CONFIRM
+  if [ "$CONFIRM" = "UNINSTALL_DEBUG" ]; then
+    adb -s "$SERIAL" shell am force-stop "$PACKAGE" &&
+    adb -s "$SERIAL" uninstall "$PACKAGE"
+  else
+    echo "STOP: confirmation did not match; Debug app was not uninstalled."
+  fi
+else
+  echo "STOP: backup files are missing, invalid, or do not match; Debug app was not uninstalled."
+fi
 ```
 
-Expected output:
-
-```text
-Success
-```
+Expected output after confirmed uninstall is `Success`.
 
 ## 6. Reinstall Release-signed 1.0.83 and import the saved JSON
 
@@ -172,22 +289,37 @@ test -s "$RELEASE_1083_APK"
 adb -s "$SERIAL" install "$RELEASE_1083_APK"
 ```
 
-The APK must be the original trusted 1.0.83 Release-signed build, not a Debug build. If it is a split APK set, use the complete verified set with `adb install-multiple` (list every required APK explicitly) or reinstall 1.0.83 from the trusted store/distribution channel. Do not assume that pulling only `base.apk` from a split install is sufficient.
+The APK must be the original trusted 1.0.83 Release-signed build, not a Debug build. If the original was installed from a split APK set, use the complete verified set with `adb install-multiple` (list every required APK explicitly) or reinstall the same 1.0.83 release from the previously confirmed trusted store/distribution channel. Do not assume that pulling only `base.apk` from a split install is sufficient.
 
-Launch the reinstalled app:
+If using the trusted store/distribution channel, complete the reinstall through that channel on the phone instead of running the single-APK command above. Confirm the package/version after reinstall:
 
 ```bash
 adb -s "$SERIAL" shell dumpsys package "$PACKAGE" | grep -E 'versionName|versionCode'
 adb -s "$SERIAL" shell monkey -p "$PACKAGE" 1
 ```
 
-On the phone, use the visible **Import JSON** action and select the saved `lopyra-1.0.83-before-debug.json` backup (or the unchanged second copy). Confirm that the expected old subscription records and visible fields are restored. Check at least subscription names, amounts, currencies, cycles/renewal dates where present, and any other fields represented by the JSON format. Keep the backup copies unchanged.
+Copy the external JSON back to Downloads, then import it through the app UI:
 
-## 7. Stop conditions and evidence to record
+```bash
+adb -s "$SERIAL" push "$BACKUP_JSON" /sdcard/Download/lopyra-1.0.83-before-debug.json
+```
 
-- Never uninstall before the JSON export is verified externally.
-- Never run `adb shell pm clear com.salattime.lopyra`, `bmgr wipe`, or factory reset as part of this test.
-- Do not try to update Release 1.0.83 with the CI Debug APK. The Debug APK has a different signing identity and versionCode `1`; it is fresh-install-only.
-- CI Debug certificate fingerprints may change between runs. Do not assume different Debug artifacts are update-compatible.
-- If fresh Debug installation fails after the Release app has been uninstalled, save the complete `adb install` output and relevant package-installer/logcat evidence. Do not label it a signing conflict without the actual installer error.
-- Record the device serial privately, model, Android version/API, build fingerprint, 1.0.83 version details, CI run ID, Debug APK SHA-256, Debug signer SHA-1, test results, and log filename. Do not commit personal authentication logs or user backup JSON to the public repository.
+On the phone, use **Import JSON** and select the file from Downloads. Confirm the expected subscriptions, budget and locale. Reconfigure/check reminder settings, notification permissions and Google account-link state separately because they are not contained in this JSON export. Keep the two external copies unchanged.
+
+## 7. Restore Samsung security settings and stop conditions
+
+After all ADB work is complete:
+- Re-enable **Settings → Security and privacy → Auto Blocker** if it was disabled for this controlled test.
+- Turn **USB debugging** off in Developer options if it is no longer needed. Keep Developer options/USB debugging enabled only while actively testing from a trusted computer.
+- Disconnect the USB cable.
+
+Never:
+- uninstall before both external JSON copies have been validated and compared;
+- run `adb shell pm clear com.salattime.lopyra`, `bmgr wipe` or factory reset for this test;
+- install the CI Debug APK as an update over Release 1.0.83;
+- assume JSON restores reminders, scheduled notifications, Google profile or all localStorage;
+- proceed if the exact trusted 1.0.83 reinstall source is not available.
+
+If fresh Debug installation fails **after** the Release app has been uninstalled, save the complete `adb install` output and package-installer/Logcat evidence. Do not label it a signing conflict without the actual installer error.
+
+Record device model, Android version/API, build fingerprint, 1.0.83 version details, CI run ID, Debug APK SHA-256, Debug signer SHA-1, test results and log filenames. Do not commit personal authentication logs or user backup JSON to the public repository.
