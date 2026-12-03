@@ -4761,7 +4761,6 @@ new file mode 100644
 +    }
 +
 +}
-
 diff --git a/node_modules/capacitor-auth-manager/android/src/test/java/com/aoneahsan/capacitor_auth_manager/LifecycleInterleavingTest.java b/node_modules/capacitor-auth-manager/android/src/test/java/com/aoneahsan/capacitor_auth_manager/LifecycleInterleavingTest.java
 new file mode 100644
 --- /dev/null
