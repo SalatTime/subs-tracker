@@ -277,7 +277,7 @@ pattern = re.compile(
     r"LopyraAuthNative|Lopyra Google Auth|"
     r"manager-import-start|prepare-(?:start|complete|failed)|"
     r"js-preflight(?:-failed)?|sign-in-start|sign-in-timeout-possible-hang|"
-    r"native-(?:sign-in-start|activity-launch-requested|activity-launch-failed|result-received|plugin-call-resolve|plugin-call-reject)|"
+    r"native-(?:sign-in-start|link-start|activity-launch-requested|activity-launch-failed|result-received|plugin-call-resolve|plugin-call-reject)|"
     r"activity_result_code|js-promise-(?:resolve|reject)|profile-saved|sign-in-failed|"
     r"sign-out-(?:start|complete|failed)",
     re.IGNORECASE
