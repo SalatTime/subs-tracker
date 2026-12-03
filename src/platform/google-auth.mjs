@@ -1,5 +1,4 @@
 import { Capacitor } from "@capacitor/core";
-import { auth as authManagerInstance, AuthProvider, CapacitorAuthManager } from "capacitor-auth-manager";
 import { normalizeGoogleProfile } from "./google-profile.mjs";
 import {
   appendAuthDiagnosticEvent, AUTH_SIGN_IN_TIMEOUT_MS, buildAuthDiagnosticReport, createAuthCorrelationId,
@@ -66,7 +65,12 @@ export function getGoogleProfile(storage = localStorage) {
   } catch { return null; }
 }
 
-async function authManager(correlationId) {
+async function loadAuthModule(correlationId) {
+  authDiagnostic("manager-import-start", correlationId);
+  return import("capacitor-auth-manager");
+}
+
+async function authManager(correlationId, loadedModule = null) {
   if (!isGoogleSignInSupported()) throw new Error("Google sign-in requires the Android app.");
   const clientId = webClientId();
   if (!CLIENT_ID.test(clientId)) throw new Error("Google Web OAuth client ID is not configured.");
@@ -74,8 +78,8 @@ async function authManager(correlationId) {
 
   configuredClientId = clientId;
   authManagerPromise = (async () => {
-    authDiagnostic("manager-import-start", correlationId);
-    const { auth, AuthProvider } = await import("capacitor-auth-manager");
+    const module = loadedModule || await loadAuthModule(correlationId);
+    const { auth, AuthProvider } = module;
     auth.configure({
       providers: {
         [AuthProvider.GOOGLE]: {
@@ -93,7 +97,7 @@ async function authManager(correlationId) {
     authDiagnostic("prepare-start", correlationId);
     await auth.prepare(AuthProvider.GOOGLE);
     authDiagnostic("prepare-complete", correlationId);
-    return { auth: authManagerInstance, AuthProvider, nativePlugin: CapacitorAuthManager };
+    return { auth, AuthProvider, nativePlugin: module.CapacitorAuthManager };
   })().catch((error) => {
     authDiagnostic("prepare-failed", correlationId, error);
     if (configuredClientId === clientId) {
@@ -115,10 +119,17 @@ export async function signInWithGoogle(storage = localStorage) {
     throw disabled;
   }
   try {
+    let authModule;
+    try {
+      authModule = await loadAuthModule(correlationId);
+    } catch (error) {
+      authDiagnostic("js-preflight-failed", correlationId, error);
+      throw error;
+    }
     const preflight = inspectGoogleAuthPreflight({
-      auth: authManagerInstance,
-      nativePlugin: CapacitorAuthManager,
-      googleProvider: AuthProvider.GOOGLE
+      auth: authModule.auth,
+      nativePlugin: authModule.CapacitorAuthManager,
+      googleProvider: authModule.AuthProvider?.GOOGLE
     });
     if (!preflight.ok) {
       const error = new Error("Google authentication bridge preflight failed.");
@@ -145,7 +156,7 @@ export async function signInWithGoogle(storage = localStorage) {
     }, AUTH_SIGN_IN_TIMEOUT_MS);
 
     try {
-      const { auth } = await authManager(correlationId);
+      const { auth, AuthProvider } = await authManager(correlationId, authModule);
       // Forward the trace ID through plugin options. Native echo/logging requires the owned
       // plugin fork and remains a release blocker until implemented and instrumented.
       const result = await auth.signIn({
