@@ -36,7 +36,7 @@ const expectedTests = [
   "settlementIsExactlyOnce",
   "destroyRejectsOnlyAnUnsettledRequest"
 ];
-assert.equal((tests.match(/@Test\\b/g) || []).length, expectedTests.length, "Unexpected JUnit test count.");
+assert.equal((tests.match(/@Test\b/g) || []).length, expectedTests.length, "Unexpected JUnit test count.");
 for (const name of expectedTests) {
   assert.ok(tests.includes(name), "JUnit test missing " + name);
 }
