@@ -225,7 +225,7 @@ jobs:
           mkdir -p "$BASELINE_TESTS"
           cp "$GITHUB_WORKSPACE/node_modules/capacitor-auth-manager/android/src/test/java/com/aoneahsan/capacitor_auth_manager/LifecycleInterleavingTest.java" "$BASELINE_TESTS/"
 
-          python3 - "$BASELINE_SOURCE" "$BASELINE_PLUGIN/build.gradle" <<'PY'
+          python3 - "$BASELINE_SOURCE" <<'PY'
           import sys
           from pathlib import Path
 
@@ -245,20 +245,10 @@ jobs:
                   raise SystemExit("Could not locate baseline legacy-result consume point")
               source = source.replace(consume_anchor, consume_anchor + "\n" + hook_call, 1)
           source_path.write_text(source)
-
-          gradle_path = Path(sys.argv[2])
-          gradle = gradle_path.read_text()
-          if "org.robolectric:robolectric:4.14.1" not in gradle:
-              anchor = "dependencies {"
-              if anchor not in gradle:
-                  raise SystemExit("Could not locate baseline plugin dependencies block")
-              gradle = gradle.replace(
-                  anchor,
-                  anchor + '\n    testImplementation "org.robolectric:robolectric:4.14.1"\n    testImplementation "org.mockito:mockito-core:5.14.2"',
-                  1
-              )
-          gradle_path.write_text(gradle)
           PY
+
+          # Reuse only the current test dependency configuration; keep baseline Java source intact.
+          cp "$GITHUB_WORKSPACE/node_modules/capacitor-auth-manager/android/build.gradle" "$BASELINE_PLUGIN/build.gradle"
 
           # Reuse the generated Android project, but resolve the native plugin from this baseline worktree.
           cp -a "$GITHUB_WORKSPACE/android" "$BASELINE_WT/android"
@@ -272,34 +262,49 @@ jobs:
           set -e
           tail -n 100 "$BASELINE_LOG"
 
-          python3 - "$BASELINE_WT/android/capacitor-auth-manager/build/test-results/testDebugUnitTest/TEST-com.aoneahsan.capacitor_auth_manager.LifecycleInterleavingTest.xml" "$GITHUB_STEP_SUMMARY" "$BASELINE_OUTCOME" <<'PY'
+          python3 - "$BASELINE_WT/android/capacitor-auth-manager/build/test-results/testDebugUnitTest" "$GITHUB_STEP_SUMMARY" "$BASELINE_OUTCOME" <<'PY'
           import sys
           import xml.etree.ElementTree as ET
           from pathlib import Path
 
-          report = Path(sys.argv[1])
+          reports = sorted(Path(sys.argv[1]).glob("TEST-*.xml"))
           summary = Path(sys.argv[2])
           outcome = Path(sys.argv[3])
-          if not report.is_file():
-              raise SystemExit("Baseline comparison did not reach lifecycle JUnit execution; inspect the Gradle log.")
-          root = ET.parse(report).getroot()
-          cases = root.findall("testcase")
-          if len(cases) != 2:
-              raise SystemExit(f"Expected exactly two lifecycle tests on baseline; found {len(cases)}")
-          failed = [
-              case.get("name") for case in cases
-              if case.find("failure") is not None or case.find("error") is not None
-          ]
+          if not reports:
+              raise SystemExit("Baseline comparison did not reach JUnit execution; inspect the Gradle log.")
+
+          all_failed = []
+          lifecycle_cases = []
+          for report in reports:
+              root = ET.parse(report).getroot()
+              for case in root.findall("testcase"):
+                  if report.name.endswith("LifecycleInterleavingTest.xml"):
+                      lifecycle_cases.append(case)
+                  if case.find("failure") is not None or case.find("error") is not None:
+                      all_failed.append((case.get("name"), report.name))
+
+          if len(lifecycle_cases) != 2:
+              raise SystemExit(f"Expected exactly two lifecycle tests on baseline; found {len(lifecycle_cases)}")
+
           expected = "legacyCallbackFromR1NeverUsesR2HandlerAfterDeterministicInterleaving"
-          unexpected = [name for name in failed if name != expected]
+          expected_failures = [name for name, _ in all_failed if name == expected]
+          unexpected = [(name, report) for name, report in all_failed if name != expected]
           if unexpected:
-              raise SystemExit("Unexpected baseline lifecycle test failures: " + ", ".join(unexpected))
-          if expected in failed:
+              raise SystemExit("Unexpected baseline unit-test failures: " + ", ".join(
+                  f"{name} ({report})" for name, report in unexpected
+              ))
+          if len(expected_failures) > 1:
+              raise SystemExit("Expected callback regression failed more than once in baseline suite.")
+
+          if expected_failures:
               result = "EXPECTED FAIL on baseline: the delayed R1 Activity callback was delivered to R2's shared handler."
               outcome.write_text("expected-regression-failure")
+          elif all_failed:
+              raise SystemExit("Baseline suite failed without the expected callback regression.")
           else:
               result = "PASS on baseline: no failing-first proof; classify this interleaving as theoretical/defensive."
               outcome.write_text("baseline-passed")
+
           print(result)
           with summary.open("a") as out:
               out.write("\n## Baseline comparison (06b30f9)\n\n- " + result + "\n")
