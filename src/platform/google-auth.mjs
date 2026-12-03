@@ -65,12 +65,12 @@ export function getGoogleProfile(storage = localStorage) {
   } catch { return null; }
 }
 
-async function loadAuthModule(correlationId) {
-  authDiagnostic("manager-import-start", correlationId);
+async function loadAuthModule(correlationId, operationStartedAt = Date.now()) {
+  authDiagnostic("manager-import-start", correlationId, null, Date.now() - operationStartedAt);
   return import("capacitor-auth-manager");
 }
 
-async function authManager(correlationId, loadedModule = null) {
+async function authManager(correlationId, loadedModule = null, operationStartedAt = Date.now()) {
   if (!isGoogleSignInSupported()) throw new Error("Google sign-in requires the Android app.");
   const clientId = webClientId();
   if (!CLIENT_ID.test(clientId)) throw new Error("Google Web OAuth client ID is not configured.");
@@ -78,7 +78,7 @@ async function authManager(correlationId, loadedModule = null) {
 
   configuredClientId = clientId;
   authManagerPromise = (async () => {
-    const module = loadedModule || await loadAuthModule(correlationId);
+    const module = loadedModule || await loadAuthModule(correlationId, operationStartedAt);
     const { auth, AuthProvider } = module;
     auth.configure({
       providers: {
@@ -94,12 +94,12 @@ async function authManager(correlationId, loadedModule = null) {
       persistence: "memory",
       enableLogging: false
     });
-    authDiagnostic("prepare-start", correlationId);
+    authDiagnostic("prepare-start", correlationId, null, Date.now() - operationStartedAt);
     await auth.prepare(AuthProvider.GOOGLE);
-    authDiagnostic("prepare-complete", correlationId);
+    authDiagnostic("prepare-complete", correlationId, null, Date.now() - operationStartedAt);
     return { auth, AuthProvider, nativePlugin: module.CapacitorAuthManager };
   })().catch((error) => {
-    authDiagnostic("prepare-failed", correlationId, error);
+    authDiagnostic("prepare-failed", correlationId, error, Date.now() - operationStartedAt);
     if (configuredClientId === clientId) {
       configuredClientId = "";
       authManagerPromise = null;
@@ -136,7 +136,7 @@ export async function signInWithGoogle(storage = localStorage) {
   try {
     let authModule;
     try {
-      authModule = await loadAuthModule(correlationId);
+      authModule = await loadAuthModule(correlationId, operationStartedAt);
     } catch (error) {
       authDiagnostic("js-preflight-failed", correlationId, error);
       throw error;
@@ -153,10 +153,17 @@ export async function signInWithGoogle(storage = localStorage) {
       authDiagnostic("js-preflight-failed", correlationId, error);
       throw error;
     }
-    authDiagnostic("js-preflight", correlationId);
-    authDiagnostic("sign-in-start", correlationId);
+    authDiagnostic("js-preflight", correlationId, null, Date.now() - operationStartedAt);
 
-    const { auth, AuthProvider } = await authManager(correlationId, authModule);
+    const { auth, AuthProvider } = await authManager(correlationId, authModule, operationStartedAt);
+    if (!isGoogleSignInLocallyEnabled(storage)) {
+      const stopped = new Error("Google sign-in was disabled after a preparation timeout.");
+      stopped.name = "AuthTimeoutError";
+      stopped.code = "AUTH_PREFLIGHT_FAILED";
+      throw stopped;
+    }
+    authDiagnostic("sign-in-start", correlationId, null, Date.now() - operationStartedAt);
+
     // Forward the trace ID through plugin options. Native echo/logging requires the owned
     // plugin fork and remains a release blocker until implemented and instrumented.
     let result;
