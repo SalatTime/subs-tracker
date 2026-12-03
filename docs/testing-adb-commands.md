@@ -92,7 +92,7 @@ Create the output directories first. The second copy must be on a genuinely sepa
 ```bash
 mkdir -p "$(dirname "$BACKUP_JSON")" "$(dirname "$BACKUP_COPY")"
 test -d "$(dirname "$BACKUP_COPY_2")"
-df -P "$BACKUP_COPY" "$BACKUP_COPY_2"
+df -P "$(dirname "$BACKUP_COPY")" "$(dirname "$BACKUP_COPY_2")"
 ```
 
 Inspect the filesystem/device column from `df`: the two destination paths must be on separate storage devices/filesystems. If they are on the same filesystem, or the second location is not mounted, stop and choose another destination.
