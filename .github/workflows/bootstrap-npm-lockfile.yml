@@ -54,6 +54,9 @@ jobs:
           npm ls tar --all
           npm explain tar
 
+      - name: Build web assets for Capacitor
+        run: npm run build:web
+
       - name: Verify Capacitor sync with overridden tar
         run: |
           if [ ! -d android ]; then
