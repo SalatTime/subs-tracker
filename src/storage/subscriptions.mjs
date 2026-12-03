@@ -196,12 +196,21 @@ export function writeStorageAtomically(storage, entries) {
     }
   } catch (error) {
     const rollbackErrors = [];
-    for (const [key, value] of [...previous].reverse()) {
+    // Clear every value written by this operation first. This frees any quota consumed
+    // by a larger partial import before restoring the previous values.
+    for (const [key] of [...normalized].reverse()) {
       try {
-        if (value === null) storage.removeItem(key);
-        else storage.setItem(key, value);
+        storage.removeItem(key);
       } catch (rollbackError) {
-        rollbackErrors.push({ key, name: rollbackError?.name || "Error" });
+        rollbackErrors.push({ key, phase: "clear", name: rollbackError?.name || "Error" });
+      }
+    }
+    for (const [key, value] of previous) {
+      if (value === null) continue;
+      try {
+        storage.setItem(key, value);
+      } catch (rollbackError) {
+        rollbackErrors.push({ key, phase: "restore", name: rollbackError?.name || "Error" });
       }
     }
     if (rollbackErrors.length) {

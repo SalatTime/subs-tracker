@@ -317,3 +317,31 @@ test("multi-key storage transaction validates all keys before writing", () => {
   ]), /duplicate keys/);
   assert.deepEqual(loadSubscriptions(storage), [valid]);
 });
+
+
+test("multi-key rollback frees storage quota before restoring old values", () => {
+  const values = new Map([
+    [STORAGE_KEY, "s"],
+    ["lopyra.budget.v1", "b"],
+    ["lopyra.locale.v1", "ar"]
+  ]);
+  const maxCharacters = 20;
+  const storage = {
+    getItem(key) { return values.has(key) ? values.get(key) : null; },
+    setItem(key, value) {
+      const next = new Map(values);
+      next.set(key, String(value));
+      const total = [...next.values()].reduce((sum, item) => sum + item.length, 0);
+      if (total > maxCharacters) throw new Error("QuotaExceededError");
+      values.set(key, String(value));
+    },
+    removeItem(key) { values.delete(key); }
+  };
+  const before = [...values.entries()];
+  assert.throws(() => writeStorageAtomically(storage, [
+    [STORAGE_KEY, "123456789012345"],
+    ["lopyra.budget.v1", "1234567890"],
+    ["lopyra.locale.v1", "fr"]
+  ]), /QuotaExceededError/);
+  assert.deepEqual([...values.entries()], before);
+});
