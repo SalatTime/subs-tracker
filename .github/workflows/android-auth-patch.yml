@@ -66,6 +66,56 @@ jobs:
       - name: Verify patched capacitor-auth-manager source
         run: node scripts/verify-auth-plugin-patch.mjs
 
+
+      - name: Smoke-test Capacitor CLI with tar 8.1.0 in an isolated temp project
+        shell: bash
+        run: |
+          set -euo pipefail
+          TEMP_PROJECT="$(mktemp -d)"
+          trap 'rm -rf "$TEMP_PROJECT"' EXIT
+
+          cat > "$TEMP_PROJECT/package.json" <<'JSON'
+          {
+            "private": true,
+            "dependencies": {
+              "@capacitor/android": "7.6.11",
+              "@capacitor/core": "7.6.11"
+            },
+            "devDependencies": {
+              "@capacitor/cli": "7.6.11"
+            },
+            "overrides": {
+              "tar": "8.1.0"
+            }
+          }
+          JSON
+
+          cat > "$TEMP_PROJECT/capacitor.config.json" <<'JSON'
+          {
+            "appId": "com.example.lopyra.tarcheck",
+            "appName": "Lopyra Tar Compatibility Check",
+            "webDir": "www"
+          }
+          JSON
+
+          mkdir -p "$TEMP_PROJECT/www"
+          printf '<!doctype html><html><head><meta charset="utf-8"></head><body>CLI smoke test</body></html>\n' > "$TEMP_PROJECT/www/index.html"
+
+          cd "$TEMP_PROJECT"
+          npm install --no-audit --no-fund
+          node <<'NODE'
+          const fs = require("node:fs");
+          const lock = JSON.parse(fs.readFileSync("package-lock.json", "utf8"));
+          const tarEntries = Object.entries(lock.packages || {})
+            .filter(([path]) => path === "node_modules/tar" || path.endsWith("/node_modules/tar"));
+          if (tarEntries.length === 0 || tarEntries.some(([, pkg]) => pkg.version !== "8.1.0")) {
+            throw new Error("Expected every resolved tar package to be 8.1.0: " +
+              JSON.stringify(tarEntries.map(([path, pkg]) => ({ path, version: pkg.version }))));
+          }
+          console.log("Verified tar@8.1.0 in isolated Capacitor CLI project.");
+          NODE
+          npx cap add android
+
       - name: Run core tests
         run: npm test
 
