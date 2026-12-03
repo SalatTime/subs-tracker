@@ -48,7 +48,7 @@ const expectedPluginTests = [
   "signInEntryPointExecutesManagerOnMainThread",
   "settlementFromWorkerRunsOnMainThreadExactlyOnce"
 ];
-assert.equal((pluginTests.match(/@Test\\b/g) || []).length, expectedPluginTests.length, "Unexpected plugin thread test count.");
+assert.equal((pluginTests.match(/@Test\b/g) || []).length, expectedPluginTests.length, "Unexpected plugin thread test count.");
 for (const name of expectedPluginTests) assert.ok(pluginTests.includes(name), "Plugin thread test missing " + name);
 assert.ok(pluginGradle.includes('testImplementation "org.robolectric:robolectric:4.14.1"'));
 assert.ok(pluginGradle.includes('testImplementation "org.mockito:mockito-core:5.14.2"'));
