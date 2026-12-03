@@ -158,6 +158,14 @@ jobs:
             ~/.gradle/wrapper
           key: ${{ runner.os }}-gradle-${{ github.event_name == 'pull_request' && 'pr' || 'release' }}-${{ hashFiles('**/*.gradle*') }}-${{ hashFiles('**/gradle-wrapper.properties') }}
 
+      - name: Record resolved AndroidX Credential Manager versions
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd android
+          ./gradlew :capacitor-auth-manager:dependencyInsight --dependency androidx.credentials:credentials --configuration debugRuntimeClasspath
+          ./gradlew :capacitor-auth-manager:dependencyInsight --dependency androidx.credentials:credentials-play-services-auth --configuration debugRuntimeClasspath
+
       - name: Run native auth registry unit tests
         run: |
           cd android
