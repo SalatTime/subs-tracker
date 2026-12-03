@@ -87,7 +87,7 @@ The `downloadBackup()` implementation in `src/app.mjs` writes a JSON object with
 
 ### Import validation and rollback limits
 
-The code parses/normalizes the JSON and validates an included budget before starting the storage write transaction. `writeStorageAtomically()` first snapshots the previous values of the three keys, then writes subscriptions, budget and locale. If one of those storage write/remove operations throws, it attempts to clear the partial values and restore the snapshots. This is a **best-effort rollback, not an unconditional guarantee**: if cleanup or restoration itself fails, the helper throws `Storage transaction failed and rollback was incomplete.` The UI catches that error and displays only a generic import error, so the user cannot infer from the UI message whether rollback fully succeeded. Any UI work after the storage transaction returns is also outside the rollback block; a later UI error does not automatically revert successfully committed storage. If import reports an error, do not uninstall or overwrite the backup. Reopen the app, inspect subscriptions/budget/locale against the pre-import record, and treat an uncertain result as failed/undetermined. Keep both external JSON copies intact. Because the phone currently has the previously released 1.0.83 binary, inspect its actual exported file rather than assuming its schema/coverage is identical to the PR branch. This JSON does **not** back up reminder enabled/settings, scheduled notification IDs/alarms, notification permission/exact-alarm state, Google profile/auth state or arbitrary other localStorage/WebView data.
+The code parses/normalizes the JSON and validates an included budget before starting the storage write transaction. `writeStorageAtomically()` first snapshots the previous values of the three keys, then writes subscriptions, budget and locale. If one of those storage write/remove operations throws, it attempts to clear the partial values and restore the snapshots. This is a **best-effort rollback, not an unconditional guarantee**: if cleanup or restoration itself fails, the helper throws `Storage transaction failed and rollback was incomplete.` The UI catches that error and displays only a generic import error, so the user cannot infer from the UI message whether rollback fully succeeded. Any UI work after the storage transaction returns is also outside the rollback block; a later UI error does not automatically revert successfully committed storage. If import reports an error, do not uninstall or overwrite the backup. Reopen the app, inspect subscriptions/budget/locale against the pre-import record, and treat an uncertain result as failed/undetermined. Keep both external JSON copies intact. `tests/storage.test.mjs` covers simulated quota/write failures where rollback succeeds and restores old values; it does not prove recovery when rollback operations themselves fail. Because the phone currently has the previously released 1.0.83 binary, inspect its actual exported file rather than assuming its schema/coverage is identical to the PR branch. This JSON does **not** back up reminder enabled/settings, scheduled notification IDs/alarms, notification permission/exact-alarm state, Google profile/auth state or arbitrary other localStorage/WebView data.
 
 Before uninstalling, manually record any of those excluded items that matter to your QA setup. They cannot be restored from this JSON file.
 
@@ -210,6 +210,8 @@ The CI Debug build is expected to show package `com.salattime.lopyra`, `versionC
 ```bash
 if test -s "$BACKUP_JSON" &&
    python3 -m json.tool "$BACKUP_JSON" >/dev/null &&
+   test -n "$EXPECTED_BACKUP_SHA256" &&
+   [ "$(if command -v sha256sum >/dev/null 2>&1; then sha256sum "$BACKUP_JSON" | awk '{print $1}'; else shasum -a 256 "$BACKUP_JSON" | awk '{print $1}'; fi)" = "$EXPECTED_BACKUP_SHA256" ] &&
    test -s "$BACKUP_COPY" &&
    test -s "$BACKUP_COPY_2" &&
    cmp -s "$BACKUP_JSON" "$BACKUP_COPY" &&
@@ -333,6 +335,8 @@ After all Debug evidence has been collected, recheck the external JSON copies im
 ```bash
 if test -s "$BACKUP_JSON" &&
    python3 -m json.tool "$BACKUP_JSON" >/dev/null &&
+   test -n "$EXPECTED_BACKUP_SHA256" &&
+   [ "$(if command -v sha256sum >/dev/null 2>&1; then sha256sum "$BACKUP_JSON" | awk '{print $1}'; else shasum -a 256 "$BACKUP_JSON" | awk '{print $1}'; fi)" = "$EXPECTED_BACKUP_SHA256" ] &&
    test -s "$BACKUP_COPY" &&
    test -s "$BACKUP_COPY_2" &&
    cmp -s "$BACKUP_JSON" "$BACKUP_COPY" &&
