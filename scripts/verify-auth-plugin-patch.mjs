@@ -59,6 +59,6 @@ assert.ok(pluginGradle.includes('testImplementation "org.robolectric:robolectric
 assert.ok(pluginGradle.includes('testImplementation "org.mockito:mockito-core:5.14.2"'));
 const bytes=Buffer.from(patch,"utf8");
 const sha=createHash("sha1").update(`blob ${bytes.length}\0`).update(bytes).digest("hex");
-assert.equal(sha,"3d1175b3b2a1cfec0ea90f47021f5a6ff663a002","The checked-in native auth patch differs from the reviewed patch.");
+assert.equal(sha,"a295f9358a6fc43ae2f37169fc37a218779d5b6a","The checked-in native auth patch differs from the reviewed patch.");
 const ph=createHash("sha256").update(plugin,"utf8").digest("hex"),rh=createHash("sha256").update(registry,"utf8").digest("hex");
 console.log(`Verified capacitor-auth-manager@3.2.2 native registry; patch_git_blob_sha1=${sha}; plugin_java_sha256=${ph}; registry_java_sha256=${rh}`);

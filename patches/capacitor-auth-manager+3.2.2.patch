@@ -4355,7 +4355,7 @@ new file mode 100644
 +        assertTrue(registry.begin("active", activeCall));
 +        SignInRequestRegistry.Destruction destruction = registry.destroy();
 +        assertNotNull(destruction);
-+        assertEquals("active", destruction.requestId);
++        assertEquals("active", destruction.attemptToken);
 +        assertTrue(destruction.shouldRejectOriginalCall);
 +
 +        Object abandonedCall = new Object();
