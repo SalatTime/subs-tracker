@@ -15,10 +15,37 @@ jobs:
       - name: Check out source
         uses: actions/checkout@v4
 
+
       - name: Set up Node.js 24
         uses: actions/setup-node@v4
         with:
           node-version: 24
+
+      - name: Cache npm package downloads
+        uses: actions/cache@v4
+        with:
+          path: ~/.npm
+          # The lockfile is generated in CI (not tracked); hash it before restoring npm cache.
+          key: ${{ runner.os }}-npm-${{ github.event_name == 'pull_request' && 'pr' || 'release' }}-${{ hashFiles('package-lock.json') }}-${{ hashFiles('package.json') }}
+          restore-keys: |
+            ${{ runner.os }}-npm-${{ github.event_name == 'pull_request' && 'pr' || 'release' }}-
+
+      - name: Install npm dependencies
+        run: npm ci
+
+      - name: Trace tar dependency chain for security triage
+        shell: bash
+        run: |
+          echo "npm ls tar --all"
+          npm ls tar --all
+          echo "npm explain tar"
+          npm explain tar
+
+      - name: Enforce npm security audit (high and critical)
+        run: npm audit --package-lock-only --audit-level=high
+
+      - name: Verify installed capacitor-auth-manager native patch
+        run: node scripts/verify-auth-plugin-patch.mjs
 
       - name: Run core tests
         run: npm test
@@ -28,6 +55,9 @@ jobs:
 
       - name: Check Google auth module syntax
         run: node --check src/platform/google-auth.mjs
+
+      - name: Check auth diagnostics module syntax
+        run: node --check src/platform/auth-diagnostics.mjs
 
       - name: Check Google OAuth setup script
         run: python3 -m py_compile scripts/google-auth-setup.py
@@ -43,3 +73,9 @@ jobs:
 
       - name: Test Android release-signing configuration
         run: python3 -m unittest tests/test_android_release.py
+
+      - name: Check Android release gate scripts
+        run: python3 -m py_compile scripts/check-android-mainactivity.py scripts/patch-google-diagnostics.py
+
+      - name: Test Android release and diagnostic gates
+        run: python3 -m unittest tests/test_android_release.py tests/test_main_activity_template.py tests/test_google_diagnostics.py

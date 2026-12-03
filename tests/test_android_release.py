@@ -21,6 +21,35 @@ MANIFEST_SPEC.loader.exec_module(MANIFEST_MODULE)
 
 
 class PrepareAndroidReleaseTests(unittest.TestCase):
+    def test_only_one_workflow_generates_release_version_codes(self):
+        workflow_dir = Path(".github/workflows")
+        workflow_files = sorted(workflow_dir.glob("*.yml")) + sorted(workflow_dir.glob("*.yaml"))
+        producers = []
+        for workflow_path in workflow_files:
+            workflow_text = workflow_path.read_text(encoding="utf-8")
+            # A syntax-only py_compile reference is not a producer; count the actual execution command.
+            if "run: python3 scripts/prepare-android-release.py android/app/build.gradle" in workflow_text:
+                self.assertIn("LOPYRA_RUN_NUMBER:", workflow_text)
+                self.assertIn("LOPYRA_RUN_ATTEMPT:", workflow_text)
+                producers.append(workflow_path.as_posix())
+
+        self.assertEqual(
+            producers,
+            [".github/workflows/android-release.yml"],
+            "Only the single Android release workflow may execute the version generator. "
+            "A second producer would have an independent run_number counter and could collide.",
+        )
+
+    def test_run_attempt_prevents_version_code_collision(self):
+        self.assertEqual(MODULE.calculate_versioning("42", "1"), (4201, "1.0.42", 42, 1))
+        self.assertEqual(MODULE.calculate_versioning("42", "2"), (4202, "1.0.42", 42, 2))
+        self.assertNotEqual(
+            MODULE.calculate_versioning("42", "1")[0],
+            MODULE.calculate_versioning("42", "2")[0]
+        )
+        with self.assertRaises(SystemExit):
+            MODULE.calculate_versioning("42", "100")
+
     def test_patches_version_and_adds_persistent_release_signing(self):
         with tempfile.TemporaryDirectory() as temp:
             temp_path = Path(temp)
@@ -54,7 +83,8 @@ android {
 
             env = {
                 "LOPYRA_SIGNING_JSON": json.dumps(secret),
-                "ANDROID_VERSION_CODE": "42",
+                "LOPYRA_RUN_NUMBER": "42",
+                "LOPYRA_RUN_ATTEMPT": "1",
                 "RUNNER_TEMP": str(temp_path),
                 "GITHUB_ENV": str(env_file),
             }
@@ -68,7 +98,7 @@ android {
                 MODULE.main()
 
             patched = gradle_path.read_text(encoding="utf-8")
-            self.assertIn("versionCode 42", patched)
+            self.assertIn("versionCode 4201", patched)
             self.assertIn('versionName "1.0.42"', patched)
             self.assertIn("signingConfigs {", patched)
             self.assertIn("signingConfig signingConfigs.release", patched)
