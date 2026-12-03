@@ -118,6 +118,21 @@ export async function signInWithGoogle(storage = localStorage) {
     authDiagnostic("js-preflight-failed", correlationId, disabled);
     throw disabled;
   }
+
+  let settled = false;
+  // Start before module import and provider preparation so the complete operation is bounded.
+  // The watchdog never races/cancels the native request or pretends its PluginCall has settled.
+  const timeout = setTimeout(() => {
+    if (settled) return;
+    authDiagnostic("sign-in-timeout-possible-hang", correlationId, null, Date.now() - operationStartedAt);
+    setGoogleSignInLocallyEnabled(false, storage);
+    try {
+      window.dispatchEvent(new CustomEvent("lopyra:google-signin-disabled", {
+        detail: { correlation_id: correlationId }
+      }));
+    } catch {}
+  }, AUTH_SIGN_IN_TIMEOUT_MS);
+
   try {
     let authModule;
     try {
@@ -141,47 +156,34 @@ export async function signInWithGoogle(storage = localStorage) {
     authDiagnostic("js-preflight", correlationId);
     authDiagnostic("sign-in-start", correlationId);
 
-    // Watch the entire operation, including dynamic import and provider preparation.
-    // This does not race/cancel the native call or fake-settle its in-flight PluginCall.
-    let settled = false;
-    const timeout = setTimeout(() => {
-      if (settled) return;
-      authDiagnostic("sign-in-timeout-possible-hang", correlationId, null, Date.now() - operationStartedAt);
-      setGoogleSignInLocallyEnabled(false, storage);
-      try {
-        window.dispatchEvent(new CustomEvent("lopyra:google-signin-disabled", {
-          detail: { correlation_id: correlationId }
-        }));
-      } catch {}
-    }, AUTH_SIGN_IN_TIMEOUT_MS);
-
+    const { auth, AuthProvider } = await authManager(correlationId, authModule);
+    // Forward the trace ID through plugin options. Native echo/logging requires the owned
+    // plugin fork and remains a release blocker until implemented and instrumented.
+    let result;
     try {
-      const { auth, AuthProvider } = await authManager(correlationId, authModule);
-      // Forward the trace ID through plugin options. Native echo/logging requires the owned
-      // plugin fork and remains a release blocker until implemented and instrumented.
-      const result = await auth.signIn({
+      result = await auth.signIn({
         provider: AuthProvider.GOOGLE,
         options: { diagnosticCorrelationId: correlationId }
       });
-      settled = true;
-      authDiagnostic("js-promise-resolve", correlationId, null, Date.now() - operationStartedAt);
-      const profile = normalizeGoogleProfile(result);
-      storage.setItem(GOOGLE_PROFILE_KEY, JSON.stringify(profile));
-      authDiagnostic("profile-saved", correlationId, null, Date.now() - operationStartedAt);
-      return profile;
     } catch (error) {
       settled = true;
       authDiagnostic("js-promise-reject", correlationId, error, Date.now() - operationStartedAt);
       throw error;
-    } finally {
-      clearTimeout(timeout);
     }
+    settled = true;
+    authDiagnostic("js-promise-resolve", correlationId, null, Date.now() - operationStartedAt);
+    const profile = normalizeGoogleProfile(result);
+    storage.setItem(GOOGLE_PROFILE_KEY, JSON.stringify(profile));
+    authDiagnostic("profile-saved", correlationId, null, Date.now() - operationStartedAt);
+    return profile;
   } catch (error) {
+    settled = true;
     authDiagnostic("sign-in-failed", correlationId, error, Date.now() - operationStartedAt);
     throw error;
+  } finally {
+    clearTimeout(timeout);
   }
 }
-
 export async function signOutWithGoogle(storage = localStorage) {
   const correlationId = createAuthCorrelationId();
   try {
