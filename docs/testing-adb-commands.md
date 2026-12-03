@@ -22,7 +22,7 @@ If that exact reinstall source is not available and verified, **do not uninstall
 1. On the phone, open **Settings → About phone → Software information**.
 2. Tap **Build number** seven times; enter the screen-lock PIN/password if requested. Developer options should appear at the bottom of Settings.
 3. Open **Settings → Developer options → USB debugging** and enable it.
-4. Connect with a USB **data** cable (not a charge-only cable), unlock the phone and watch for the **Allow USB debugging?** RSA fingerprint prompt.
+4. Connect with a USB **data** cable (not a charge-only cable), unlock the phone and, if prompted by the USB notification, choose file transfer/data mode. Watch for the **Allow USB debugging?** RSA fingerprint prompt.
 5. Approve only if this is your own trusted computer. Use **Always allow from this computer** only on a computer you control. Do not approve an unknown computer.
 6. Samsung devices may have **Auto Blocker** enabled. Open **Settings → Security and privacy → Auto Blocker**. Samsung documents that Auto Blocker can block commands over USB and installations from unauthorized sources. For this controlled test only, temporarily turn it off if it prevents ADB/sideloading; do not change unrelated protections, and turn it back on at the end. Menu names vary by One UI version/region.
 
@@ -142,7 +142,14 @@ cp "$BACKUP_JSON" "$BACKUP_COPY"
 cp "$BACKUP_JSON" "$BACKUP_COPY_2"
 cmp "$BACKUP_JSON" "$BACKUP_COPY"
 cmp "$BACKUP_JSON" "$BACKUP_COPY_2"
-sha256sum "$BACKUP_JSON" "$BACKUP_COPY" "$BACKUP_COPY_2"
+if command -v sha256sum >/dev/null 2>&1; then
+  sha256sum "$BACKUP_JSON" "$BACKUP_COPY" "$BACKUP_COPY_2"
+elif command -v shasum >/dev/null 2>&1; then
+  shasum -a 256 "$BACKUP_JSON" "$BACKUP_COPY" "$BACKUP_COPY_2"
+else
+  echo "STOP: install a SHA-256 utility before proceeding."
+  exit 1
+fi
 ```
 
 All three SHA-256 values must match, and both copies must be stored outside the phone/app. Keep the second copy on separate storage. **Stop here** if export, JSON validation, record comparison, copy, or checksum comparison fails.
@@ -154,7 +161,14 @@ Verify the checksum packaged next to the APK:
 ```bash
 (
   cd "$(dirname "$DEBUG_APK")"
-  sha256sum -c "$(basename "$DEBUG_APK").sha256"
+  if command -v sha256sum >/dev/null 2>&1; then
+    sha256sum -c "$(basename "$DEBUG_APK").sha256"
+  elif command -v shasum >/dev/null 2>&1; then
+    shasum -a 256 -c "$(basename "$DEBUG_APK").sha256"
+  else
+    echo "STOP: install sha256sum or shasum before verifying the artifact."
+    exit 1
+  fi
 )
 ```
 
@@ -245,7 +259,13 @@ adb -s "$SERIAL" logcat -c
 In terminal A, capture the app's JavaScript/WebView and native authentication diagnostic events:
 
 ```bash
-adb -s "$SERIAL" logcat -v threadtime | grep --line-buffered -Ei 'LopyraAuthNative|Lopyra Google Auth|manager-import|prepare-|js-preflight|sign-in-start|native-sign-in-start|native-activity-launch-requested|native-result-received|activity_result_code|native-plugin-call-resolve|native-plugin-call-reject|js-promise-resolve|js-promise-reject|profile-saved|sign-in-timeout-possible-hang|sign-in-failed' | tee "$PWD/lopyra-auth-p0.log"
+adb -s "$SERIAL" logcat -v threadtime | python3 -u -c '
+import re, sys
+pattern = re.compile(r"LopyraAuthNative|Lopyra Google Auth|manager-import|prepare-|js-preflight|sign-in-start|native-sign-in-start|native-activity-launch-requested|native-result-received|activity_result_code|native-plugin-call-resolve|native-plugin-call-reject|js-promise-resolve|js-promise-reject|profile-saved|sign-in-timeout-possible-hang|sign-in-failed", re.IGNORECASE)
+for line in sys.stdin:
+    if pattern.search(line):
+        sys.stdout.write(line)
+' | tee "$PWD/lopyra-auth-p0.log"
 ```
 
 For **native-tag-only** output (native events only; it excludes WebView/JavaScript console records):
