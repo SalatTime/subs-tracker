@@ -50,6 +50,11 @@ assert.equal(
 
 // Record the actual installed Java source digest in CI logs in addition to the semantic marker checks.
 const installedSourceSha256 = createHash("sha256").update(java, "utf8").digest("hex");
+assert.equal(
+  installedSourceSha256,
+  "fdb09306d4e0697faa935ac529d9919d3e9a1dd65b2815f6a1e54e3c05cff4d5",
+  "Installed capacitor-auth-manager Java source differs from the verified patched source.",
+);
 console.log(
   `Verified: capacitor-auth-manager@3.2.2 patch applied; patch_git_blob_sha1=${patchBlobSha}; installed_java_sha256=${installedSourceSha256}`
 );
