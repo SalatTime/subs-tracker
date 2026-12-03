@@ -14,8 +14,8 @@ import {
   saveReminderSettings as persistReminderSettings, sendTestNotification, synchronizeReminders
 } from "./platform/notification-manager.mjs";
 import {
-  getGoogleProfile, isGoogleSignInConfigured, isGoogleSignInSupported,
-  signInWithGoogle, signOutWithGoogle
+  getGoogleProfile, isGoogleSignInConfigured, isGoogleSignInSupported, isGoogleSignInEnabled,
+  createGoogleAuthDiagnosticReport, signInWithGoogle, signOutWithGoogle
 } from "./platform/google-auth.mjs";
 
 const $ = (id) => document.getElementById(id);
@@ -158,6 +158,7 @@ function applyLanguage() {
   "googleAccountDescription": "googleAccountDescription",
   "googleSignIn": "googleSignIn",
   "googleSignOut": "googleSignOut",
+  "googleCopyDiagnosticReport": "googleCopyReport",
   "welcomeEyebrow": "welcomeEyebrow",
   "welcomeTitle": "welcomeTitle",
   "welcomeDescription": "welcomeDescription",
@@ -222,7 +223,7 @@ function renderGoogleAccount(statusMessage = null) {
   $("googleProfile").hidden = !connected;
   $("googleSignIn").hidden = connected;
   $("googleSignOut").hidden = !connected;
-  $("googleSignIn").disabled = !isGoogleSignInConfigured();
+  $("googleSignIn").disabled = !isGoogleSignInEnabled();
   $("googleAccountName").textContent = profile?.name || profile?.email || "";
   $("googleAccountEmail").textContent = profile?.email || "";
   const avatar = $("googleAccountAvatar");
@@ -237,8 +238,11 @@ function renderGoogleAccount(statusMessage = null) {
   }
   $("googleAccountStatus").textContent = statusMessage || (
     connected ? translate("googleConnected", locale) :
-    isGoogleSignInConfigured() ? "" : translate("googleSetupRequired", locale)
+    isGoogleSignInConfigured()
+      ? (isGoogleSignInEnabled() ? "" : translate("googleSignInDisabled", locale))
+      : translate("googleSetupRequired", locale)
   );
+  $("googleCopyDiagnosticReport").hidden = isGoogleSignInEnabled() && !statusMessage;
 }
 
 function completeFirstRunWelcome() {
@@ -261,7 +265,7 @@ function showFirstRunWelcome() {
     })) return;
 
     const button = $("welcomeGoogleSignIn");
-    button.disabled = !isGoogleSignInConfigured();
+    button.disabled = !isGoogleSignInEnabled();
     if (button.disabled) {
       $("welcomeStatus").textContent = translate("googleSetupRequired", locale);
     }
@@ -272,13 +276,16 @@ function showFirstRunWelcome() {
 }
 
 async function connectGoogleAccount(button, statusNode, fromWelcome = false) {
-  if (!isGoogleSignInConfigured()) {
-    statusNode.textContent = translate("googleSetupRequired", locale);
+  if (!isGoogleSignInEnabled()) {
+    statusNode.textContent = isGoogleSignInConfigured()
+      ? translate("googleSignInDisabled", locale)
+      : translate("googleSetupRequired", locale);
     return;
   }
   if (googleSignInInFlight) return;
 
   googleSignInInFlight = true;
+  $("googleCopyDiagnosticReport").hidden = true;
   button.disabled = true;
   if (fromWelcome) $("welcomeContinueWithoutAccount").disabled = true;
   statusNode.textContent = translate("googleSigningIn", locale);
@@ -298,11 +305,12 @@ async function connectGoogleAccount(button, statusNode, fromWelcome = false) {
       /cancel/i.test(reason) ? "googleSignInCancelled" : "googleSignInError",
       locale
     );
-    if (fromWelcome) statusNode.textContent = message;
-    else renderGoogleAccount(message);
+    statusNode.textContent = message;
+    renderGoogleAccount(message);
+    $("googleCopyDiagnosticReport").hidden = false;
   } finally {
     googleSignInInFlight = false;
-    button.disabled = !isGoogleSignInConfigured();
+    button.disabled = !isGoogleSignInEnabled();
     if (fromWelcome) $("welcomeContinueWithoutAccount").disabled = false;
   }
 }
@@ -762,6 +770,34 @@ $("calendarGrid").addEventListener("click", (event) => {
 
 $("googleSignIn").addEventListener("click", () => {
   connectGoogleAccount($("googleSignIn"), $("googleAccountStatus"));
+});
+
+window.addEventListener("lopyra:google-signin-disabled", () => {
+  renderGoogleAccount(translate("googleSignInDisabled", locale));
+  $("googleCopyDiagnosticReport").hidden = false;
+});
+
+$("googleCopyDiagnosticReport").addEventListener("click", async () => {
+  const report = createGoogleAuthDiagnosticReport();
+  try {
+    if (navigator.clipboard?.writeText) {
+      await navigator.clipboard.writeText(report);
+    } else {
+      const textarea = document.createElement("textarea");
+      textarea.value = report;
+      textarea.setAttribute("readonly", "");
+      textarea.style.position = "fixed";
+      textarea.style.opacity = "0";
+      document.body.appendChild(textarea);
+      textarea.select();
+      const copied = document.execCommand("copy");
+      textarea.remove();
+      if (!copied) throw new Error("Clipboard unavailable");
+    }
+    $("googleAccountStatus").textContent = translate("googleReportCopied", locale);
+  } catch {
+    $("googleAccountStatus").textContent = translate("googleSignInError", locale);
+  }
 });
 
 $("welcomeGoogleSignIn").addEventListener("click", () => {

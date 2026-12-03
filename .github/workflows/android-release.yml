@@ -89,15 +89,17 @@ jobs:
           LOPYRA_RUN_ATTEMPT: ${{ github.run_attempt }}
         run: python3 scripts/prepare-android-release.py android/app/build.gradle
 
-      - name: Show release signing SHA-1 for Google OAuth
+      - name: Add release certificate SHA-1 to safe diagnostic metadata
         shell: bash
         run: |
-          set -o pipefail
-          keytool -list -v \
+          set -euo pipefail
+          SHA1="$(keytool -list -v \
             -keystore "$RUNNER_TEMP/lopyra-release-signing.jks" \
             -alias "$ANDROID_KEY_ALIAS" \
             -storepass "$ANDROID_KEYSTORE_PASSWORD" 2>/dev/null \
-            | awk -F': ' '/SHA1:/{print "Google OAuth release SHA-1: " $2; found=1} END {if (!found) exit 1}'
+            | awk -F': ' '/SHA1:/{print $2; found=1} END {if (!found) exit 1}')"
+          echo "Configured Google OAuth signing fingerprint: ${SHA1:0:8}…"
+          python3 scripts/patch-google-diagnostics.py android/app/src/main/assets/public/index.html "$SHA1"
 
       - name: Build signed release APK
         run: |

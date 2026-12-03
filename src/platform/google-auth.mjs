@@ -1,5 +1,11 @@
 import { Capacitor } from "@capacitor/core";
+import { auth as authManagerInstance, AuthProvider, CapacitorAuthManager } from "capacitor-auth-manager";
 import { normalizeGoogleProfile } from "./google-profile.mjs";
+import {
+  appendAuthDiagnosticEvent, buildAuthDiagnosticReport, createAuthCorrelationId,
+  getAuthDiagnosticEvents, inspectGoogleAuthPreflight, isGoogleSignInLocallyEnabled,
+  setGoogleSignInLocallyEnabled
+} from "./auth-diagnostics.mjs";
 export { normalizeGoogleProfile } from "./google-profile.mjs";
 
 export const GOOGLE_PROFILE_KEY = "lopyra.google.profile.v1";
@@ -8,15 +14,21 @@ const CLIENT_ID = /^\d+-[A-Za-z0-9_-]+\.apps\.googleusercontent\.com$/;
 let configuredClientId = "";
 let authManagerPromise = null;
 
-function authDiagnostic(stage, error = null) {
+function authDiagnostic(stage, correlationId, error = null, elapsedMs = undefined) {
   try {
-    const detail = error ? {
-      name: typeof error.name === "string" ? error.name : "Error",
-      code: typeof error.code === "string" ? error.code : "unknown"
-    } : undefined;
-    console.info("[Lopyra Google Auth]", stage, detail || "");
+    const event = appendAuthDiagnosticEvent({
+      stage,
+      correlation_id: correlationId,
+      timestamp: new Date().toISOString(),
+      elapsed_ms: elapsedMs,
+      error_name: error && typeof error.name === "string" ? error.name : undefined,
+      error_code: error && typeof error.code === "string" ? error.code : undefined
+    });
+    console.info("[Lopyra Google Auth]", event);
+    return event;
   } catch {
     // Diagnostics must never affect authentication.
+    return null;
   }
 }
 
@@ -25,6 +37,20 @@ function webClientId() {
 }
 export function isGoogleSignInSupported() { return Capacitor.isNativePlatform(); }
 export function isGoogleSignInConfigured() { return CLIENT_ID.test(webClientId()); }
+export function isGoogleSignInEnabled(storage = localStorage) {
+  return isGoogleSignInSupported() && isGoogleSignInConfigured() && isGoogleSignInLocallyEnabled(storage);
+}
+export function setGoogleSignInEnabled(enabled, storage = localStorage) {
+  return setGoogleSignInLocallyEnabled(enabled, storage);
+}
+export function createGoogleAuthDiagnosticReport(options = {}) {
+  return buildAuthDiagnosticReport({
+    ...options,
+    platform: Capacitor.getPlatform?.() || "unknown",
+    oauthConfigured: isGoogleSignInConfigured(),
+    events: options.events || getAuthDiagnosticEvents()
+  });
+}
 
 export function getGoogleProfile(storage = localStorage) {
   try {
@@ -40,7 +66,7 @@ export function getGoogleProfile(storage = localStorage) {
   } catch { return null; }
 }
 
-async function authManager() {
+async function authManager(correlationId) {
   if (!isGoogleSignInSupported()) throw new Error("Google sign-in requires the Android app.");
   const clientId = webClientId();
   if (!CLIENT_ID.test(clientId)) throw new Error("Google Web OAuth client ID is not configured.");
@@ -48,7 +74,7 @@ async function authManager() {
 
   configuredClientId = clientId;
   authManagerPromise = (async () => {
-    authDiagnostic("manager-import-start");
+    authDiagnostic("manager-import-start", correlationId);
     const { auth, AuthProvider } = await import("capacitor-auth-manager");
     auth.configure({
       providers: {
@@ -64,12 +90,12 @@ async function authManager() {
       persistence: "memory",
       enableLogging: false
     });
-    authDiagnostic("prepare-start");
+    authDiagnostic("prepare-start", correlationId);
     await auth.prepare(AuthProvider.GOOGLE);
-    authDiagnostic("prepare-complete");
-    return { auth, AuthProvider };
+    authDiagnostic("prepare-complete", correlationId);
+    return { auth: authManagerInstance, AuthProvider, nativePlugin: CapacitorAuthManager };
   })().catch((error) => {
-    authDiagnostic("prepare-failed", error);
+    authDiagnostic("prepare-failed", correlationId, error);
     if (configuredClientId === clientId) {
       configuredClientId = "";
       authManagerPromise = null;
@@ -80,31 +106,78 @@ async function authManager() {
 }
 
 export async function signInWithGoogle(storage = localStorage) {
+  const correlationId = createAuthCorrelationId();
+  const operationStartedAt = Date.now();
+  if (!isGoogleSignInLocallyEnabled(storage)) {
+    const disabled = new Error("Google sign-in is disabled locally on this device.");
+    disabled.code = "GOOGLE_SIGN_IN_LOCALLY_DISABLED";
+    authDiagnostic("js-preflight-failed", correlationId, disabled);
+    throw disabled;
+  }
   try {
-    const { auth, AuthProvider } = await authManager();
-    authDiagnostic("sign-in-start");
-    const result = await auth.signIn(AuthProvider.GOOGLE);
-    authDiagnostic("native-result-received");
-    const profile = normalizeGoogleProfile(result);
-    storage.setItem(GOOGLE_PROFILE_KEY, JSON.stringify(profile));
-    authDiagnostic("profile-saved");
-    return profile;
+    const { auth, AuthProvider, nativePlugin } = await authManager(correlationId);
+    const preflight = inspectGoogleAuthPreflight({
+      auth, nativePlugin, googleProvider: AuthProvider.GOOGLE
+    });
+    if (!preflight.ok) {
+      const error = new Error("Google authentication bridge preflight failed.");
+      error.name = "AuthPreflightError";
+      error.code = "AUTH_PREFLIGHT_FAILED";
+      authDiagnostic("js-preflight-failed", correlationId, error);
+      throw error;
+    }
+    authDiagnostic("js-preflight", correlationId);
+    authDiagnostic("sign-in-start", correlationId);
+
+    // Forward the trace ID through plugin options. Native echo/logging requires the owned
+    // plugin fork and remains a release blocker until implemented and instrumented.
+    let settled = false;
+    const timeout = setTimeout(() => {
+      if (settled) return;
+      authDiagnostic("sign-in-timeout-possible-hang", correlationId, null, Date.now() - operationStartedAt);
+      setGoogleSignInLocallyEnabled(false, storage);
+      try {
+        window.dispatchEvent(new CustomEvent("lopyra:google-signin-disabled", {
+          detail: { correlation_id: correlationId }
+        }));
+      } catch {}
+    }, 60000);
+
+    try {
+      const result = await auth.signIn({
+        provider: AuthProvider.GOOGLE,
+        options: { diagnosticCorrelationId: correlationId }
+      });
+      settled = true;
+      authDiagnostic("js-promise-resolve", correlationId, null, Date.now() - operationStartedAt);
+      const profile = normalizeGoogleProfile(result);
+      storage.setItem(GOOGLE_PROFILE_KEY, JSON.stringify(profile));
+      authDiagnostic("profile-saved", correlationId, null, Date.now() - operationStartedAt);
+      return profile;
+    } catch (error) {
+      settled = true;
+      authDiagnostic("js-promise-reject", correlationId, error, Date.now() - operationStartedAt);
+      throw error;
+    } finally {
+      clearTimeout(timeout);
+    }
   } catch (error) {
-    authDiagnostic("sign-in-failed", error);
+    authDiagnostic("sign-in-failed", correlationId, error, Date.now() - operationStartedAt);
     throw error;
   }
 }
 
 export async function signOutWithGoogle(storage = localStorage) {
+  const correlationId = createAuthCorrelationId();
   try {
     if (isGoogleSignInSupported() && isGoogleSignInConfigured()) {
-      const { auth, AuthProvider } = await authManager();
-      authDiagnostic("sign-out-start");
+      const { auth, AuthProvider } = await authManager(correlationId);
+      authDiagnostic("sign-out-start", correlationId);
       await auth.signOut({ provider: AuthProvider.GOOGLE });
-      authDiagnostic("sign-out-complete");
+      authDiagnostic("sign-out-complete", correlationId);
     }
   } catch (error) {
-    authDiagnostic("sign-out-failed", error);
+    authDiagnostic("sign-out-failed", correlationId, error);
     throw error;
   } finally {
     storage.removeItem(GOOGLE_PROFILE_KEY);
