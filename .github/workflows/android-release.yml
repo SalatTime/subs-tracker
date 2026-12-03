@@ -4,7 +4,6 @@ on:
   push:
     branches:
       - main
-      - hardening/1.0.84-release-gates # QA-only signed update candidate; does not publish a GitHub or Play release.
     tags:
       - "v*"
   workflow_dispatch:
