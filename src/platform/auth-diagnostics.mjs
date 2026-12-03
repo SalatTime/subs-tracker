@@ -2,6 +2,9 @@ const SAFE_STAGES = new Set([
   "manager-import-start", "prepare-start", "prepare-complete", "prepare-failed",
   "js-preflight", "js-preflight-failed", "sign-in-start", "sign-in-timeout-possible-hang",
   "js-promise-resolve", "js-promise-reject", "profile-saved", "sign-in-failed",
+  "native-sign-in-start", "native-link-start", "native-activity-launch-requested",
+  "native-activity-launch-failed", "native-result-received",
+  "native-plugin-call-resolve", "native-plugin-call-reject",
   "sign-out-start", "sign-out-complete", "sign-out-failed"
 ]);
 const SAFE_CORRELATION = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
