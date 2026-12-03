@@ -54,7 +54,8 @@ android {
 
             env = {
                 "LOPYRA_SIGNING_JSON": json.dumps(secret),
-                "ANDROID_VERSION_CODE": "42",
+                "LOPYRA_RUN_NUMBER": "42",
+                "LOPYRA_RUN_ATTEMPT": "1",
                 "RUNNER_TEMP": str(temp_path),
                 "GITHUB_ENV": str(env_file),
             }
@@ -68,7 +69,7 @@ android {
                 MODULE.main()
 
             patched = gradle_path.read_text(encoding="utf-8")
-            self.assertIn("versionCode 42", patched)
+            self.assertIn("versionCode 4201", patched)
             self.assertIn('versionName "1.0.42"', patched)
             self.assertIn("signingConfigs {", patched)
             self.assertIn("signingConfig signingConfigs.release", patched)

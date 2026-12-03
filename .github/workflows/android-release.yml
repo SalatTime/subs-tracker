@@ -70,6 +70,9 @@ jobs:
       - name: Sync Capacitor Android project
         run: npx cap sync android
 
+      - name: Verify pinned Capacitor MainActivity template
+        run: python3 scripts/check-android-mainactivity.py package.json android
+
       - name: Add user-approved exact-alarm manifest permission
         run: python3 scripts/patch-android-manifest.py android/app/src/main/AndroidManifest.xml
 
@@ -82,7 +85,8 @@ jobs:
       - name: Configure permanent release signing and version
         env:
           LOPYRA_SIGNING_JSON: ${{ secrets.LOPYRA_SIGNING_JSON }}
-          ANDROID_VERSION_CODE: ${{ github.run_number }}
+          LOPYRA_RUN_NUMBER: ${{ github.run_number }}
+          LOPYRA_RUN_ATTEMPT: ${{ github.run_attempt }}
         run: python3 scripts/prepare-android-release.py android/app/build.gradle
 
       - name: Show release signing SHA-1 for Google OAuth

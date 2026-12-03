@@ -1,7 +1,9 @@
 import { monthlyEquivalent } from "./domain/billing.mjs";
 import { shouldShowWelcome } from "./domain/onboarding.mjs";
 import { daysUntilDate } from "./domain/dates.mjs";
-import { STORAGE_KEY, loadSubscriptions, saveSubscriptions, parseBackupDocument } from "./storage/subscriptions.mjs";
+import {
+  STORAGE_KEY, loadSubscriptions, saveSubscriptions, parseBackupDocument, writeStorageAtomically
+} from "./storage/subscriptions.mjs";
 import { getDirection, getIntlLocale, resolveLocale, translate } from "./i18n/messages.mjs";
 import { SERVICE_SUGGESTIONS, searchServiceSuggestions } from "./domain/services.mjs";
 import { summarizeSpending, getBudgetStatus } from "./domain/finance.mjs";
@@ -699,8 +701,7 @@ $("importBackupFile").addEventListener("change", async (event) => {
   const file = event.target.files?.[0];
   if (!file) return;
   try {
-    if (file.size > 2 * 1024 * 1024) throw new RangeError("Backup file is too large.");
-    const serialized = await file.text();
+    const serialized = await file.arrayBuffer();
     // Compatibility is decided by the validated subscription schema, not app/version
     // envelope fields. Older backups may be a bare array or use legacy wrapper keys.
     const backup = parseBackupDocument(serialized);
@@ -716,25 +717,12 @@ $("importBackupFile").addEventListener("change", async (event) => {
     const importedLocale = ["en", "ar", "fr", "es", "de", "pt", "tr"].includes(backup.locale)
       ? backup.locale : locale;
     if (!window.confirm(translate("backupConfirm", locale) + " (" + imported.length + ")")) return;
-    // Validate first, then retain the previous values for rollback if storage fails.
-    const previousSubscriptions = localStorage.getItem(STORAGE_KEY);
-    const previousBudget = localStorage.getItem(BUDGET_KEY);
-    const previousLocale = localStorage.getItem(LOCALE_KEY);
-    try {
-      saveSubscriptions(localStorage, imported);
-      localStorage.setItem(BUDGET_KEY, JSON.stringify(importedBudget));
-      localStorage.setItem(LOCALE_KEY, importedLocale);
-    } catch (storageError) {
-      try {
-        if (previousSubscriptions === null) localStorage.removeItem(STORAGE_KEY);
-        else localStorage.setItem(STORAGE_KEY, previousSubscriptions);
-        if (previousBudget === null) localStorage.removeItem(BUDGET_KEY);
-        else localStorage.setItem(BUDGET_KEY, previousBudget);
-        if (previousLocale === null) localStorage.removeItem(LOCALE_KEY);
-        else localStorage.setItem(LOCALE_KEY, previousLocale);
-      } catch {}
-      throw storageError;
-    }
+    // All records and settings are validated before the storage transaction begins.
+    writeStorageAtomically(localStorage, [
+      [STORAGE_KEY, JSON.stringify(imported)],
+      [BUDGET_KEY, JSON.stringify(importedBudget)],
+      [LOCALE_KEY, importedLocale]
+    ]);
     items = imported;
     budget = importedBudget;
     locale = importedLocale;

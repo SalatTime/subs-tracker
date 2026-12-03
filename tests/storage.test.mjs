@@ -2,6 +2,9 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {
   STORAGE_KEY,
+  MAX_BACKUP_BYTES,
+  decodeBackupContent,
+  writeStorageAtomically,
   importSubscriptions,
   loadSubscriptions,
   parseSubscriptions,
@@ -218,4 +221,89 @@ test("legacy records migrate with safe defaults for category and trial date", ()
   const migrated = parseSubscriptions(JSON.stringify([{ ...valid, category: undefined, trialEndDate: undefined }]));
   assert.equal(migrated[0].category, "other");
   assert.equal(migrated[0].trialEndDate, null);
+});
+
+
+test("backup decoder accepts exactly 2 MiB and rejects one byte over", () => {
+  const exact = "[]" + " ".repeat(MAX_BACKUP_BYTES - 2);
+  assert.equal(new TextEncoder().encode(exact).byteLength, MAX_BACKUP_BYTES);
+  assert.deepEqual(parseBackupDocument(exact).subscriptions, []);
+  assert.throws(() => parseBackupDocument(exact + " "), RangeError);
+});
+
+test("backup decoder rejects empty and whitespace-only files", () => {
+  assert.throws(() => decodeBackupContent(""), SyntaxError);
+  assert.throws(() => parseBackupDocument("   "), SyntaxError);
+});
+
+test("backup decoder strips a UTF-8 BOM", () => {
+  const payload = new TextEncoder().encode(JSON.stringify([valid]));
+  const bytes = new Uint8Array(3 + payload.length);
+  bytes.set([0xEF, 0xBB, 0xBF], 0);
+  bytes.set(payload, 3);
+  assert.deepEqual(parseBackupDocument(bytes.buffer).subscriptions, [valid]);
+});
+
+test("backup decoder accepts UTF-16 LE and BE BOMs", () => {
+  const source = "\uFEFF" + JSON.stringify([valid]);
+  const utf16le = Buffer.from(source, "utf16le");
+  assert.deepEqual(parseBackupDocument(utf16le).subscriptions, [valid]);
+  const utf16be = Buffer.from(utf16le);
+  for (let index = 0; index < utf16be.length; index += 2) {
+    const first = utf16be[index];
+    utf16be[index] = utf16be[index + 1];
+    utf16be[index + 1] = first;
+  }
+  assert.deepEqual(parseBackupDocument(utf16be).subscriptions, [valid]);
+});
+
+test("backup document accepts nested data.subscriptions and data.items independently", () => {
+  const subscriptions = parseBackupDocument(JSON.stringify({ data: { subscriptions: [valid] } }));
+  const items = parseBackupDocument(JSON.stringify({ data: { items: [{ ...valid, id: "nested-item" }] } }));
+  assert.deepEqual(subscriptions.subscriptions, [valid]);
+  assert.equal(items.subscriptions[0].id, "nested-item");
+});
+
+test("backup import rejects invalid currency through the complete document parser", () => {
+  const invalidCurrency = { ...valid, currency: "XYZ" };
+  assert.throws(
+    () => parseBackupDocument(JSON.stringify({ data: { subscriptions: [invalidCurrency] } })),
+    /currency/i
+  );
+});
+
+test("multi-key backup import restores all previous values when a write fails", () => {
+  const values = new Map([
+    [STORAGE_KEY, JSON.stringify([valid])],
+    ["lopyra.budget.v1", JSON.stringify({ amount: 25, currency: "DZD" })],
+    ["lopyra.locale.v1", "ar"]
+  ]);
+  let failOnce = true;
+  const storage = {
+    getItem(key) { return values.has(key) ? values.get(key) : null; },
+    setItem(key, value) {
+      if (key === "lopyra.budget.v1" && failOnce) {
+        failOnce = false;
+        throw new Error("simulated quota failure");
+      }
+      values.set(key, String(value));
+    },
+    removeItem(key) { values.delete(key); }
+  };
+  const before = [...values.entries()];
+  assert.throws(() => writeStorageAtomically(storage, [
+    [STORAGE_KEY, JSON.stringify([{ ...valid, id: "new" }])],
+    ["lopyra.budget.v1", JSON.stringify({ amount: 100, currency: "EUR" })],
+    ["lopyra.locale.v1", "fr"]
+  ]), /simulated quota failure/);
+  assert.deepEqual([...values.entries()], before);
+});
+
+test("multi-key storage transaction validates all keys before writing", () => {
+  const storage = memoryStorage(JSON.stringify([valid]));
+  assert.throws(() => writeStorageAtomically(storage, [
+    [STORAGE_KEY, "[]"],
+    [STORAGE_KEY, "[]"]
+  ]), /duplicate keys/);
+  assert.deepEqual(loadSubscriptions(storage), [valid]);
 });
