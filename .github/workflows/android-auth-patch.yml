@@ -1,0 +1,92 @@
+name: Android native auth patch (PR verification)
+
+on:
+  push:
+    branches:
+      - hardening/1.0.84-release-gates
+  pull_request:
+    branches:
+      - main
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  android-debug:
+    name: Apply patch and compile Android debug APK
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js 24
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+
+      - name: Set up Java 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - name: Set up Android SDK
+        shell: bash
+        run: |
+          set -euo pipefail
+          SDKMANAGER="$(find "$ANDROID_HOME/cmdline-tools" -type f -name sdkmanager | head -n 1)"
+          if [ -z "$SDKMANAGER" ]; then
+            echo "Android SDK command-line tools were not found."
+            exit 1
+          fi
+          set +o pipefail
+          yes | "$SDKMANAGER" --licenses
+          set -o pipefail
+          "$SDKMANAGER" --install "platform-tools" "platforms;android-36" "build-tools;36.0.0"
+
+      - name: Install npm dependencies and apply patch-package
+        run: npm install
+
+      - name: Verify patched capacitor-auth-manager source
+        run: node scripts/verify-auth-plugin-patch.mjs
+
+      - name: Run core tests
+        run: npm test
+
+      - name: Configure optional Google Web client ID
+        env:
+          GOOGLE_WEB_CLIENT_ID: ${{ vars.GOOGLE_WEB_CLIENT_ID }}
+        run: python3 scripts/google-auth-setup.py configure index.html
+
+      - name: Stage PWA files
+        run: node scripts/build-web.mjs
+
+      - name: Generate PNG icon and splash sources
+        run: node scripts/make-icons.mjs
+
+      - name: Add Android platform
+        run: npx cap add android
+
+      - name: Generate Android launcher and splash resources
+        run: npx @capacitor/assets generate --android --iconBackgroundColor '#282056' --splashBackgroundColor '#282056'
+
+      - name: Sync Capacitor Android project
+        run: npx cap sync android
+
+      - name: Verify generated MainActivity template
+        run: python3 scripts/check-android-mainactivity.py package.json android
+
+      - name: Apply Android manifest and backup policy
+        run: python3 scripts/patch-android-manifest.py android/app/src/main/AndroidManifest.xml
+
+      - name: Apply Android icons and system-bar theme
+        run: |
+          python3 scripts/patch-android-icons.py android/app/src/main/res
+          python3 scripts/patch-android-theme.py android/app/src/main/res/values/styles.xml
+
+      - name: Compile Android debug APK (no release signing key)
+        run: |
+          cd android
+          ./gradlew assembleDebug
