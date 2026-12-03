@@ -244,7 +244,7 @@ To import the JSON into the Debug installation, copy it to the phone's public Do
 adb -s "$SERIAL" push "$BACKUP_JSON" /sdcard/Download/lopyra-1.0.83-before-debug.json
 ```
 
-Then use the app's visible **Import JSON** action and select `lopyra-1.0.83-before-debug.json` from Downloads. Confirm subscriptions, budget and locale that are present in the export. Reminders and Google profile are not restored by this JSON.
+Then use the app's visible **Import JSON** action and select `lopyra-1.0.83-before-debug.json` from Downloads. **Import replaces the current subscription list; it is not a merge.** The synthetic subscription created during the fresh-install check will be removed unless it is included in the imported JSON, so record it as a separate test result before importing. Confirm subscriptions, budget and locale that are present in the export. Reminders and Google profile are not restored by this JSON.
 
 ## 4. Capture authentication-only log lines and start the Google Sign-In diagnostic flow
 
