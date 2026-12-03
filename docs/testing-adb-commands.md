@@ -81,7 +81,7 @@ On the phone, open Lopyra 1.0.83 and use the app's visible **Export JSON** actio
 
 ### Understand exactly what the JSON contains
 
-The `downloadBackup()` implementation in the PR branch source writes a JSON object with `app`, `version`, `createdAt`, `locale`, `budget` and `subscriptions`; the matching import code restores subscriptions, budget and locale. Because the phone currently has the previously released 1.0.83 binary, inspect its actual exported file rather than assuming its schema is byte-for-byte identical to the branch source. It does **not** back up reminder enabled/settings, scheduled notification IDs/alarms, notification permission/exact-alarm state, Google profile/auth state or arbitrary other localStorage/WebView data.
+The `downloadBackup()` implementation in `src/app.mjs` writes a JSON object with `app`, `version`, `createdAt`, `locale`, `budget` and `subscriptions`. The visible Import action parses the file with `parseBackupDocument()` and writes the subscriptions, budget and locale keys through `writeStorageAtomically()`. The imported subscription list **replaces the current list; it is not merged**. A valid budget in the file replaces the current budget; if budget is absent, the current budget remains. A supported locale replaces the current locale; a missing/unsupported locale leaves the current locale unchanged. `app`, `version` and `createdAt` are envelope metadata only. Subscription records are normalized to the supported fields (`id`, `name`, `price`, `currency`, `cycle`, `date`, `category`, `trialEndDate`); unknown extra properties are discarded. This matches `src/storage/subscriptions.mjs`, which validates/normalizes imported records before storage. Because the phone currently has the previously released 1.0.83 binary, inspect its actual exported file rather than assuming its schema/coverage is identical to the PR branch. This JSON does **not** back up reminder enabled/settings, scheduled notification IDs/alarms, notification permission/exact-alarm state, Google profile/auth state or arbitrary other localStorage/WebView data.
 
 Before uninstalling, manually record any of those excluded items that matter to your QA setup. They cannot be restored from this JSON file.
 
@@ -212,11 +212,19 @@ The uninstall must return `Success`. It removes the app's private local data; th
 
 ## 3. Install the CI Debug APK as a fresh install
 
-Do **not** use `adb install -r`. The package should already be uninstalled. Use `-t` to allow a test-only Debug APK; this flag does not bypass signature or versionCode checks:
+Do **not** use `adb install -r`. The package should already be uninstalled. ADB's `-t` option means **allow test packages** and is required when the APK's packaged manifest has `android:testOnly="true"`; it does not bypass signature or versionCode checks. AGP's manifest merger injects `android:testOnly="true"` when its `TEST_ONLY` mode is enabled (for example, the Android Studio Run/test-only install path). This attribute is **not guaranteed for every Debug APK or every `assembleDebug` invocation**. The PR's current CI workflow runs `./gradlew assembleDebug` without explicitly enabling that mode, so do not assert this exact CI APK has the attribute until its packaged manifest is inspected. Using `-t` for this Debug install is valid regardless:
 
 ```bash
 adb -s "$SERIAL" install -t "$DEBUG_APK"
 ```
+
+Inspect the exact APK manifest on the workstation (no output means the attribute was not found; that alone is not an install failure):
+
+```bash
+"$ANDROID_HOME/build-tools/35.0.0/aapt" dump xmltree "$DEBUG_APK" AndroidManifest.xml | grep -i 'android:testOnly' || echo 'android:testOnly not present in this APK'
+```
+
+Official references: [ADB install options](https://developer.android.com/tools/adb#install) · [Build and run / test-only APK behavior](https://developer.android.com/build/build-for-release).
 
 Expected output:
 
@@ -241,10 +249,12 @@ adb -s "$SERIAL" shell monkey -p "$PACKAGE" 1
 To import the JSON into the Debug installation, copy it to the phone's public Downloads folder:
 
 ```bash
+test -s "$BACKUP_JSON" || { echo "STOP: source JSON is missing on this computer."; exit 1; }
 adb -s "$SERIAL" push "$BACKUP_JSON" /sdcard/Download/lopyra-1.0.83-before-debug.json
+adb -s "$SERIAL" shell ls -l /sdcard/Download/lopyra-1.0.83-before-debug.json
 ```
 
-Then use the app's visible **Import JSON** action and select `lopyra-1.0.83-before-debug.json` from Downloads. **Import replaces the current subscription list; it is not a merge.** The synthetic subscription created during the fresh-install check will be removed unless it is included in the imported JSON, so record it as a separate test result before importing. Confirm subscriptions, budget and locale that are present in the export. Reminders and Google profile are not restored by this JSON.
+Before importing, unlock the phone and open **Samsung My Files → Internal storage → Download**. Confirm that `lopyra-1.0.83-before-debug.json` is visibly listed and has a non-zero size consistent with the workstation copy. The `adb shell ls` check confirms the path exists, but the manual My Files check confirms it is visible through Samsung's file UI on this Android 13/14 device. If the file is not visible, **stop**; do not try the app import yet. Copy it again using MTP/USB file transfer into the phone's `Download` folder, refresh My Files and verify it there first. Then use the app's visible **Import JSON** action and select `lopyra-1.0.83-before-debug.json` from Downloads. **Import replaces the current subscription list; it is not a merge.** The synthetic subscription created during the fresh-install check will be removed unless it is included in the imported JSON, so record it as a separate test result before importing. Confirm subscriptions, budget and locale that are present in the export. Reminders and Google profile are not restored by this JSON.
 
 ## 4. Capture authentication-only log lines and start the Google Sign-In diagnostic flow
 
@@ -261,7 +271,15 @@ In terminal A, capture the app's JavaScript/WebView and native authentication di
 ```bash
 adb -s "$SERIAL" logcat -v threadtime | python3 -u -c '
 import re, sys
-pattern = re.compile(r"LopyraAuthNative|Lopyra Google Auth|manager-import|prepare-|js-preflight|sign-in-start|native-sign-in-start|native-activity-launch-requested|native-result-received|activity_result_code|native-plugin-call-resolve|native-plugin-call-reject|js-promise-resolve|js-promise-reject|profile-saved|sign-in-timeout-possible-hang|sign-in-failed", re.IGNORECASE)
+pattern = re.compile(
+    r"LopyraAuthNative|Lopyra Google Auth|"
+    r"manager-import-start|prepare-(?:start|complete|failed)|"
+    r"js-preflight(?:-failed)?|sign-in-start|sign-in-timeout-possible-hang|"
+    r"native-(?:sign-in-start|activity-launch-requested|activity-launch-failed|result-received|plugin-call-resolve|plugin-call-reject)|"
+    r"activity_result_code|js-promise-(?:resolve|reject)|profile-saved|sign-in-failed|"
+    r"sign-out-(?:start|complete|failed)",
+    re.IGNORECASE
+)
 for line in sys.stdin:
     if pattern.search(line):
         sys.stdout.write(line)
@@ -310,10 +328,10 @@ For a trusted single-APK 1.0.83 distribution:
 ```bash
 test -s "$RELEASE_1083_APK"
 "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --verbose --print-certs "$RELEASE_1083_APK"
-adb -s "$SERIAL" install "$RELEASE_1083_APK"
+adb -s "$SERIAL" install -t "$RELEASE_1083_APK"
 ```
 
-The APK must be the original trusted 1.0.83 Release-signed build, not a Debug build. If the original was installed from a split APK set, use the complete verified set with `adb install-multiple` (list every required APK explicitly) or reinstall the same 1.0.83 release from the previously confirmed trusted store/distribution channel. Do not assume that pulling only `base.apk` from a split install is sufficient.
+The APK must be the original trusted 1.0.83 Release-signed build, not a Debug build. If the original was installed from a split APK set, use the complete verified set with `adb install-multiple -t` (list every required APK explicitly) or reinstall the same 1.0.83 release from the previously confirmed trusted store/distribution channel. Do not assume that pulling only `base.apk` from a split install is sufficient.
 
 If using the trusted store/distribution channel, complete the reinstall through that channel on the phone instead of running the single-APK command above. Confirm the package/version after reinstall:
 
@@ -325,7 +343,9 @@ adb -s "$SERIAL" shell monkey -p "$PACKAGE" 1
 Copy the external JSON back to Downloads, then import it through the app UI:
 
 ```bash
+test -s "$BACKUP_JSON" || { echo "STOP: source JSON is missing on this computer."; exit 1; }
 adb -s "$SERIAL" push "$BACKUP_JSON" /sdcard/Download/lopyra-1.0.83-before-debug.json
+adb -s "$SERIAL" shell ls -l /sdcard/Download/lopyra-1.0.83-before-debug.json
 ```
 
 On the phone, use **Import JSON** and select the file from Downloads. Confirm the expected subscriptions, budget and locale. Reconfigure/check reminder settings, notification permissions and Google account-link state separately because they are not contained in this JSON export. Keep the two external copies unchanged.
