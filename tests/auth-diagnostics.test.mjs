@@ -129,3 +129,28 @@ test("local Google sign-in flag fails safely when storage is unavailable", async
   assert.equal(isGoogleSignInLocallyEnabled(brokenStorage), true);
   assert.equal(setGoogleSignInLocallyEnabled(false, brokenStorage), false);
 });
+
+
+test("the pinned dependency exposes the exact preflight bridge used by Lopyra", async () => {
+  const plugin = await import("capacitor-auth-manager");
+  assert.equal(typeof plugin.auth?.signIn, "function");
+  assert.equal(typeof plugin.CapacitorAuthManager?.signIn, "function");
+  assert.ok(plugin.AuthProvider?.GOOGLE !== undefined);
+  assert.equal(inspectGoogleAuthPreflight({
+    auth: plugin.auth,
+    nativePlugin: plugin.CapacitorAuthManager,
+    googleProvider: plugin.AuthProvider.GOOGLE
+  }).ok, true);
+});
+
+test("the only diagnostic copy button is hidden inside the existing Google account panel", async () => {
+  const html = await readFile(new URL("../index.html", import.meta.url), "utf8");
+  const buttonId = 'id="googleCopyDiagnosticReport"';
+  const occurrences = html.split(buttonId).length - 1;
+  assert.equal(occurrences, 1);
+  const panelStart = html.indexOf('id="googleAccountPanel"');
+  const buttonStart = html.indexOf(buttonId);
+  const panelEnd = html.indexOf("</div></section></section>", panelStart);
+  assert.ok(panelStart >= 0 && buttonStart > panelStart && buttonStart < panelEnd);
+  assert.match(html.slice(buttonStart - 100, buttonStart + 200), /type="button" hidden/);
+});
