@@ -1170,7 +1170,6 @@ new file mode 100644
 +        assertTrue(registry.begin("retry", new Object()));
 +    }
 +}
-
 diff --git a/node_modules/capacitor-auth-manager/android/build.gradle b/node_modules/capacitor-auth-manager/android/build.gradle
 --- a/node_modules/capacitor-auth-manager/android/build.gradle
 +++ b/node_modules/capacitor-auth-manager/android/build.gradle
@@ -1182,7 +1181,6 @@ diff --git a/node_modules/capacitor-auth-manager/android/build.gradle b/node_mod
 +    testImplementation "org.mockito:mockito-core:5.14.2"
      androidTestImplementation "androidx.test.ext:junit:$androidxJunitVersion"
      androidTestImplementation "androidx.test.espresso:espresso-core:$androidxEspressoCoreVersion"
-
 diff --git a/node_modules/capacitor-auth-manager/android/src/test/java/com/aoneahsan/capacitor_auth_manager/CapacitorAuthManagerPluginThreadTest.java b/node_modules/capacitor-auth-manager/android/src/test/java/com/aoneahsan/capacitor_auth_manager/CapacitorAuthManagerPluginThreadTest.java
 new file mode 100644
 --- /dev/null
