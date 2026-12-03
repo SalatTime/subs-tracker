@@ -27,17 +27,16 @@ class PrepareAndroidReleaseTests(unittest.TestCase):
         producers = []
         for workflow_path in workflow_files:
             workflow_text = workflow_path.read_text(encoding="utf-8")
-            if (
-                "prepare-android-release.py" in workflow_text
-                or "LOPYRA_RUN_NUMBER" in workflow_text
-                or "LOPYRA_RUN_ATTEMPT" in workflow_text
-            ):
+            # A syntax-only py_compile reference is not a producer; count the actual execution command.
+            if "run: python3 scripts/prepare-android-release.py android/app/build.gradle" in workflow_text:
+                self.assertIn("LOPYRA_RUN_NUMBER:", workflow_text)
+                self.assertIn("LOPYRA_RUN_ATTEMPT:", workflow_text)
                 producers.append(workflow_path.as_posix())
 
         self.assertEqual(
             producers,
             [".github/workflows/android-release.yml"],
-            "Only the single Android release workflow may generate Play versionCode/versionName. "
+            "Only the single Android release workflow may execute the version generator. "
             "A second producer would have an independent run_number counter and could collide.",
         )
 
