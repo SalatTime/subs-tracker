@@ -90,7 +90,7 @@ export function buildAuthDiagnosticReport(options = {}) {
   const selectedEvents = (options.events || events).slice(-MAX_EVENTS).map(sanitizeAuthDiagnosticEvent);
   const fallbackCorrelation = selectedEvents.length
     ? selectedEvents[selectedEvents.length - 1].correlation_id : "unknown";
-  const signingSha1 = String(options.signingSha1 ?? readMeta("lopyra-google-signing-sha1") ?? "").toUpperCase();
+  const signingSha1 = String(options.signingSha1 ?? readMeta("lopyra-ci-apk-signing-sha1") ?? "").toUpperCase();
   const safeSha1 = /^(?:[A-F0-9]{2}:){19}[A-F0-9]{2}$/.test(signingSha1) ? signingSha1 : "unavailable";
   const platform = ["android", "ios", "web"].includes(options.platform) ? options.platform : "unknown";
   return JSON.stringify({
@@ -100,7 +100,7 @@ export function buildAuthDiagnosticReport(options = {}) {
     platform,
     android_version: options.androidVersion || device.android_version,
     device_model: options.deviceModel || device.device_model,
-    signing_certificate_sha1: safeSha1,
+    ci_apk_signing_sha1: safeSha1,
     oauth_configuration: options.oauthConfigured === true ? "configured" : "not-confirmed",
     redirect_uri_mode: "native-google-sdk; no custom redirect URI",
     correlation_id: options.correlationId && SAFE_CORRELATION.test(options.correlationId)

@@ -4,7 +4,7 @@ import re
 import sys
 from pathlib import Path
 
-META = re.compile(r'<meta\s+name="lopyra-google-signing-sha1"\s+content="[^"]*"\s*/?>', re.I)
+META = re.compile(r'<meta\s+name="lopyra-ci-apk-signing-sha1"\s+content="[^"]*"\s*/?>', re.I)
 
 
 def patch(path: Path, fingerprint: str) -> bool:
@@ -13,7 +13,7 @@ def patch(path: Path, fingerprint: str) -> bool:
     if not path.is_file():
         raise FileNotFoundError(f"Generated web asset not found: {path}")
     content = path.read_text(encoding="utf-8")
-    tag = f'<meta name="lopyra-google-signing-sha1" content="{fingerprint.upper()}">'
+    tag = f'<meta name="lopyra-ci-apk-signing-sha1" content="{fingerprint.upper()}">'
     if META.search(content):
         updated = META.sub(tag, content, count=1)
     elif "</head>" in content:

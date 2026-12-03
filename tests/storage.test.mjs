@@ -230,8 +230,13 @@ test("legacy records migrate with safe defaults for category and trial date", ()
 
 test("backup decoder accepts exactly 2 MiB and rejects one byte over", () => {
   const exact = "[]" + " ".repeat(MAX_BACKUP_BYTES - 2);
-  assert.equal(new TextEncoder().encode(exact).byteLength, MAX_BACKUP_BYTES);
-  assert.deepEqual(parseBackupDocument(exact).subscriptions, []);
+  const exactBytes = new TextEncoder().encode(exact);
+  assert.equal(exactBytes.byteLength, MAX_BACKUP_BYTES);
+  assert.deepEqual(parseBackupDocument(exactBytes.buffer).subscriptions, []);
+  const oversizedBytes = new Uint8Array(MAX_BACKUP_BYTES + 1);
+  oversizedBytes.set(exactBytes);
+  oversizedBytes[oversizedBytes.length - 1] = 0x20;
+  assert.throws(() => parseBackupDocument(oversizedBytes.buffer), RangeError);
   assert.throws(() => parseBackupDocument(exact + " "), RangeError);
 });
 

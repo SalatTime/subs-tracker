@@ -53,7 +53,7 @@ test("problem report is allow-listed and omits tokens, email, user ID and OAuth 
   assert.equal(parsed.android_version, "14");
   assert.equal(parsed.device_model, "SM-A155M");
   assert.equal(parsed.correlation_id, correlationId);
-  assert.equal(parsed.signing_certificate_sha1, "AA:BB:CC:DD:EE:FF:00:11:22:33:44:55:66:77:88:99:AA:BB:CC:DD");
+  assert.equal(parsed.ci_apk_signing_sha1, "AA:BB:CC:DD:EE:FF:00:11:22:33:44:55:66:77:88:99:AA:BB:CC:DD");
   assert.equal(parsed.oauth_configuration, "configured");
   for (const secret of [
     "secret-token-should-never-appear", "another-secret-token", "private.person@example.com",
