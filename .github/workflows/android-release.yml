@@ -109,9 +109,20 @@ jobs:
           cd android
           ./gradlew assembleRelease
 
-      - name: Verify release APK signature
+      - name: Verify release APK signature and print Upload Key comparison SHA-1
+        shell: bash
         run: |
-          "$ANDROID_HOME/build-tools/36.0.0/apksigner" verify --verbose --print-certs android/app/build/outputs/apk/release/app-release.apk
+          set -euo pipefail
+          APK="android/app/build/outputs/apk/release/app-release.apk"
+          APKSIGNER="$ANDROID_HOME/build-tools/36.0.0/apksigner"
+          REPORT="$("$APKSIGNER" verify --verbose --print-certs "$APK")"
+          printf '%s\n' "$REPORT"
+          SHA1="$(printf '%s\n' "$REPORT" | awk '/Signer #1 certificate SHA-1 digest:/{print toupper($NF); found=1} END {if (!found) exit 1}')"
+          if [[ ! "$SHA1" =~ ^[A-F0-9]{40}$ ]]; then
+            echo "::error::Could not extract a single valid APK signer SHA-1."
+            exit 1
+          fi
+          echo "CI APK signer SHA-1 (compare with Play Console Upload key certificate): $SHA1"
 
       - name: Upload signed release APK
         uses: actions/upload-artifact@v4
