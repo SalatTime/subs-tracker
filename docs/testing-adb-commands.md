@@ -212,10 +212,10 @@ The uninstall must return `Success`. It removes the app's private local data; th
 
 ## 3. Install the CI Debug APK as a fresh install
 
-Do **not** use `adb install -r`. The package should already be uninstalled:
+Do **not** use `adb install -r`. The package should already be uninstalled. Use `-t` to allow a test-only Debug APK; this flag does not bypass signature or versionCode checks:
 
 ```bash
-adb -s "$SERIAL" install "$DEBUG_APK"
+adb -s "$SERIAL" install -t "$DEBUG_APK"
 ```
 
 Expected output:
