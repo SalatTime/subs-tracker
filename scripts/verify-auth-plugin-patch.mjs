@@ -26,7 +26,7 @@ assert.ok(google.includes("finishAbandonedFlow(requestId)"));assert.ok(google.in
 assert.ok(cm.includes("new CancellationSignal()"));assert.ok(cm.includes("signal.cancel()"));assert.ok(cm.includes("activityProvider.get()"));
 assert.ok(legacy.includes("activityProvider.get()"));assert.ok(manager.includes("Supplier<Activity> activityProvider"));assert.ok(factory.includes("Supplier<Activity> activityProvider"));
 assert.ok(!cm.includes("private final Activity activity;"));assert.ok(!legacy.includes("private final Activity activity;"));
-for(const m of ["lateLegacyResultAfterAbandonmentIsDroppedAndCannotSettleAgain","secondRequestIsBusyUntilAbandonedLegacyActivityReturns","CredentialManagerFallbackIsBlockedAfterAbandonment","staleLegacyResultCannotTouchNewerRequest","settlementIsExactlyOnce","destroyRejectsOnlyAnUnsettledRequest"])assert.ok(tests.includes(m),"JUnit test missing "+m);
+for(const m of ["lateLegacyResultAfterAbandonmentIsDroppedAndCannotSettleAgain","secondRequestIsBusyUntilAbandonedLegacyActivityReturns","credentialManagerFallbackIsBlockedAfterAbandonment","staleLegacyResultCannotTouchNewerRequest","settlementIsExactlyOnce","destroyRejectsOnlyAnUnsettledRequest"])assert.ok(tests.includes(m),"JUnit test missing "+m);
 const patch=await readFile(new URL("../patches/capacitor-auth-manager+3.2.2.patch",import.meta.url),"utf8");
 for(const m of ["SignInRequestRegistry.java","SignInRequestRegistryTest.java","native-late-result-dropped","CancellationSignal"])assert.ok(patch.includes(m),"Patch file missing "+m);
 const bytes=Buffer.from(patch,"utf8");
