@@ -385,7 +385,7 @@ if [ -z "$EXPECTED_BACKUP_SHA256" ] || [ "$ACTUAL_BACKUP_SHA256" != "$EXPECTED_B
 fi
 adb -s "$SERIAL" push "$BACKUP_JSON" /sdcard/Download/lopyra-1.0.83-before-debug.json
 adb -s "$SERIAL" shell ls -l /sdcard/Download/lopyra-1.0.83-before-debug.json
-DEVICE_BACKUP_SHA256="$(adb -s "$SERIAL" shell sha256sum /sdcard/Download/lopyra-1.0.83-before-debug.json | tr -d '\\r' | awk '{print $1}')"
+DEVICE_BACKUP_SHA256="$(adb -s "$SERIAL" shell sha256sum /sdcard/Download/lopyra-1.0.83-before-debug.json | tr -d '\r' | awk '{print $1}')"
 if [ "$DEVICE_BACKUP_SHA256" != "$EXPECTED_BACKUP_SHA256" ]; then
   echo "STOP: copied phone JSON SHA-256 does not match the recorded export-time digest."
   exit 1
