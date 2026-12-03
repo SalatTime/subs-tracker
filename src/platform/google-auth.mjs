@@ -164,8 +164,8 @@ export async function signInWithGoogle(storage = localStorage) {
     }
     authDiagnostic("sign-in-start", correlationId, null, Date.now() - operationStartedAt);
 
-    // Forward the trace ID through plugin options. Native echo/logging requires the owned
-    // plugin fork and remains a release blocker until implemented and instrumented.
+    // Forward the trace ID through plugin options; the patch-package native instrumentation
+    // reads it and correlates ActivityResult and PluginCall settlement in Logcat.
     let result;
     try {
       result = await auth.signIn({
