@@ -36,6 +36,10 @@ function memoryStorage(initial = null) {
       assert.equal(key, STORAGE_KEY);
       value = next;
     },
+    removeItem(key) {
+      assert.equal(key, STORAGE_KEY);
+      value = null;
+    },
     value() {
       return value;
     }
