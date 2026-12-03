@@ -1,5 +1,6 @@
 #!/usr/bin/env node
 import assert from "node:assert/strict";
+import { createHash } from "node:crypto";
 import { readFile } from "node:fs/promises";
 
 const projectPackage = JSON.parse(await readFile(new URL("../package.json", import.meta.url), "utf8"));
@@ -34,4 +35,21 @@ for (const marker of [
 const patch = await readFile(new URL("../patches/capacitor-auth-manager+3.2.2.patch", import.meta.url), "utf8");
 assert.ok(patch.includes("CapacitorAuthManagerPlugin.java"), "Committed patch file is missing.");
 assert.ok(patch.includes('"native-result-received"'), "Committed patch does not contain native result instrumentation.");
-console.log("Verified: capacitor-auth-manager@3.2.2 native diagnostics patch is applied.");
+
+// Pin the exact committed patch object. This is Git's SHA-1 over the canonical blob header + bytes.
+const patchBytes = Buffer.from(patch, "utf8");
+const patchBlobSha = createHash("sha1")
+  .update(`blob ${patchBytes.length}\0`)
+  .update(patchBytes)
+  .digest("hex");
+assert.equal(
+  patchBlobSha,
+  "954e71c93b75178511e50eb4b5874359b452ce3d",
+  "The committed capacitor-auth-manager patch differs from the reviewed patch."
+);
+
+// Record the actual installed Java source digest in CI logs in addition to the semantic marker checks.
+const installedSourceSha256 = createHash("sha256").update(java, "utf8").digest("hex");
+console.log(
+  `Verified: capacitor-auth-manager@3.2.2 patch applied; patch_git_blob_sha1=${patchBlobSha}; installed_java_sha256=${installedSourceSha256}`
+);
