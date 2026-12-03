@@ -7,6 +7,7 @@ on:
   pull_request:
     branches:
       - main
+      - hardening/1.0.84-release-gates
   workflow_dispatch:
 
 permissions:
@@ -106,6 +107,11 @@ jobs:
             ~/.gradle/caches
             ~/.gradle/wrapper
           key: ${{ runner.os }}-gradle-${{ github.event_name == 'pull_request' && 'pr' || 'release' }}-${{ hashFiles('**/*.gradle*') }}-${{ hashFiles('**/gradle-wrapper.properties') }}
+
+      - name: Run native auth registry unit tests
+        run: |
+          cd android
+          ./gradlew :capacitor-auth-manager:testDebugUnitTest
 
       - name: Compile Android debug APK (no release signing key)
         run: |
