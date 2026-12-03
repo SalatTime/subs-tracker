@@ -1,7 +1,7 @@
 diff --git a/node_modules/capacitor-auth-manager/android/src/main/java/com/aoneahsan/capacitor_auth_manager/CapacitorAuthManagerPlugin.java b/node_modules/capacitor-auth-manager/android/src/main/java/com/aoneahsan/capacitor_auth_manager/CapacitorAuthManagerPlugin.java
 --- a/node_modules/capacitor-auth-manager/android/src/main/java/com/aoneahsan/capacitor_auth_manager/CapacitorAuthManagerPlugin.java
 +++ b/node_modules/capacitor-auth-manager/android/src/main/java/com/aoneahsan/capacitor_auth_manager/CapacitorAuthManagerPlugin.java
-@@ -1,548 +1,770 @@
+@@ -1,548 +1,771 @@
 -package com.aoneahsan.capacitor_auth_manager;
 -
 -import android.content.Intent;
