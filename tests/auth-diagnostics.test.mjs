@@ -93,3 +93,33 @@ test("the 60-second watchdog threshold includes prepare and native sign-in", () 
   assert.equal(isAuthHangPotential(60001), true);
   assert.equal(isAuthHangPotential(Number.NaN), false);
 });
+
+test("local Google sign-in flag can disable and re-enable the feature", async () => {
+  const { isGoogleSignInLocallyEnabled, setGoogleSignInLocallyEnabled, GOOGLE_SIGN_IN_DISABLED_KEY } =
+    await import("../src/platform/auth-diagnostics.mjs");
+  const values = new Map();
+  const storage = {
+    getItem(key) { return values.has(key) ? values.get(key) : null; },
+    setItem(key, value) { values.set(key, String(value)); },
+    removeItem(key) { values.delete(key); }
+  };
+  assert.equal(isGoogleSignInLocallyEnabled(storage), true);
+  assert.equal(setGoogleSignInLocallyEnabled(false, storage), true);
+  assert.equal(values.get(GOOGLE_SIGN_IN_DISABLED_KEY), "1");
+  assert.equal(isGoogleSignInLocallyEnabled(storage), false);
+  assert.equal(setGoogleSignInLocallyEnabled(true, storage), true);
+  assert.equal(values.has(GOOGLE_SIGN_IN_DISABLED_KEY), false);
+  assert.equal(isGoogleSignInLocallyEnabled(storage), true);
+});
+
+test("local Google sign-in flag fails safely when storage is unavailable", async () => {
+  const { isGoogleSignInLocallyEnabled, setGoogleSignInLocallyEnabled } =
+    await import("../src/platform/auth-diagnostics.mjs");
+  const brokenStorage = {
+    getItem() { throw new Error("storage denied"); },
+    setItem() { throw new Error("storage denied"); },
+    removeItem() { throw new Error("storage denied"); }
+  };
+  assert.equal(isGoogleSignInLocallyEnabled(brokenStorage), true);
+  assert.equal(setGoogleSignInLocallyEnabled(false, brokenStorage), false);
+});
