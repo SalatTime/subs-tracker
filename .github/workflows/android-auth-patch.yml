@@ -262,7 +262,7 @@ jobs:
           set -e
           tail -n 100 "$BASELINE_LOG"
 
-          python3 - "$BASELINE_WT/android/capacitor-auth-manager/build/test-results/testDebugUnitTest" "$GITHUB_STEP_SUMMARY" "$BASELINE_OUTCOME" <<'PY'
+          python3 - "${BASELINE_PLUGIN}/build/test-results/testDebugUnitTest" "$GITHUB_STEP_SUMMARY" "$BASELINE_OUTCOME" <<'PY'
           import sys
           import xml.etree.ElementTree as ET
           from pathlib import Path
