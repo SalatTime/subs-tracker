@@ -48,4 +48,4 @@ The patch does not add permissions, change MainActivity, override onActivityResu
 
 Core Tests run 47119662740 succeeded on commit 09bdab2240be302520f263f3919320dfaaf27457. Its patch verification step ran after npm install and passed. This proves patch-package applied the patch on that CI run.
 
-The separate Android native patch workflow must pass on the current PR head before the Java/Gradle compilation gate can be closed. Samsung A15 device behavior and exactly-once Activity/PluginCall acceptance also remain manual release gates. See ../docs/1.0.84-release-gates.md.
+The separate Android native patch workflow passed on commit b1ba2ffa274a8c6ad4c2b88202e29d7ccf3eba6d: patch verifier, Capacitor sync, generated MainActivity check, backup manifest generation and ./gradlew assembleDebug all succeeded (run 47120738022). Samsung A15 device behavior and exactly-once Activity/PluginCall acceptance remain manual release gates. See ../docs/1.0.84-release-gates.md.
