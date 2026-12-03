@@ -26,11 +26,24 @@ assert.ok(google.includes("finishAbandonedFlow(requestId)"));assert.ok(google.in
 assert.ok(cm.includes("new CancellationSignal()"));assert.ok(cm.includes("signal.cancel()"));assert.ok(cm.includes("activityProvider.get()"));
 assert.ok(legacy.includes("activityProvider.get()"));assert.ok(manager.includes("Supplier<Activity> activityProvider"));assert.ok(factory.includes("Supplier<Activity> activityProvider"));
 assert.ok(!cm.includes("private final Activity activity;"));assert.ok(!legacy.includes("private final Activity activity;"));
-for(const m of ["lateLegacyResultAfterAbandonmentIsDroppedAndCannotSettleAgain","secondRequestIsBusyUntilAbandonedLegacyActivityReturns","credentialManagerFallbackIsBlockedAfterAbandonment","staleLegacyResultCannotTouchNewerRequest","settlementIsExactlyOnce","destroyRejectsOnlyAnUnsettledRequest"])assert.ok(tests.includes(m),"JUnit test missing "+m);
+const expectedTests = [
+  "acceptsOneLegacyResultAndDropsDuplicateResults",
+  "lateLegacyResultAfterAbandonmentIsDroppedAndCannotSettleAgain",
+  "secondRequestIsBusyUntilAbandonedLegacyActivityReturns",
+  "credentialManagerFallbackIsBlockedAfterAbandonment",
+  "abandonSignInDuringCredentialManagerPhasePreventsCredentialManagerRestart",
+  "staleLegacyResultCannotTouchNewerRequest",
+  "settlementIsExactlyOnce",
+  "destroyRejectsOnlyAnUnsettledRequest"
+];
+assert.equal((tests.match(/@Test\\b/g) || []).length, expectedTests.length, "Unexpected JUnit test count.");
+for (const name of expectedTests) {
+  assert.ok(tests.includes(name), "JUnit test missing " + name);
+}
 const patch=await readFile(new URL("../patches/capacitor-auth-manager+3.2.2.patch",import.meta.url),"utf8");
 for(const m of ["SignInRequestRegistry.java","SignInRequestRegistryTest.java","native-late-result-dropped","CancellationSignal"])assert.ok(patch.includes(m),"Patch file missing "+m);
 const bytes=Buffer.from(patch,"utf8");
 const sha=createHash("sha1").update(`blob ${bytes.length}\0`).update(bytes).digest("hex");
-assert.equal(sha,"951f722871e337b87ce9a5d1c23e381cb9b968b8","The checked-in native auth patch differs from the reviewed patch.");
+assert.equal(sha,"b737efe9b628a933662025b3d90a43485050b13d","The checked-in native auth patch differs from the reviewed patch.");
 const ph=createHash("sha256").update(plugin,"utf8").digest("hex"),rh=createHash("sha256").update(registry,"utf8").digest("hex");
 console.log(`Verified capacitor-auth-manager@3.2.2 native registry; patch_git_blob_sha1=${sha}; plugin_java_sha256=${ph}; registry_java_sha256=${rh}`);
