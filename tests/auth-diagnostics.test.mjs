@@ -39,7 +39,8 @@ test("problem report is allow-listed and omits tokens, email, user ID and OAuth 
     email: "private.person@example.com",
     user_id: "internal-user-123",
     client_id: "123456-secret.apps.googleusercontent.com",
-    error_name: "AuthError", error_code: "auth/sign-in-failed"
+    error_name: "AuthError", error_code: "auth/sign-in-failed",
+    malicious_error_code: "private.person@example.com"
   });
   const report = buildAuthDiagnosticReport({
     correlationId, platform: "android",
@@ -59,6 +60,11 @@ test("problem report is allow-listed and omits tokens, email, user ID and OAuth 
     "secret-token-should-never-appear", "another-secret-token", "private.person@example.com",
     "internal-user-123", "123456-secret.apps.googleusercontent.com", "client_id", "idToken", "user_id"
   ]) assert.equal(report.includes(secret), false, secret);
+  const unsafeEvent = sanitizeAuthDiagnosticEvent({
+    stage: "sign-in-failed", correlation_id: correlationId,
+    error_code: "private-user-identifier-12345"
+  });
+  assert.equal("error_code" in unsafeEvent, false);
 });
 
 test("bounded JS diagnostic ring keeps only the latest 60 records", () => {

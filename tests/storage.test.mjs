@@ -240,9 +240,10 @@ test("backup decoder accepts exactly 2 MiB and rejects one byte over", () => {
   assert.throws(() => parseBackupDocument(exact + " "), RangeError);
 });
 
-test("backup decoder rejects empty and whitespace-only files", () => {
+test("backup decoder rejects empty text and empty binary files", () => {
   assert.throws(() => decodeBackupContent(""), SyntaxError);
   assert.throws(() => parseBackupDocument("   "), SyntaxError);
+  assert.throws(() => parseBackupDocument(new ArrayBuffer(0)), SyntaxError);
 });
 
 test("backup decoder strips a UTF-8 BOM", () => {

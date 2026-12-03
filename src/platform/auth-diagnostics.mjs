@@ -5,7 +5,8 @@ const SAFE_STAGES = new Set([
   "sign-out-start", "sign-out-complete", "sign-out-failed"
 ]);
 const SAFE_CORRELATION = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
-const SAFE_CODE = /^[A-Za-z0-9._/-]{1,80}$/;
+const SAFE_AUTH_CODE = /^auth\/[a-z][a-z0-9-]{0,63}$/;
+const SAFE_LOCAL_CODES = new Set(["AUTH_PREFLIGHT_FAILED", "GOOGLE_SIGN_IN_LOCALLY_DISABLED"]);
 const MAX_EVENTS = 60;
 export const AUTH_SIGN_IN_TIMEOUT_MS = 60000;
 const AUTH_PLUGIN_VERSION = "3.2.2";
@@ -50,7 +51,8 @@ export function sanitizeAuthDiagnosticEvent(event = {}) {
   if (typeof event.error_name === "string" && /^[A-Za-z][A-Za-z0-9_]{0,39}$/.test(event.error_name)) {
     safe.error_name = event.error_name;
   }
-  if (typeof event.error_code === "string" && SAFE_CODE.test(event.error_code)) {
+  if (typeof event.error_code === "string" &&
+      (SAFE_AUTH_CODE.test(event.error_code) || SAFE_LOCAL_CODES.has(event.error_code))) {
     safe.error_code = event.error_code;
   }
   if (Number.isInteger(event.activity_result_code)) safe.activity_result_code = event.activity_result_code;
