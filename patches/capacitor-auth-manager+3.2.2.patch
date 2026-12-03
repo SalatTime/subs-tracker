@@ -1,7 +1,7 @@
 diff --git a/node_modules/capacitor-auth-manager/android/src/main/java/com/aoneahsan/capacitor_auth_manager/CapacitorAuthManagerPlugin.java b/node_modules/capacitor-auth-manager/android/src/main/java/com/aoneahsan/capacitor_auth_manager/CapacitorAuthManagerPlugin.java
 --- a/node_modules/capacitor-auth-manager/android/src/main/java/com/aoneahsan/capacitor_auth_manager/CapacitorAuthManagerPlugin.java
 +++ b/node_modules/capacitor-auth-manager/android/src/main/java/com/aoneahsan/capacitor_auth_manager/CapacitorAuthManagerPlugin.java
-@@ -1,548 +1,768 @@
+@@ -1,548 +1,770 @@
 -package com.aoneahsan.capacitor_auth_manager;
 -
 -import android.content.Intent;
@@ -582,6 +582,8 @@ diff --git a/node_modules/capacitor-auth-manager/android/src/main/java/com/aonea
 +    private static final SignInRequestRegistry signInRegistry = new SignInRequestRegistry();
 +    private static final String STATE_ATTEMPT_TOKEN = "lopyra.auth.attemptToken";
 +    private static final String STATE_DIAGNOSTIC_ID = "lopyra.auth.diagnosticId";
++    /** Deterministic concurrency seam; null in production. Set only by local unit tests. */
++    static volatile Runnable legacyResultConsumedTestHook;
 +
 +    /** Keep only the app-generated UUID; never put account, token, intent or exception text in logcat. */
 +    private static String safeRequestId(String candidate) {
@@ -694,6 +696,7 @@ diff --git a/node_modules/capacitor-auth-manager/android/src/main/java/com/aonea
 +        String attemptToken=nativeAttemptTokenFromCall(call);
 +        SignInRequestRegistry.ActivityResultReceipt receipt=
 +                signInRegistry.consumeLegacyActivityResultWithReceipt(attemptToken,call);
++        if (legacyResultConsumedTestHook != null) legacyResultConsumedTestHook.run();
 +        int code=result!=null?result.getResultCode():Integer.MIN_VALUE;
 +        Intent data=result!=null?result.getData():null;
 +        if(receipt.disposition!=SignInRequestRegistry.ActivityResultDisposition.ACCEPT) {
@@ -4757,4 +4760,271 @@ new file mode 100644
 +                any(CapacitorAuthManager.AuthCallback.class));
 +    }
 +
++}
+
+diff --git a/node_modules/capacitor-auth-manager/android/src/test/java/com/aoneahsan/capacitor_auth_manager/LifecycleInterleavingTest.java b/node_modules/capacitor-auth-manager/android/src/test/java/com/aoneahsan/capacitor_auth_manager/LifecycleInterleavingTest.java
+new file mode 100644
+--- /dev/null
++++ b/node_modules/capacitor-auth-manager/android/src/test/java/com/aoneahsan/capacitor_auth_manager/LifecycleInterleavingTest.java
+@@ -0,0 +1,261 @@
++package com.aoneahsan.capacitor_auth_manager;
++
++import static org.junit.Assert.assertEquals;
++import static org.junit.Assert.assertFalse;
++import static org.junit.Assert.assertTrue;
++import static org.mockito.Mockito.mock;
++import static org.mockito.Mockito.when;
++
++import android.app.Activity;
++import android.content.Intent;
++
++import androidx.activity.result.ActivityResult;
++
++import com.getcapacitor.Bridge;
++import com.getcapacitor.JSObject;
++import com.getcapacitor.PluginCall;
++
++import java.lang.reflect.Field;
++import java.lang.reflect.Method;
++import java.lang.reflect.Modifier;
++import java.util.concurrent.CountDownLatch;
++import java.util.concurrent.TimeUnit;
++import java.util.concurrent.atomic.AtomicInteger;
++import java.util.concurrent.atomic.AtomicReference;
++
++import org.junit.After;
++import org.junit.Before;
++import org.junit.Test;
++import org.junit.runner.RunWith;
++import org.robolectric.RobolectricTestRunner;
++import org.robolectric.annotation.Config;
++import org.robolectric.annotation.LooperMode;
++
++/** Exercises the actual Activity callback against deterministic R1/R2 interleavings. */
++@RunWith(RobolectricTestRunner.class)
++@Config(sdk = 35)
++@LooperMode(LooperMode.Mode.PAUSED)
++public class LifecycleInterleavingTest {
++    private static final String R1 = "11111111-1111-1111-1111-111111111111";
++    private static final String R2 = "22222222-2222-2222-2222-222222222222";
++
++    private CapacitorAuthManagerPlugin plugin;
++    private SignInRequestRegistry registry;
++
++    @Before
++    public void setUp() throws Exception {
++        plugin = new CapacitorAuthManagerPlugin();
++        plugin.setBridge(mock(Bridge.class));
++        Field registryField = CapacitorAuthManagerPlugin.class.getDeclaredField("signInRegistry");
++        registryField.setAccessible(true);
++        registry = (SignInRequestRegistry) registryField.get(
++                Modifier.isStatic(registryField.getModifiers()) ? null : plugin);
++        invokeOptional(registry, "clearForTests");
++        setHook(null);
++    }
++
++    @After
++    public void tearDown() throws Exception {
++        setHook(null);
++    }
++
++    @Test
++    public void staleR1CleanupCannotClearR2StateAfterR2Admission() throws Exception {
++        PluginCall oldCall = newCall(R1);
++        begin(R1, oldCall, null);
++        Object abandoned = invoke(registry, "abandon", R1);
++        assertTrue(readBoolean(abandoned, "accepted"));
++
++        PluginCall newCall = newCall(R2);
++        ActivityLauncher.ResultHandler newHandler = (code, data) -> { };
++        begin(R2, newCall, newHandler);
++        setLegacyFields(R2, newCall, newHandler);
++
++        if (!invokePluginOptional("clearActiveRequest", R1)) {
++            assertFalse((Boolean) invoke(registry, "finishAbandonedFlow", R1));
++        }
++
++        assertTrue((Boolean) invoke(registry, "isRequestActive", R2, newCall));
++        assertLegacyFieldsStillBelongTo(R2, newCall, newHandler);
++    }
++
++    @Test
++    public void legacyCallbackFromR1NeverUsesR2HandlerAfterDeterministicInterleaving() throws Exception {
++        PluginCall oldCall = newCall(R1);
++        AtomicInteger oldHandlerCalls = new AtomicInteger();
++        AtomicInteger newHandlerCalls = new AtomicInteger();
++        ActivityLauncher.ResultHandler oldHandler = (code, data) -> oldHandlerCalls.incrementAndGet();
++        ActivityLauncher.ResultHandler newHandler = (code, data) -> newHandlerCalls.incrementAndGet();
++        begin(R1, oldCall, oldHandler);
++        setLegacyFields(R1, oldCall, oldHandler);
++
++        CountDownLatch resultConsumed = new CountDownLatch(1);
++        CountDownLatch resumeOldCallback = new CountDownLatch(1);
++        AtomicReference<Throwable> callbackFailure = new AtomicReference<>();
++        setHook(() -> {
++            resultConsumed.countDown();
++            try {
++                if (!resumeOldCallback.await(10, TimeUnit.SECONDS)) {
++                    throw new AssertionError("Timed out waiting to resume R1 Activity callback");
++                }
++            } catch (InterruptedException error) {
++                Thread.currentThread().interrupt();
++                throw new AssertionError(error);
++            }
++        });
++
++        Thread callback = new Thread(() -> {
++            try {
++                Method method = CapacitorAuthManagerPlugin.class.getDeclaredMethod(
++                        "onProviderActivityResult", PluginCall.class, ActivityResult.class);
++                method.setAccessible(true);
++                method.invoke(plugin, oldCall, new ActivityResult(Activity.RESULT_OK, new Intent()));
++            } catch (Throwable error) {
++                callbackFailure.set(error);
++            }
++        }, "R1-activity-result-test");
++
++        try {
++            callback.start();
++            assertTrue("R1 must pause immediately after consuming its Activity result",
++                    resultConsumed.await(5, TimeUnit.SECONDS));
++
++            Object abandonment = invoke(registry, "abandon", R1);
++            assertTrue(readBoolean(abandonment, "accepted"));
++            assertFalse(readBoolean(invoke(registry, "abandon", R1), "accepted"));
++            invokePluginOptional("clearActiveRequest", R1);
++
++            PluginCall newCall = newCall(R2);
++            begin(R2, newCall, newHandler);
++            setLegacyFields(R2, newCall, newHandler);
++
++            resumeOldCallback.countDown();
++            callback.join(5000);
++            assertFalse("The old callback must finish", callback.isAlive());
++            if (callbackFailure.get() != null) {
++                throw new AssertionError("Activity callback failed", callbackFailure.get());
++            }
++
++            assertTrue("R2 must remain the active request",
++                    (Boolean) invoke(registry, "isRequestActive", R2, newCall));
++            assertTrue("R2 must settle once", (Boolean) invoke(registry, "trySettle", R2, newCall));
++            assertFalse("R2 must not settle twice", (Boolean) invoke(registry, "trySettle", R2, newCall));
++            assertFalse("Abandoned R1 must not settle", (Boolean) invoke(registry, "trySettle", R1, oldCall));
++
++            assertEquals("R1's captured handler must receive only R1's result", 1, oldHandlerCalls.get());
++            assertEquals("R1's result must never be delivered to R2's handler", 0, newHandlerCalls.get());
++        } finally {
++            resumeOldCallback.countDown();
++            callback.join(5000);
++            setHook(null);
++        }
++    }
++
++    private PluginCall newCall(String token) {
++        PluginCall call = mock(PluginCall.class);
++        JSObject options = new JSObject();
++        options.put("nativeAttemptToken", token);
++        options.put("diagnosticCorrelationId", token);
++        when(call.getObject("options")).thenReturn(options);
++        when(call.getString("requestId")).thenReturn(token);
++        return call;
++    }
++
++    private void begin(String token, PluginCall call, ActivityLauncher.ResultHandler handler) throws Exception {
++        Method beginThree = find(registry, "begin", 3);
++        if (beginThree != null) {
++            beginThree.invoke(registry, token, token, call);
++        } else {
++            invoke(registry, "begin", token, call);
++        }
++
++        Method markThree = find(registry, "markLegacyActivityPending", 3);
++        if (handler != null && markThree != null) {
++            markThree.invoke(registry, token, call, handler);
++        } else if (handler != null) {
++            invoke(registry, "markLegacyActivityPending", token, call);
++        }
++    }
++
++    private void setLegacyFields(String token, PluginCall call, ActivityLauncher.ResultHandler handler)
++            throws Exception {
++        setOptionalField(plugin, "activeSignInCall", call);
++        setOptionalField(plugin, "activeRequestId", token);
++        setOptionalField(plugin, "pendingActivityHandler", handler);
++        setOptionalField(plugin, "pendingActivityRequestId", token);
++    }
++
++    private void assertLegacyFieldsStillBelongTo(String token, PluginCall call,
++            ActivityLauncher.ResultHandler handler) throws Exception {
++        assertOptionalFieldEquals("activeSignInCall", call);
++        assertOptionalFieldEquals("activeRequestId", token);
++        assertOptionalFieldEquals("pendingActivityHandler", handler);
++        assertOptionalFieldEquals("pendingActivityRequestId", token);
++    }
++
++    private void assertOptionalFieldEquals(String name, Object expected) throws Exception {
++        Field field = findField(plugin.getClass(), name);
++        if (field == null) return;
++        field.setAccessible(true);
++        assertEquals("Unexpected value for " + name, expected, field.get(plugin));
++    }
++
++    private void setHook(Runnable hook) throws Exception {
++        Field field = CapacitorAuthManagerPlugin.class.getDeclaredField("legacyResultConsumedTestHook");
++        field.setAccessible(true);
++        field.set(null, hook);
++    }
++
++    private boolean invokePluginOptional(String name, Object... args) throws Exception {
++        Method method = find(plugin, name, args.length);
++        if (method == null) return false;
++        method.invoke(plugin, args);
++        return true;
++    }
++
++    private static Object invoke(Object target, String name, Object... args) throws Exception {
++        Method method = find(target, name, args.length);
++        if (method == null) throw new NoSuchMethodException(name + "/" + args.length);
++        return method.invoke(target, args);
++    }
++
++    private static void invokeOptional(Object target, String name) throws Exception {
++        Method method = find(target, name, 0);
++        if (method != null) method.invoke(target);
++    }
++
++    private static Method find(Object target, String name, int parameterCount) {
++        for (Method method : target.getClass().getDeclaredMethods()) {
++            if (method.getName().equals(name) && method.getParameterCount() == parameterCount) {
++                method.setAccessible(true);
++                return method;
++            }
++        }
++        return null;
++    }
++
++    private static Field findField(Class<?> type, String name) {
++        for (Class<?> current = type; current != null; current = current.getSuperclass()) {
++            try {
++                return current.getDeclaredField(name);
++            } catch (NoSuchFieldException ignored) {
++                // Continue through the superclass chain.
++            }
++        }
++        return null;
++    }
++
++    private static void setOptionalField(Object target, String name, Object value) throws Exception {
++        Field field = findField(target.getClass(), name);
++        if (field == null) return;
++        field.setAccessible(true);
++        field.set(target, value);
++    }
++
++    private static boolean readBoolean(Object target, String name) throws Exception {
++        Field field = findField(target.getClass(), name);
++        if (field == null) throw new NoSuchFieldException(name);
++        field.setAccessible(true);
++        return field.getBoolean(target);
++    }
 +}
