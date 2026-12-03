@@ -330,4 +330,21 @@ jobs:
           "$ANDROID_HOME/build-tools/35.0.0/aapt" dump badging "$APK" | grep -E 'package|versionCode|versionName|sdkVersion'
           "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --verbose --print-certs "$APK"
 
-      # Debug compilation and signature verification are retained, but no APK artifact is uploaded from this PR branch.
+      - name: Add Debug APK safety notice to workflow summary
+        if: always()
+        run: |
+          {
+            echo '## Debug APK safety'
+            echo 'Debug-signed. Do NOT install over a Release install or on a phone with real data.'
+            echo 'Artifact retention: 7 days.'
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload Debug APK and SHA-256 checksum
+        uses: actions/upload-artifact@v4
+        with:
+          name: lopyra-debug-apk-${{ github.event.pull_request.head.sha || github.sha }}
+          path: |
+            android/app/build/outputs/apk/debug/app-debug.apk
+            android/app/build/outputs/apk/debug/app-debug.apk.sha256
+          if-no-files-found: error
+          retention-days: 7
