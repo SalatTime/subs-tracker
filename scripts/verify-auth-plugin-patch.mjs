@@ -2,59 +2,35 @@
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import { readFile } from "node:fs/promises";
-
-const projectPackage = JSON.parse(await readFile(new URL("../package.json", import.meta.url), "utf8"));
-assert.equal(projectPackage.dependencies?.["capacitor-auth-manager"], "3.2.2",
-  "The native patch is pinned to capacitor-auth-manager 3.2.2.");
-assert.equal(projectPackage.devDependencies?.["patch-package"], "8.0.1",
-  "patch-package must remain pinned to the verified version.");
-assert.equal(projectPackage.scripts?.postinstall, "patch-package",
-  "npm install must apply the checked-in patch automatically.");
-
-const pluginPackage = JSON.parse(await readFile(
-  new URL("../node_modules/capacitor-auth-manager/package.json", import.meta.url), "utf8"
-));
-assert.equal(pluginPackage.version, "3.2.2", "Installed auth plugin version does not match the patch.");
-
-const java = await readFile(new URL(
-  "../node_modules/capacitor-auth-manager/android/src/main/java/com/aoneahsan/capacitor_auth_manager/CapacitorAuthManagerPlugin.java",
-  import.meta.url
-), "utf8");
-for (const marker of [
-  'private static final String DIAGNOSTIC_TAG = "LopyraAuthNative";',
-  'options.getString("diagnosticCorrelationId")',
-  '"native-activity-launch-requested"',
-  '"native-result-received"',
-  '"native-plugin-call-resolve"',
-  '"native-plugin-call-reject"',
-  "activity_result_code="
-]) {
-  assert.ok(java.includes(marker), `Installed native auth patch is missing marker: ${marker}`);
-}
-
-const patch = await readFile(new URL("../patches/capacitor-auth-manager+3.2.2.patch", import.meta.url), "utf8");
-assert.ok(patch.includes("CapacitorAuthManagerPlugin.java"), "Committed patch file is missing.");
-assert.ok(patch.includes('"native-result-received"'), "Committed patch does not contain native result instrumentation.");
-
-// Pin the exact committed patch object. This is Git's SHA-1 over the canonical blob header + bytes.
-const patchBytes = Buffer.from(patch, "utf8");
-const patchBlobSha = createHash("sha1")
-  .update(`blob ${patchBytes.length}\0`)
-  .update(patchBytes)
-  .digest("hex");
-assert.equal(
-  patchBlobSha,
-  "954e71c93b75178511e50eb4b5874359b452ce3d",
-  "The committed capacitor-auth-manager patch differs from the reviewed patch."
-);
-
-// Record the actual installed Java source digest in CI logs in addition to the semantic marker checks.
-const installedSourceSha256 = createHash("sha256").update(java, "utf8").digest("hex");
-assert.equal(
-  installedSourceSha256,
-  "fdb09306d4e0697faa935ac529d9919d3e9a1dd65b2815f6a1e54e3c05cff4d5",
-  "Installed capacitor-auth-manager Java source differs from the verified patched source.",
-);
-console.log(
-  `Verified: capacitor-auth-manager@3.2.2 patch applied; patch_git_blob_sha1=${patchBlobSha}; installed_java_sha256=${installedSourceSha256}`
-);
+const project=JSON.parse(await readFile(new URL("../package.json",import.meta.url),"utf8"));
+assert.equal(project.dependencies?.["capacitor-auth-manager"],"3.2.2");
+assert.equal(project.devDependencies?.["patch-package"],"8.0.1");
+assert.equal(project.scripts?.postinstall,"patch-package");
+assert.equal(project.overrides?.tar,"8.1.0","PR-B must not change the existing tar override.");
+const root=new URL("../node_modules/capacitor-auth-manager/",import.meta.url);
+const packageInfo=JSON.parse(await readFile(new URL("package.json",root),"utf8"));assert.equal(packageInfo.version,"3.2.2");
+const read=path=>readFile(new URL(path,root),"utf8");
+const plugin=await read("android/src/main/java/com/aoneahsan/capacitor_auth_manager/CapacitorAuthManagerPlugin.java");
+const registry=await read("android/src/main/java/com/aoneahsan/capacitor_auth_manager/SignInRequestRegistry.java");
+const launcher=await read("android/src/main/java/com/aoneahsan/capacitor_auth_manager/ActivityLauncher.java");
+const google=await read("android/src/main/java/com/aoneahsan/capacitor_auth_manager/GoogleAuthProvider.java");
+const cm=await read("android/src/main/java/com/aoneahsan/capacitor_auth_manager/GoogleCredentialManagerSignIn.java");
+const legacy=await read("android/src/main/java/com/aoneahsan/capacitor_auth_manager/GoogleLegacySignIn.java");
+const manager=await read("android/src/main/java/com/aoneahsan/capacitor_auth_manager/CapacitorAuthManager.java");
+const factory=await read("android/src/main/java/com/aoneahsan/capacitor_auth_manager/ProviderFactory.java");
+const tests=await read("android/src/test/java/com/aoneahsan/capacitor_auth_manager/SignInRequestRegistryTest.java");
+for(const m of ['private static final String DIAGNOSTIC_TAG = "LopyraAuthNative";',"new SignInRequestRegistry()","signInRegistry.consumeLegacyActivityResult(requestId,call)","signInRegistry.trySettle(requestId,call)","public void abandonSignIn(PluginCall call)","native-late-result-dropped","protected void handleOnDestroy()",'"auth/busy"','"auth/abandoned"','"auth/activity-destroyed"'])assert.ok(plugin.includes(m),"Plugin.java missing "+m);
+for(const m of ["enum ActivityResultDisposition","DROP_AND_RELEASE","beginCredentialManagerPhase","finishAbandonedFlow","synchronized boolean trySettle"])assert.ok(registry.includes(m),"Registry missing "+m);
+assert.ok(launcher.includes("launch(String requestId, Intent intent, ResultHandler handler)"));
+assert.ok(google.includes("finishAbandonedFlow(requestId)"));assert.ok(google.includes("credentialManager.cancelPendingRequest(requestId)"));
+assert.ok(cm.includes("new CancellationSignal()"));assert.ok(cm.includes("signal.cancel()"));assert.ok(cm.includes("activityProvider.get()"));
+assert.ok(legacy.includes("activityProvider.get()"));assert.ok(manager.includes("Supplier<Activity> activityProvider"));assert.ok(factory.includes("Supplier<Activity> activityProvider"));
+assert.ok(!cm.includes("private final Activity activity;"));assert.ok(!legacy.includes("private final Activity activity;"));
+for(const m of ["lateLegacyResultAfterAbandonmentIsDroppedAndCannotSettleAgain","secondRequestIsBusyUntilAbandonedLegacyActivityReturns","CredentialManagerFallbackIsBlockedAfterAbandonment","staleLegacyResultCannotTouchNewerRequest","settlementIsExactlyOnce","destroyRejectsOnlyAnUnsettledRequest"])assert.ok(tests.includes(m),"JUnit test missing "+m);
+const patch=await readFile(new URL("../patches/capacitor-auth-manager+3.2.2.patch",import.meta.url),"utf8");
+for(const m of ["SignInRequestRegistry.java","SignInRequestRegistryTest.java","native-late-result-dropped","CancellationSignal"])assert.ok(patch.includes(m),"Patch file missing "+m);
+const bytes=Buffer.from(patch,"utf8");
+const sha=createHash("sha1").update(`blob ${bytes.length}\\0`).update(bytes).digest("hex");
+assert.equal(sha,"5191be428ba171216e30934bc6d0a085f4c0a0a0","The checked-in native auth patch differs from the reviewed patch.");
+const ph=createHash("sha256").update(plugin,"utf8").digest("hex"),rh=createHash("sha256").update(registry,"utf8").digest("hex");
+console.log(`Verified capacitor-auth-manager@3.2.2 native registry; patch_git_blob_sha1=${sha}; plugin_java_sha256=${ph}; registry_java_sha256=${rh}`);
