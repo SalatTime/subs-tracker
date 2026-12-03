@@ -76,7 +76,7 @@ diff --git a/node_modules/capacitor-auth-manager/android/src/main/java/com/aonea
      /**
       * Reject a call with the {@link AuthErrorCodes} value the failure carries, so JS receives a real
       * {@code AuthError.code} instead of one guessed from the message text. A plain exception (nothing
-@@ -40,46 +92,98 @@
+@@ -40,44 +92,95 @@
  
      @Override
      public void load() {
@@ -198,11 +198,8 @@ diff --git a/node_modules/capacitor-auth-manager/android/src/main/java/com/aonea
 +    }
  
      @PluginMethod
-+    public void initialize(PluginCall call) {    @PluginMethod
      public void initialize(PluginCall call) {
-         try {
-             // The JS bridge passes the init config at the top level
-@@ -107,22 +211,29 @@
+@@ -107,22 +210,29 @@
      }
  
      @PluginMethod
@@ -247,7 +244,7 @@ diff --git a/node_modules/capacitor-auth-manager/android/src/main/java/com/aonea
      }
  
      @PluginMethod
-@@ -265,22 +376,14 @@
+@@ -265,22 +375,14 @@
      }
  
      @PluginMethod
@@ -278,7 +275,7 @@ diff --git a/node_modules/capacitor-auth-manager/android/src/main/java/com/aonea
      }
  
      @PluginMethod
-@@ -545,4 +648,20 @@
+@@ -545,4 +647,20 @@
              call.reject("Access revocation failed: " + e.getMessage(), AuthException.codeOf(e, AuthErrorCodes.OPERATION_NOT_ALLOWED));
          }
      }
@@ -302,17 +299,16 @@ diff --git a/node_modules/capacitor-auth-manager/android/src/main/java/com/aonea
 diff --git a/node_modules/capacitor-auth-manager/android/src/main/java/com/aoneahsan/capacitor_auth_manager/ActivityLauncher.java b/node_modules/capacitor-auth-manager/android/src/main/java/com/aoneahsan/capacitor_auth_manager/ActivityLauncher.java
 --- a/node_modules/capacitor-auth-manager/android/src/main/java/com/aoneahsan/capacitor_auth_manager/ActivityLauncher.java
 +++ b/node_modules/capacitor-auth-manager/android/src/main/java/com/aoneahsan/capacitor_auth_manager/ActivityLauncher.java
-@@ -22,5 +22,9 @@
+@@ -22,5 +22,8 @@
       *
       * @return {@code false} when no plugin call is in flight to attach the result to.
       */
 -    boolean launch(Intent intent, ResultHandler handler);
 +    boolean launch(String requestId, Intent intent, ResultHandler handler);
-+ default boolean beginCredentialManagerPhase(String requestId){return true;}
-+ default boolean isRequestActive(String requestId){return true;}
-+ default void onAbandonedFlowFinished(String requestId){}
++    default boolean beginCredentialManagerPhase(String requestId){return true;}
++    default boolean isRequestActive(String requestId){return true;}
++    default void onAbandonedFlowFinished(String requestId){}
  }
-+}
 diff --git a/node_modules/capacitor-auth-manager/android/src/main/java/com/aoneahsan/capacitor_auth_manager/CapacitorAuthManager.java b/node_modules/capacitor-auth-manager/android/src/main/java/com/aoneahsan/capacitor_auth_manager/CapacitorAuthManager.java
 --- a/node_modules/capacitor-auth-manager/android/src/main/java/com/aoneahsan/capacitor_auth_manager/CapacitorAuthManager.java
 +++ b/node_modules/capacitor-auth-manager/android/src/main/java/com/aoneahsan/capacitor_auth_manager/CapacitorAuthManager.java
@@ -841,104 +837,313 @@ diff --git a/node_modules/capacitor-auth-manager/android/src/main/java/com/aonea
 new file mode 100644
 --- /dev/null
 +++ b/node_modules/capacitor-auth-manager/android/src/main/java/com/aoneahsan/capacitor_auth_manager/SignInRequestRegistry.java
-@@ -0,0 +1,60 @@
+@@ -0,0 +1,173 @@
 +package com.aoneahsan.capacitor_auth_manager;
 +
-+/** Pure-Java single-flight registry for the plugin's one ActivityResult launcher. */
++/**
++ * Pure-Java single-flight registry for the plugin's one ActivityResult launcher.
++ *
++ * PluginCall is intentionally represented by an opaque identity token so this state machine
++ * remains independently unit-testable and does not depend on Android or Capacitor classes.
++ */
 +final class SignInRequestRegistry {
-+ enum ActivityResultDisposition { ACCEPT, DROP, DROP_AND_RELEASE }
-+ static final class Abandonment {
-+  final boolean accepted,shouldRejectOriginalCall,quarantined;final Object callToken;
-+  Abandonment(boolean a,boolean r,boolean q,Object t){accepted=a;shouldRejectOriginalCall=r;quarantined=q;callToken=t;}
-+ }
-+ static final class Destruction {
-+  final String requestId;final Object callToken;final boolean shouldRejectOriginalCall;
-+  Destruction(String id,Object t,boolean reject){requestId=id;callToken=t;shouldRejectOriginalCall=reject;}
-+ }
-+ private enum Phase { ACCEPTED,LEGACY_ACTIVITY_PENDING,LEGACY_RESULT_RECEIVED,CREDENTIAL_MANAGER_PENDING }
-+ private static final class Request {
-+  final String requestId;final Object callToken;Phase phase=Phase.ACCEPTED;
-+  boolean externalOperationPending,abandoned,settled;
-+  Request(String id,Object token){requestId=id;callToken=token;}
-+ }
-+ private Request current;
-+ synchronized boolean begin(String id,Object token){
-+  if(current!=null||id==null||id.isEmpty()||token==null)return false;current=new Request(id,token);return true;
-+ }
-+ synchronized boolean isRequestActive(String id){return matches(id)&&!current.abandoned&&!current.settled;}
-+ synchronized boolean isRequestActive(String id,Object token){return isRequestActive(id)&&current.callToken==token;}
-+ synchronized boolean markLegacyActivityPending(String id,Object token){
-+  if(!isRequestActive(id,token)||current.phase!=Phase.ACCEPTED)return false;
-+  current.phase=Phase.LEGACY_ACTIVITY_PENDING;current.externalOperationPending=true;return true;
-+ }
-+ synchronized void rollbackLegacyActivityLaunch(String id,Object token){
-+  if(matches(id)&&current.callToken==token&&current.phase==Phase.LEGACY_ACTIVITY_PENDING&&!current.abandoned){
-+   current.phase=Phase.ACCEPTED;current.externalOperationPending=false;
-+  }
-+ }
-+ synchronized boolean beginCredentialManagerPhase(String id){
-+  if(!isRequestActive(id))return false;current.phase=Phase.CREDENTIAL_MANAGER_PENDING;current.externalOperationPending=true;return true;
-+ }
-+ synchronized ActivityResultDisposition consumeLegacyActivityResult(String id,Object token){
-+  if(!matches(id)||current.callToken!=token||current.phase!=Phase.LEGACY_ACTIVITY_PENDING)return ActivityResultDisposition.DROP;
-+  if(current.abandoned||current.settled){current=null;return ActivityResultDisposition.DROP_AND_RELEASE;}
-+  current.phase=Phase.LEGACY_RESULT_RECEIVED;current.externalOperationPending=false;return ActivityResultDisposition.ACCEPT;
-+ }
-+ synchronized boolean trySettle(String id,Object token){
-+  if(!isRequestActive(id,token))return false;current.settled=true;current=null;return true;
-+ }
-+ synchronized Abandonment abandon(String id){
-+  if(!matches(id)||current.abandoned||current.settled)return new Abandonment(false,false,false,null);
-+  Object token=current.callToken;current.abandoned=true;current.settled=true;
-+  boolean quarantine=current.externalOperationPending;if(!quarantine)current=null;
-+  return new Abandonment(true,true,quarantine,token);
-+ }
-+ synchronized boolean finishAbandonedFlow(String id){
-+  if(!matches(id)||!current.abandoned)return false;current=null;return true;
-+ }
-+ synchronized Destruction destroy(){
-+  if(current==null)return null;Destruction d=new Destruction(current.requestId,current.callToken,!current.settled);
-+  current.settled=true;current=null;return d;
-+ }
-+ private boolean matches(String id){return current!=null&&id!=null&&current.requestId.equals(id);}
++
++    enum ActivityResultDisposition {
++        ACCEPT,
++        DROP,
++        DROP_AND_RELEASE
++    }
++
++    static final class Abandonment {
++        final boolean accepted;
++        final boolean shouldRejectOriginalCall;
++        final boolean quarantined;
++        final Object callToken;
++
++        Abandonment(boolean accepted, boolean shouldRejectOriginalCall, boolean quarantined, Object callToken) {
++            this.accepted = accepted;
++            this.shouldRejectOriginalCall = shouldRejectOriginalCall;
++            this.quarantined = quarantined;
++            this.callToken = callToken;
++        }
++    }
++
++    static final class Destruction {
++        final String requestId;
++        final Object callToken;
++        final boolean shouldRejectOriginalCall;
++
++        Destruction(String requestId, Object callToken, boolean shouldRejectOriginalCall) {
++            this.requestId = requestId;
++            this.callToken = callToken;
++            this.shouldRejectOriginalCall = shouldRejectOriginalCall;
++        }
++    }
++
++    private enum Phase {
++        ACCEPTED,
++        LEGACY_ACTIVITY_PENDING,
++        LEGACY_RESULT_RECEIVED,
++        CREDENTIAL_MANAGER_PENDING
++    }
++
++    private static final class Request {
++        final String requestId;
++        final Object callToken;
++        Phase phase = Phase.ACCEPTED;
++        boolean externalOperationPending;
++        boolean abandoned;
++        boolean settled;
++
++        Request(String requestId, Object callToken) {
++            this.requestId = requestId;
++            this.callToken = callToken;
++        }
++    }
++
++    private Request current;
++
++    synchronized boolean begin(String requestId, Object callToken) {
++        if (current != null || requestId == null || requestId.isEmpty() || callToken == null) {
++            return false;
++        }
++        current = new Request(requestId, callToken);
++        return true;
++    }
++
++    synchronized boolean isRequestActive(String requestId) {
++        return matches(requestId) && !current.abandoned && !current.settled;
++    }
++
++    synchronized boolean isRequestActive(String requestId, Object callToken) {
++        return isRequestActive(requestId) && current.callToken == callToken;
++    }
++
++    synchronized boolean markLegacyActivityPending(String requestId, Object callToken) {
++        if (!isRequestActive(requestId, callToken) || current.phase != Phase.ACCEPTED) {
++            return false;
++        }
++        current.phase = Phase.LEGACY_ACTIVITY_PENDING;
++        current.externalOperationPending = true;
++        return true;
++    }
++
++    synchronized void rollbackLegacyActivityLaunch(String requestId, Object callToken) {
++        if (matches(requestId)
++                && current.callToken == callToken
++                && current.phase == Phase.LEGACY_ACTIVITY_PENDING
++                && !current.abandoned) {
++            current.phase = Phase.ACCEPTED;
++            current.externalOperationPending = false;
++        }
++    }
++
++    synchronized boolean beginCredentialManagerPhase(String requestId) {
++        if (!isRequestActive(requestId)) {
++            return false;
++        }
++        current.phase = Phase.CREDENTIAL_MANAGER_PENDING;
++        current.externalOperationPending = true;
++        return true;
++    }
++
++    synchronized ActivityResultDisposition consumeLegacyActivityResult(String requestId, Object callToken) {
++        if (!matches(requestId)
++                || current.callToken != callToken
++                || current.phase != Phase.LEGACY_ACTIVITY_PENDING) {
++            return ActivityResultDisposition.DROP;
++        }
++        if (current.abandoned || current.settled) {
++            current = null;
++            return ActivityResultDisposition.DROP_AND_RELEASE;
++        }
++        current.phase = Phase.LEGACY_RESULT_RECEIVED;
++        current.externalOperationPending = false;
++        return ActivityResultDisposition.ACCEPT;
++    }
++
++    synchronized boolean trySettle(String requestId, Object callToken) {
++        if (!isRequestActive(requestId, callToken)) {
++            return false;
++        }
++        current.settled = true;
++        current = null;
++        return true;
++    }
++
++    synchronized Abandonment abandon(String requestId) {
++        if (!matches(requestId) || current.abandoned || current.settled) {
++            return new Abandonment(false, false, false, null);
++        }
++        Object callToken = current.callToken;
++        current.abandoned = true;
++        current.settled = true;
++        boolean quarantine = current.externalOperationPending;
++        if (!quarantine) {
++            current = null;
++        }
++        return new Abandonment(true, true, quarantine, callToken);
++    }
++
++    synchronized boolean finishAbandonedFlow(String requestId) {
++        if (!matches(requestId) || !current.abandoned) {
++            return false;
++        }
++        current = null;
++        return true;
++    }
++
++    synchronized Destruction destroy() {
++        if (current == null) {
++            return null;
++        }
++        Destruction result = new Destruction(
++                current.requestId,
++                current.callToken,
++                !current.settled
++        );
++        current.settled = true;
++        current = null;
++        return result;
++    }
++
++    private boolean matches(String requestId) {
++        return current != null && requestId != null && current.requestId.equals(requestId);
++    }
 +}
 diff --git a/node_modules/capacitor-auth-manager/android/src/test/java/com/aoneahsan/capacitor_auth_manager/SignInRequestRegistryTest.java b/node_modules/capacitor-auth-manager/android/src/test/java/com/aoneahsan/capacitor_auth_manager/SignInRequestRegistryTest.java
 new file mode 100644
 --- /dev/null
 +++ b/node_modules/capacitor-auth-manager/android/src/test/java/com/aoneahsan/capacitor_auth_manager/SignInRequestRegistryTest.java
-@@ -0,0 +1,35 @@
+@@ -0,0 +1,131 @@
 +package com.aoneahsan.capacitor_auth_manager;
 +
-+import static org.junit.Assert.*;
++import static org.junit.Assert.assertEquals;
++import static org.junit.Assert.assertFalse;
++import static org.junit.Assert.assertNotNull;
++import static org.junit.Assert.assertNull;
++import static org.junit.Assert.assertTrue;
++
 +import org.junit.Test;
 +
 +public class SignInRequestRegistryTest {
-+ @Test public void lateLegacyResultAfterAbandonmentIsDroppedAndCannotSettleAgain(){
-+  SignInRequestRegistry r=new SignInRequestRegistry();Object c=new Object();assertTrue(r.begin("old",c));assertTrue(r.markLegacyActivityPending("old",c));
-+  SignInRequestRegistry.Abandonment a=r.abandon("old");assertTrue(a.accepted);assertTrue(a.quarantined);
-+  assertEquals(SignInRequestRegistry.ActivityResultDisposition.DROP_AND_RELEASE,r.consumeLegacyActivityResult("old",c));assertFalse(r.trySettle("old",c));
-+ }
-+ @Test public void secondRequestIsBusyUntilAbandonedLegacyActivityReturns(){
-+  SignInRequestRegistry r=new SignInRequestRegistry();Object c=new Object();assertTrue(r.begin("old",c));assertTrue(r.markLegacyActivityPending("old",c));assertTrue(r.abandon("old").quarantined);
-+  assertFalse(r.begin("new",new Object()));assertEquals(SignInRequestRegistry.ActivityResultDisposition.DROP_AND_RELEASE,r.consumeLegacyActivityResult("old",c));assertTrue(r.begin("new",new Object()));
-+ }
-+ @Test public void CredentialManagerFallbackIsBlockedAfterAbandonment(){
-+  SignInRequestRegistry r=new SignInRequestRegistry();Object c=new Object();assertTrue(r.begin("req",c));assertTrue(r.beginCredentialManagerPhase("req"));assertTrue(r.abandon("req").quarantined);
-+  assertFalse(r.beginCredentialManagerPhase("req"));assertFalse(r.begin("retry",new Object()));assertTrue(r.finishAbandonedFlow("req"));assertTrue(r.begin("retry",new Object()));
-+ }
-+ @Test public void staleLegacyResultCannotTouchNewerRequest(){
-+  SignInRequestRegistry r=new SignInRequestRegistry();Object old=new Object();assertTrue(r.begin("old",old));assertTrue(r.markLegacyActivityPending("old",old));assertTrue(r.abandon("old").quarantined);
-+  assertEquals(SignInRequestRegistry.ActivityResultDisposition.DROP_AND_RELEASE,r.consumeLegacyActivityResult("old",old));
-+  Object newer=new Object();assertTrue(r.begin("new",newer));assertEquals(SignInRequestRegistry.ActivityResultDisposition.DROP,r.consumeLegacyActivityResult("old",old));
-+  assertFalse(r.trySettle("old",old));assertTrue(r.isRequestActive("new",newer));
-+ }
-+ @Test public void settlementIsExactlyOnce(){
-+  SignInRequestRegistry r=new SignInRequestRegistry();Object c=new Object();assertTrue(r.begin("req",c));assertTrue(r.trySettle("req",c));assertFalse(r.trySettle("req",c));assertNull(r.destroy());
-+ }
-+ @Test public void destroyRejectsOnlyAnUnsettledRequest(){
-+  SignInRequestRegistry r=new SignInRequestRegistry();Object c=new Object();assertTrue(r.begin("active",c));SignInRequestRegistry.Destruction d=r.destroy();
-+  assertNotNull(d);assertEquals("active",d.requestId);assertTrue(d.shouldRejectOriginalCall);
-+  Object abandoned=new Object();assertTrue(r.begin("abandoned",abandoned));assertTrue(r.markLegacyActivityPending("abandoned",abandoned));assertTrue(r.abandon("abandoned").quarantined);
-+  SignInRequestRegistry.Destruction a=r.destroy();assertNotNull(a);assertFalse(a.shouldRejectOriginalCall);
-+ }
++
++    @Test
++    public void acceptsOneLegacyResultAndDropsDuplicateResults() {
++        SignInRequestRegistry registry = new SignInRequestRegistry();
++        Object call = new Object();
++
++        assertTrue(registry.begin("request", call));
++        assertTrue(registry.markLegacyActivityPending("request", call));
++        assertEquals(
++                SignInRequestRegistry.ActivityResultDisposition.ACCEPT,
++                registry.consumeLegacyActivityResult("request", call)
++        );
++        assertEquals(
++                SignInRequestRegistry.ActivityResultDisposition.DROP,
++                registry.consumeLegacyActivityResult("request", call)
++        );
++        assertTrue(registry.trySettle("request", call));
++    }
++
++    @Test
++    public void lateLegacyResultAfterAbandonmentIsDroppedAndCannotSettleAgain() {
++        SignInRequestRegistry registry = new SignInRequestRegistry();
++        Object call = new Object();
++
++        assertTrue(registry.begin("old", call));
++        assertTrue(registry.markLegacyActivityPending("old", call));
++        SignInRequestRegistry.Abandonment abandoned = registry.abandon("old");
++        assertTrue(abandoned.accepted);
++        assertTrue(abandoned.quarantined);
++        assertEquals(
++                SignInRequestRegistry.ActivityResultDisposition.DROP_AND_RELEASE,
++                registry.consumeLegacyActivityResult("old", call)
++        );
++        assertFalse(registry.trySettle("old", call));
++    }
++
++    @Test
++    public void secondRequestIsBusyUntilAbandonedLegacyActivityReturns() {
++        SignInRequestRegistry registry = new SignInRequestRegistry();
++        Object call = new Object();
++
++        assertTrue(registry.begin("old", call));
++        assertTrue(registry.markLegacyActivityPending("old", call));
++        assertTrue(registry.abandon("old").quarantined);
++        assertFalse(registry.begin("new", new Object()));
++        assertEquals(
++                SignInRequestRegistry.ActivityResultDisposition.DROP_AND_RELEASE,
++                registry.consumeLegacyActivityResult("old", call)
++        );
++        assertTrue(registry.begin("new", new Object()));
++    }
++
++    @Test
++    public void credentialManagerFallbackIsBlockedAfterAbandonment() {
++        SignInRequestRegistry registry = new SignInRequestRegistry();
++        Object call = new Object();
++
++        assertTrue(registry.begin("request", call));
++        assertTrue(registry.beginCredentialManagerPhase("request"));
++        assertTrue(registry.abandon("request").quarantined);
++        assertFalse(registry.beginCredentialManagerPhase("request"));
++        assertFalse(registry.begin("retry", new Object()));
++        assertTrue(registry.finishAbandonedFlow("request"));
++        assertTrue(registry.begin("retry", new Object()));
++    }
++
++    @Test
++    public void staleLegacyResultCannotTouchNewerRequest() {
++        SignInRequestRegistry registry = new SignInRequestRegistry();
++        Object oldCall = new Object();
++
++        assertTrue(registry.begin("old", oldCall));
++        assertTrue(registry.markLegacyActivityPending("old", oldCall));
++        assertTrue(registry.abandon("old").quarantined);
++        assertEquals(
++                SignInRequestRegistry.ActivityResultDisposition.DROP_AND_RELEASE,
++                registry.consumeLegacyActivityResult("old", oldCall)
++        );
++
++        Object newCall = new Object();
++        assertTrue(registry.begin("new", newCall));
++        assertEquals(
++                SignInRequestRegistry.ActivityResultDisposition.DROP,
++                registry.consumeLegacyActivityResult("old", oldCall)
++        );
++        assertFalse(registry.trySettle("old", oldCall));
++        assertTrue(registry.isRequestActive("new", newCall));
++    }
++
++    @Test
++    public void settlementIsExactlyOnce() {
++        SignInRequestRegistry registry = new SignInRequestRegistry();
++        Object call = new Object();
++
++        assertTrue(registry.begin("request", call));
++        assertTrue(registry.trySettle("request", call));
++        assertFalse(registry.trySettle("request", call));
++        assertNull(registry.destroy());
++    }
++
++    @Test
++    public void destroyRejectsOnlyAnUnsettledRequest() {
++        SignInRequestRegistry registry = new SignInRequestRegistry();
++        Object activeCall = new Object();
++
++        assertTrue(registry.begin("active", activeCall));
++        SignInRequestRegistry.Destruction destruction = registry.destroy();
++        assertNotNull(destruction);
++        assertEquals("active", destruction.requestId);
++        assertTrue(destruction.shouldRejectOriginalCall);
++
++        Object abandonedCall = new Object();
++        assertTrue(registry.begin("abandoned", abandonedCall));
++        assertTrue(registry.markLegacyActivityPending("abandoned", abandonedCall));
++        assertTrue(registry.abandon("abandoned").quarantined);
++        SignInRequestRegistry.Destruction abandonedDestruction = registry.destroy();
++        assertNotNull(abandonedDestruction);
++        assertFalse(abandonedDestruction.shouldRejectOriginalCall);
++    }
 +}
