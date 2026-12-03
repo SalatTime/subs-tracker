@@ -21,6 +21,8 @@ jobs:
     steps:
       - name: Check out source
         uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
 
 
       - name: Set up Node.js 24
@@ -149,6 +151,34 @@ jobs:
         run: |
           python3 scripts/patch-android-icons.py android/app/src/main/res
           python3 scripts/patch-android-theme.py android/app/src/main/res/values/styles.xml
+
+      - name: Print generated MainActivity lifecycle manifest attributes
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          import xml.etree.ElementTree as ET
+          from pathlib import Path
+
+          path = Path("android/app/src/main/AndroidManifest.xml")
+          if not path.is_file():
+              raise SystemExit(f"Generated manifest not found: {path}")
+          android = "{http://schemas.android.com/apk/res/android}"
+          root = ET.parse(path).getroot()
+          application = root.find("application")
+          if application is None:
+              raise SystemExit("Generated manifest has no application element")
+          activities = [
+              activity for activity in application.findall("activity")
+              if (activity.get(android + "name") or "").endswith("MainActivity")
+          ]
+          if not activities:
+              raise SystemExit("Generated manifest has no MainActivity entry")
+          for activity in activities:
+              print("MainActivity manifest diagnostics:")
+              print("  android:name=" + str(activity.get(android + "name")))
+              print("  android:launchMode=" + str(activity.get(android + "launchMode", "(not explicitly set; Android default)")))
+              print("  android:configChanges=" + str(activity.get(android + "configChanges", "(not explicitly set)")))
+          PY
 
       - name: Cache Gradle dependencies
         uses: actions/cache@v4
