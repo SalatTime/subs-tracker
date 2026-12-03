@@ -47,6 +47,9 @@ jobs:
       - name: Install npm dependencies
         run: npm install
 
+      - name: Verify installed capacitor-auth-manager native patch
+        run: node scripts/verify-auth-plugin-patch.mjs
+
       - name: Configure Google Sign-In Web client ID
         env:
           GOOGLE_WEB_CLIENT_ID: ${{ vars.GOOGLE_WEB_CLIENT_ID }}
