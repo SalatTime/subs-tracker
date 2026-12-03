@@ -775,8 +775,13 @@ $("googleSignIn").addEventListener("click", () => {
 });
 
 window.addEventListener("lopyra:google-signin-disabled", () => {
-  renderGoogleAccount(translate("googleSignInDisabled", locale));
+  const message = translate("googleSignInDisabled", locale);
+  renderGoogleAccount(message);
   $("googleCopyDiagnosticReport").hidden = false;
+  // A hung request must not trap the user in first-run onboarding.
+  $("welcomeGoogleSignIn").disabled = true;
+  $("welcomeStatus").textContent = message;
+  $("welcomeContinueWithoutAccount").disabled = false;
 });
 
 $("googleCopyDiagnosticReport").addEventListener("click", async () => {
