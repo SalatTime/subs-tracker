@@ -23,7 +23,7 @@ const pluginTests=await read("android/src/test/java/com/aoneahsan/capacitor_auth
 const pluginGradle=await read("android/build.gradle");
 for(const m of ['private static final String DIAGNOSTIC_TAG = "LopyraAuthNative";',"private static final SignInRequestRegistry signInRegistry","nativeAttemptToken","runOnMainThread","consumeLegacyActivityResultWithReceipt","protected Bundle saveInstanceState()","protected void restoreState(Bundle state)","protected void handleOnDestroy()",'"auth/busy"','"auth/abandoned"','"auth/activity-destroyed"']) assert.ok(plugin.includes(m),"Plugin.java missing "+m);
 for(const m of ["enum ActivityResultDisposition","DROP_AND_RELEASE","beginCredentialManagerPhase","finishAbandonedFlow","restoreLegacyQuarantine","synchronized boolean trySettle"]) assert.ok(registry.includes(m),"Registry missing "+m);
-assert.ok(launcher.includes("launch(String attemptToken,Intent intent,ResultHandler handler)"));
+assert.ok(launcher.includes("launch(String attemptToken, Intent intent, ResultHandler handler)"));
 assert.ok(google.includes("finishAbandonedFlow(attemptToken)")); assert.ok(google.includes("credentialManager.cancelPendingRequest(attemptToken)"));
 assert.ok(cm.includes("new CancellationSignal()"));assert.ok(cm.includes("signal.cancel()"));assert.ok(cm.includes("activityProvider.get()"));
 assert.ok(legacy.includes("activityProvider.get()"));assert.ok(manager.includes("Supplier<Activity> activityProvider"));assert.ok(factory.includes("Supplier<Activity> activityProvider"));
