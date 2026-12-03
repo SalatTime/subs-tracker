@@ -21,6 +21,15 @@ jobs:
       - name: Check out source
         uses: actions/checkout@v4
 
+
+      - name: Cache npm package downloads
+        uses: actions/cache@v4
+        with:
+          path: ~/.npm
+          key: ${{ runner.os }}-npm-${{ hashFiles('package.json') }}
+          restore-keys: |
+            ${{ runner.os }}-npm-
+
       - name: Set up Node.js 24
         uses: actions/setup-node@v4
         with:
@@ -48,6 +57,17 @@ jobs:
 
       - name: Install npm dependencies and apply patch-package
         run: npm install
+
+      - name: Run non-blocking npm security audit (high and critical)
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [ ! -f package-lock.json ]; then
+            echo "::warning::No lockfile was produced by npm install; generating a CI-only lockfile for this advisory audit."
+            npm install --package-lock-only --ignore-scripts --no-audit --no-fund
+          fi
+          npm audit --audit-level=high
+        continue-on-error: true
 
       - name: Verify patched capacitor-auth-manager source
         run: node scripts/verify-auth-plugin-patch.mjs
@@ -85,6 +105,16 @@ jobs:
         run: |
           python3 scripts/patch-android-icons.py android/app/src/main/res
           python3 scripts/patch-android-theme.py android/app/src/main/res/values/styles.xml
+
+      - name: Cache Gradle dependencies
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+          key: ${{ runner.os }}-gradle-${{ hashFiles('**/*.gradle*', '**/gradle-wrapper.properties') }}
+          restore-keys: |
+            ${{ runner.os }}-gradle-
 
       - name: Compile Android debug APK (no release signing key)
         run: |
