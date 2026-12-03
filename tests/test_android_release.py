@@ -21,6 +21,16 @@ MANIFEST_SPEC.loader.exec_module(MANIFEST_MODULE)
 
 
 class PrepareAndroidReleaseTests(unittest.TestCase):
+    def test_run_attempt_prevents_version_code_collision(self):
+        self.assertEqual(MODULE.calculate_versioning("42", "1"), (4201, "1.0.42", 42, 1))
+        self.assertEqual(MODULE.calculate_versioning("42", "2"), (4202, "1.0.42", 42, 2))
+        self.assertNotEqual(
+            MODULE.calculate_versioning("42", "1")[0],
+            MODULE.calculate_versioning("42", "2")[0]
+        )
+        with self.assertRaises(SystemExit):
+            MODULE.calculate_versioning("42", "100")
+
     def test_patches_version_and_adds_persistent_release_signing(self):
         with tempfile.TemporaryDirectory() as temp:
             temp_path = Path(temp)

@@ -29,6 +29,9 @@ jobs:
       - name: Check Google auth module syntax
         run: node --check src/platform/google-auth.mjs
 
+      - name: Check auth diagnostics module syntax
+        run: node --check src/platform/auth-diagnostics.mjs
+
       - name: Check Google OAuth setup script
         run: python3 -m py_compile scripts/google-auth-setup.py
 
@@ -43,3 +46,9 @@ jobs:
 
       - name: Test Android release-signing configuration
         run: python3 -m unittest tests/test_android_release.py
+
+      - name: Check Android release gate scripts
+        run: python3 -m py_compile scripts/check-android-mainactivity.py scripts/patch-google-diagnostics.py
+
+      - name: Test Android release and diagnostic gates
+        run: python3 -m unittest tests/test_android_release.py tests/test_main_activity_template.py tests/test_google_diagnostics.py

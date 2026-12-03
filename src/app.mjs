@@ -267,7 +267,9 @@ function showFirstRunWelcome() {
     const button = $("welcomeGoogleSignIn");
     button.disabled = !isGoogleSignInEnabled();
     if (button.disabled) {
-      $("welcomeStatus").textContent = translate("googleSetupRequired", locale);
+      $("welcomeStatus").textContent = isGoogleSignInConfigured()
+        ? translate("googleSignInDisabled", locale)
+        : translate("googleSetupRequired", locale);
     }
     $("welcomeDialog").showModal();
   } catch {

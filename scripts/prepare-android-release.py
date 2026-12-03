@@ -30,6 +30,20 @@ def write_github_env(name: str, value: str) -> None:
         handle.write(f"{name}={value}\n")
 
 
+def calculate_versioning(run_number_raw: str, run_attempt_raw: str):
+    try:
+        run_number = int(run_number_raw)
+        run_attempt = int(run_attempt_raw)
+    except ValueError:
+        fail("LOPYRA_RUN_NUMBER and LOPYRA_RUN_ATTEMPT must be integers.")
+    if run_number < 1 or run_attempt < 1 or run_attempt > 99:
+        fail("LOPYRA_RUN_NUMBER must be positive and LOPYRA_RUN_ATTEMPT must be between 1 and 99.")
+    version_code = run_number * 100 + run_attempt
+    if version_code < 1 or version_code > 2_100_000_000:
+        fail("Computed versionCode is outside Android's supported range.")
+    return version_code, f"1.0.{run_number}", run_number, run_attempt
+
+
 def main() -> None:
     if len(sys.argv) != 2:
         fail("Usage: prepare-android-release.py android/app/build.gradle")
@@ -87,18 +101,9 @@ def main() -> None:
     gradle = gradle_path.read_text(encoding="utf-8")
     run_number_raw = os.environ.get("LOPYRA_RUN_NUMBER", "")
     run_attempt_raw = os.environ.get("LOPYRA_RUN_ATTEMPT", "")
-    try:
-        run_number = int(run_number_raw)
-        run_attempt = int(run_attempt_raw)
-    except ValueError:
-        fail("LOPYRA_RUN_NUMBER and LOPYRA_RUN_ATTEMPT must be integers.")
-    if run_number < 1 or run_attempt < 1 or run_attempt > 99:
-        fail("LOPYRA_RUN_NUMBER must be positive and LOPYRA_RUN_ATTEMPT must be between 1 and 99.")
-    # The final two digits encode the workflow retry attempt, avoiding Play versionCode collisions.
-    version_code = run_number * 100 + run_attempt
-    if version_code < 1 or version_code > 2_100_000_000:
-        fail("Computed versionCode is outside Android's supported range.")
-    version_name = f"1.0.{run_number}"
+    version_code, version_name, run_number, run_attempt = calculate_versioning(
+        run_number_raw, run_attempt_raw
+    )
 
     code_matches = list(re.finditer(r"(?m)^([ \t]*)versionCode[ \t]+\d+[ \t]*$", gradle))
     name_matches = list(re.finditer(r'(?m)^([ \t]*)versionName[ \t]+"[^"]*"[ \t]*$', gradle))

@@ -97,3 +97,8 @@ Then open `http://localhost:8000`.
 ## Brand identity
 
 The Android launcher name remains **Lopyra**. For a public store listing, use **Lopyra: Subscriptions & Bills** as the descriptive title. See [BRAND.md](BRAND.md) for the naming rationale, palette, icon safe zones and asset generation.
+
+
+## 1.0.84 release readiness
+
+The release is blocked by native P0 work and device evidence. See [the 1.0.84 release-gate decision](docs/1.0.84-release-gates.md). A passing unit test or CI run is not evidence of Google sign-in, WebView backup exclusion or a real 1.0.80 upgrade.

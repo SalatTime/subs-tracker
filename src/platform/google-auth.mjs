@@ -115,9 +115,10 @@ export async function signInWithGoogle(storage = localStorage) {
     throw disabled;
   }
   try {
-    const { auth, AuthProvider, nativePlugin } = await authManager(correlationId);
     const preflight = inspectGoogleAuthPreflight({
-      auth, nativePlugin, googleProvider: AuthProvider.GOOGLE
+      auth: authManagerInstance,
+      nativePlugin: CapacitorAuthManager,
+      googleProvider: AuthProvider.GOOGLE
     });
     if (!preflight.ok) {
       const error = new Error("Google authentication bridge preflight failed.");
@@ -127,6 +128,7 @@ export async function signInWithGoogle(storage = localStorage) {
       throw error;
     }
     authDiagnostic("js-preflight", correlationId);
+    const { auth } = await authManager(correlationId);
     authDiagnostic("sign-in-start", correlationId);
 
     // Forward the trace ID through plugin options. Native echo/logging requires the owned
