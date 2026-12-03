@@ -62,7 +62,7 @@ const lifecycleTestNames = [
   "staleR1CleanupCannotClearR2StateAfterR2Admission",
   "legacyCallbackFromR1NeverUsesR2HandlerAfterDeterministicInterleaving"
 ];
-assert.equal((lifecycleTests.match(/@Test\\b/g) || []).length, lifecycleTestNames.length, "Unexpected lifecycle interleaving test count.");
+assert.equal((lifecycleTests.match(/@Test\b/g) || []).length, lifecycleTestNames.length, "Unexpected lifecycle interleaving test count.");
 for (const name of lifecycleTestNames) assert.ok(lifecycleTests.includes(name), "Lifecycle test missing " + name);
 const bytes=Buffer.from(patch,"utf8");
 const sha=createHash("sha1").update(`blob ${bytes.length}\0`).update(bytes).digest("hex");
