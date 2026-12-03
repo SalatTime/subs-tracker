@@ -95,6 +95,7 @@ jobs:
         run: |
           cd android/app/build/outputs/apk/debug
           sha256sum app-debug.apk > app-debug.apk.sha256
+          cat app-debug.apk.sha256
 
       - name: Print Debug APK metadata and verify signature
         shell: bash
