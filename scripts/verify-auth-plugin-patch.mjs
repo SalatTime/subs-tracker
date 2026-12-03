@@ -19,6 +19,8 @@ const legacy=await read("android/src/main/java/com/aoneahsan/capacitor_auth_mana
 const manager=await read("android/src/main/java/com/aoneahsan/capacitor_auth_manager/CapacitorAuthManager.java");
 const factory=await read("android/src/main/java/com/aoneahsan/capacitor_auth_manager/ProviderFactory.java");
 const tests=await read("android/src/test/java/com/aoneahsan/capacitor_auth_manager/SignInRequestRegistryTest.java");
+const pluginTests=await read("android/src/test/java/com/aoneahsan/capacitor_auth_manager/CapacitorAuthManagerPluginThreadTest.java");
+const pluginGradle=await read("android/build.gradle");
 for(const m of ['private static final String DIAGNOSTIC_TAG = "LopyraAuthNative";',"new SignInRequestRegistry()","signInRegistry.consumeLegacyActivityResult(requestId,call)","signInRegistry.trySettle(requestId,call)","public void abandonSignIn(PluginCall call)","native-late-result-dropped","protected void handleOnDestroy()",'"auth/busy"','"auth/abandoned"','"auth/activity-destroyed"'])assert.ok(plugin.includes(m),"Plugin.java missing "+m);
 for(const m of ["enum ActivityResultDisposition","DROP_AND_RELEASE","beginCredentialManagerPhase","finishAbandonedFlow","synchronized boolean trySettle"])assert.ok(registry.includes(m),"Registry missing "+m);
 assert.ok(launcher.includes("launch(String requestId, Intent intent, ResultHandler handler)"));
@@ -42,8 +44,16 @@ for (const name of expectedTests) {
 }
 const patch=await readFile(new URL("../patches/capacitor-auth-manager+3.2.2.patch",import.meta.url),"utf8");
 for(const m of ["SignInRequestRegistry.java","SignInRequestRegistryTest.java","native-late-result-dropped","CancellationSignal"])assert.ok(patch.includes(m),"Patch file missing "+m);
+const expectedPluginTests = [
+  "signInEntryPointExecutesManagerOnMainThread",
+  "settlementFromWorkerRunsOnMainThreadExactlyOnce"
+];
+assert.equal((pluginTests.match(/@Test\\b/g) || []).length, expectedPluginTests.length, "Unexpected plugin thread test count.");
+for (const name of expectedPluginTests) assert.ok(pluginTests.includes(name), "Plugin thread test missing " + name);
+assert.ok(pluginGradle.includes('testImplementation "org.robolectric:robolectric:4.14.1"'));
+assert.ok(pluginGradle.includes('testImplementation "org.mockito:mockito-core:5.14.2"'));
 const bytes=Buffer.from(patch,"utf8");
 const sha=createHash("sha1").update(`blob ${bytes.length}\0`).update(bytes).digest("hex");
-assert.equal(sha,"b737efe9b628a933662025b3d90a43485050b13d","The checked-in native auth patch differs from the reviewed patch.");
+assert.equal(sha,"79e7d37568489ef61e4495ee5612a30c7f61b78c","The checked-in native auth patch differs from the reviewed patch.");
 const ph=createHash("sha256").update(plugin,"utf8").digest("hex"),rh=createHash("sha256").update(registry,"utf8").digest("hex");
 console.log(`Verified capacitor-auth-manager@3.2.2 native registry; patch_git_blob_sha1=${sha}; plugin_java_sha256=${ph}; registry_java_sha256=${rh}`);

@@ -1170,3 +1170,146 @@ new file mode 100644
 +        assertTrue(registry.begin("retry", new Object()));
 +    }
 +}
+
+diff --git a/node_modules/capacitor-auth-manager/android/build.gradle b/node_modules/capacitor-auth-manager/android/build.gradle
+--- a/node_modules/capacitor-auth-manager/android/build.gradle
++++ b/node_modules/capacitor-auth-manager/android/build.gradle
+@@ -68,5 +68,7 @@
+ 
+     
+     testImplementation "junit:junit:$junitVersion"
+    testImplementation "org.robolectric:robolectric:4.14.1"
+    testImplementation "org.mockito:mockito-core:5.14.2"
+     androidTestImplementation "androidx.test.ext:junit:$androidxJunitVersion"
+     androidTestImplementation "androidx.test.espresso:espresso-core:$androidxEspressoCoreVersion"
+
+diff --git a/node_modules/capacitor-auth-manager/android/src/test/java/com/aoneahsan/capacitor_auth_manager/CapacitorAuthManagerPluginThreadTest.java b/node_modules/capacitor-auth-manager/android/src/test/java/com/aoneahsan/capacitor_auth_manager/CapacitorAuthManagerPluginThreadTest.java
+new file mode 100644
+--- /dev/null
++++ b/node_modules/capacitor-auth-manager/android/src/test/java/com/aoneahsan/capacitor_auth_manager/CapacitorAuthManagerPluginThreadTest.java
+@@ -0,0 +1,125 @@
++package com.aoneahsan.capacitor_auth_manager;
++
++import static org.junit.Assert.assertNotNull;
++import static org.junit.Assert.assertTrue;
++import static org.mockito.ArgumentMatchers.any;
++import static org.mockito.ArgumentMatchers.eq;
++import static org.mockito.Mockito.doAnswer;
++import static org.mockito.Mockito.mock;
++import static org.mockito.Mockito.times;
++import static org.mockito.Mockito.verify;
++import static org.mockito.Mockito.when;
++
++import android.os.Looper;
++
++import com.getcapacitor.Bridge;
++import com.getcapacitor.JSObject;
++import com.getcapacitor.PluginCall;
++
++import java.lang.reflect.Field;
++import java.util.concurrent.atomic.AtomicBoolean;
++import java.util.concurrent.atomic.AtomicReference;
++
++import org.junit.Before;
++import org.junit.Test;
++import org.junit.runner.RunWith;
++import org.robolectric.RobolectricTestRunner;
++import org.robolectric.Shadows;
++import org.robolectric.annotation.Config;
++import org.robolectric.annotation.LooperMode;
++
++@RunWith(RobolectricTestRunner.class)
++@Config(sdk = 35)
++@LooperMode(LooperMode.Mode.PAUSED)
++public class CapacitorAuthManagerPluginThreadTest {
++
++    private CapacitorAuthManagerPlugin plugin;
++    private Bridge bridge;
++    private CapacitorAuthManager manager;
++
++    @Before
++    public void setUp() throws Exception {
++        plugin = new CapacitorAuthManagerPlugin();
++        bridge = mock(Bridge.class);
++        manager = mock(CapacitorAuthManager.class);
++        plugin.setBridge(bridge);
++
++        Field field = CapacitorAuthManagerPlugin.class.getDeclaredField("implementation");
++        field.setAccessible(true);
++        field.set(plugin, manager);
++    }
++
++    private PluginCall newSignInCall() throws Exception {
++        PluginCall call = mock(PluginCall.class);
++        JSObject options = new JSObject();
++        options.put("diagnosticCorrelationId", "123e4567-e89b-12d3-a456-426614174000");
++        JSObject data = new JSObject();
++        data.put("provider", "google");
++        data.put("options", options);
++        when(call.getString("provider")).thenReturn("google");
++        when(call.getObject("credentials")).thenReturn(new JSObject());
++        when(call.getObject("options")).thenReturn(options);
++        when(call.getData()).thenReturn(data);
++        return call;
++    }
++
++    @Test
++    public void signInEntryPointExecutesManagerOnMainThread() throws Exception {
++        PluginCall call = newSignInCall();
++        AtomicBoolean managerEnteredOnMain = new AtomicBoolean(false);
++        doAnswer(invocation -> {
++            managerEnteredOnMain.set(Looper.myLooper() == Looper.getMainLooper());
++            return null;
++        }).when(manager).signIn(
++                eq("google"),
++                any(JSObject.class),
++                any(JSObject.class),
++                any(CapacitorAuthManager.AuthCallback.class)
++        );
++
++        Thread pluginThread = new Thread(() -> plugin.signIn(call), "CapacitorPlugins-test");
++        pluginThread.start();
++        pluginThread.join();
++
++        Shadows.shadowOf(Looper.getMainLooper()).idle();
++        assertTrue("signIn must enter the manager on Android's main thread", managerEnteredOnMain.get());
++    }
++
++    @Test
++    public void settlementFromWorkerRunsOnMainThreadExactlyOnce() throws Exception {
++        PluginCall call = newSignInCall();
++        AtomicReference<CapacitorAuthManager.AuthCallback<JSObject>> callback = new AtomicReference<>();
++        doAnswer(invocation -> {
++            callback.set(invocation.getArgument(3));
++            return null;
++        }).when(manager).signIn(
++                eq("google"),
++                any(JSObject.class),
++                any(JSObject.class),
++                any(CapacitorAuthManager.AuthCallback.class)
++        );
++
++        plugin.signIn(call);
++        Shadows.shadowOf(Looper.getMainLooper()).idle();
++        assertNotNull("the plugin must start the native sign-in", callback.get());
++
++        AtomicBoolean resolveEnteredOnMain = new AtomicBoolean(false);
++        doAnswer(invocation -> {
++            resolveEnteredOnMain.set(Looper.myLooper() == Looper.getMainLooper());
++            return null;
++        }).when(call).resolve(any(JSObject.class));
++
++        Thread callbackThread = new Thread(() -> {
++            callback.get().onResult(CapacitorAuthManager.AuthResult.success(new JSObject()));
++            callback.get().onResult(CapacitorAuthManager.AuthResult.success(new JSObject()));
++        }, "CredentialManager-callback-test");
++        callbackThread.start();
++        callbackThread.join();
++
++        Shadows.shadowOf(Looper.getMainLooper()).idle();
++
++        assertTrue("PluginCall.resolve must run on the main thread", resolveEnteredOnMain.get());
++        verify(call, times(1)).resolve(any(JSObject.class));
++        verify(bridge, times(1)).releaseCall(call);
++    }
++}
