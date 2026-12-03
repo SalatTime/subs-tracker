@@ -187,7 +187,7 @@ Optionally inspect the APK signer and metadata on the workstation (set `ANDROID_
 
 The CI Debug build is expected to show package `com.salattime.lopyra`, `versionCode=1`, `versionName=1.0`, and an `Android Debug` certificate. The certificate fingerprint is tied to that CI build; verify the exact artifact rather than hardcoding a fingerprint from another run.
 
-**Mandatory backup gate immediately before uninstall.** This block rechecks the two external copies and requires an explicit typed confirmation. Do not bypass it:
+**WARNING — the next `adb uninstall` permanently removes Lopyra 1.0.83 and its private app data from this phone.** The JSON export is partial, not a full-app backup. Do not run the command unless the JSON file has been verified on this computer, both separate external copies exist and match it, and any unexported state has been separately recorded or is disposable. **Mandatory backup gate immediately before uninstall:** this block rechecks the host-computer files and requires an explicit typed confirmation. Do not bypass it:
 
 ```bash
 if test -s "$BACKUP_JSON" &&
@@ -258,6 +258,8 @@ Before importing, unlock the phone and open **Samsung My Files → Internal stor
 
 ## 4. Capture authentication-only log lines and start the Google Sign-In diagnostic flow
 
+The native Java patch emits events using the actual Logcat tag `LopyraAuthNative`. The JavaScript source `src/platform/google-auth.mjs` emits `console.info("[Lopyra Google Auth]", event)`: `[Lopyra Google Auth]` is the **message prefix**, not a Logcat tag. Android WebView console messages are surfaced under the `chromium` Logcat tag. The Python filter below matches the native tag, the JavaScript message prefix and the exact stage names emitted by the source; the native-only command intentionally excludes JavaScript events.
+
 Clear the old Android log buffers immediately before the test:
 
 ```bash
@@ -298,7 +300,7 @@ While logging is running, unlock the phone, launch Lopyra if necessary, navigate
 
 ## 5. Uninstall Debug after the test
 
-After all Debug evidence has been collected, recheck the external JSON copies immediately before removing Debug:
+After all Debug evidence has been collected, recheck the external JSON copies immediately before removing Debug. **WARNING — the next `adb uninstall` permanently removes the Debug app's private data, including the synthetic test subscription and any state created during testing.** Only the preverified JSON fields (subscriptions, budget and locale) can be restored; do not run this command if other test state must be retained.
 
 ```bash
 if test -s "$BACKUP_JSON" &&
@@ -348,7 +350,7 @@ adb -s "$SERIAL" push "$BACKUP_JSON" /sdcard/Download/lopyra-1.0.83-before-debug
 adb -s "$SERIAL" shell ls -l /sdcard/Download/lopyra-1.0.83-before-debug.json
 ```
 
-On the phone, use **Import JSON** and select the file from Downloads. Confirm the expected subscriptions, budget and locale. Reconfigure/check reminder settings, notification permissions and Google account-link state separately because they are not contained in this JSON export. Keep the two external copies unchanged.
+After the push, open **Samsung My Files → Internal storage → Download** and verify that `lopyra-1.0.83-before-debug.json` is visible and has a non-zero size matching the workstation file. If it is missing from My Files, stop and transfer it again through MTP/USB file transfer; do not attempt import until the file is visible. Then use **Import JSON** and select the file from Downloads. Confirm the expected subscriptions, budget and locale. Reconfigure/check reminder settings, notification permissions and Google account-link state separately because they are not contained in this JSON export. Keep the two external copies unchanged.
 
 ## 7. Restore Samsung security settings and stop conditions
 
