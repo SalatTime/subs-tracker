@@ -21,9 +21,6 @@ jobs:
         with:
           node-version: 24
 
-      - name: Generate CI-only npm lockfile for cache key
-        run: npm install --package-lock-only --ignore-scripts --no-audit --no-fund
-
       - name: Cache npm package downloads
         uses: actions/cache@v4
         with:
@@ -34,15 +31,15 @@ jobs:
             ${{ runner.os }}-npm-${{ github.event_name == 'pull_request' && 'pr' || 'release' }}-
 
       - name: Install npm dependencies
-        run: npm install
+        run: npm ci
 
       - name: Trace tar dependency chain for security triage
         shell: bash
         run: |
           echo "npm ls tar --all"
-          npm ls tar --all || true
+          npm ls tar --all
           echo "npm explain tar"
-          npm explain tar || true
+          npm explain tar
 
       - name: Enforce npm security audit (high and critical)
         run: npm audit --package-lock-only --audit-level=high

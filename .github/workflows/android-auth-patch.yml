@@ -27,9 +27,6 @@ jobs:
         with:
           node-version: 24
 
-      - name: Generate CI-only npm lockfile for cache key
-        run: npm install --package-lock-only --ignore-scripts --no-audit --no-fund
-
       - name: Cache npm package downloads
         uses: actions/cache@v4
         with:
@@ -60,7 +57,7 @@ jobs:
           "$SDKMANAGER" --install "platform-tools" "platforms;android-36" "build-tools;35.0.0" "build-tools;36.0.0"
 
       - name: Install npm dependencies and apply patch-package
-        run: npm install
+        run: npm ci
 
       - name: Enforce npm security audit (high and critical)
         run: npm audit --package-lock-only --audit-level=high
@@ -108,9 +105,7 @@ jobs:
           path: |
             ~/.gradle/caches
             ~/.gradle/wrapper
-          key: ${{ runner.os }}-gradle-${{ github.event_name == 'pull_request' && 'pr' || 'release' }}-${{ hashFiles('**/*.gradle*', '**/gradle-wrapper.properties') }}
-          restore-keys: |
-            ${{ runner.os }}-gradle-${{ github.event_name == 'pull_request' && 'pr' || 'release' }}-
+          key: ${{ runner.os }}-gradle-${{ github.event_name == 'pull_request' && 'pr' || 'release' }}-${{ hashFiles('**/*.gradle*') }}-${{ hashFiles('**/gradle-wrapper.properties') }}
 
       - name: Compile Android debug APK (no release signing key)
         run: |
