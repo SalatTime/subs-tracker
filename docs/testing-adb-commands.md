@@ -55,6 +55,8 @@ export RELEASE_1083_APK="$PWD/release/lopyra-1.0.83.apk"  # leave empty only if 
 export BACKUP_JSON="$PWD/backup/lopyra-1.0.83-before-debug.json"
 export BACKUP_COPY="$PWD/lopyra-qa-backups/lopyra-1.0.83-before-debug-copy1.json"
 export BACKUP_COPY_2="/path/on/SEPARATE-DRIVE/lopyra-1.0.83-before-debug-copy2.json"
+# Populated and recorded immediately after exporting/copying the JSON below.
+export EXPECTED_BACKUP_SHA256=""
 export PACKAGE="com.salattime.lopyra"
 ```
 
@@ -81,7 +83,11 @@ On the phone, open Lopyra 1.0.83 and use the app's visible **Export JSON** actio
 
 ### Understand exactly what the JSON contains
 
-The `downloadBackup()` implementation in `src/app.mjs` writes a JSON object with `app`, `version`, `createdAt`, `locale`, `budget` and `subscriptions`. The visible Import action parses the file with `parseBackupDocument()` and writes the subscriptions, budget and locale keys through `writeStorageAtomically()`. The imported subscription list **replaces the current list; it is not merged**. A valid budget in the file replaces the current budget; if budget is absent, the current budget remains. A supported locale replaces the current locale; a missing/unsupported locale leaves the current locale unchanged. `app`, `version` and `createdAt` are envelope metadata only. Subscription records are normalized to the supported fields (`id`, `name`, `price`, `currency`, `cycle`, `date`, `category`, `trialEndDate`); unknown extra properties are discarded. This matches `src/storage/subscriptions.mjs`, which validates/normalizes imported records before storage. Because the phone currently has the previously released 1.0.83 binary, inspect its actual exported file rather than assuming its schema/coverage is identical to the PR branch. This JSON does **not** back up reminder enabled/settings, scheduled notification IDs/alarms, notification permission/exact-alarm state, Google profile/auth state or arbitrary other localStorage/WebView data.
+The `downloadBackup()` implementation in `src/app.mjs` writes a JSON object with `app`, `version`, `createdAt`, `locale`, `budget` and `subscriptions`. The visible Import action parses the file with `parseBackupDocument()` and writes the subscriptions, budget and locale keys through `writeStorageAtomically()`. The imported subscription list **replaces the current list; it is not merged**. A valid budget in the file replaces the current budget; if budget is absent, the current budget remains. A supported locale replaces the current locale; a missing/unsupported locale leaves the current locale unchanged. `app`, `version` and `createdAt` are envelope metadata only. Subscription records are normalized to the supported fields (`id`, `name`, `price`, `currency`, `cycle`, `date`, `category`, `trialEndDate`); unknown extra properties are discarded. This matches `src/storage/subscriptions.mjs`, which validates/normalizes imported records before storage.
+
+### Import validation and rollback limits
+
+The code parses/normalizes the JSON and validates an included budget before starting the storage write transaction. `writeStorageAtomically()` first snapshots the previous values of the three keys, then writes subscriptions, budget and locale. If one of those storage write/remove operations throws, it attempts to clear the partial values and restore the snapshots. This is a **best-effort rollback, not an unconditional guarantee**: if cleanup or restoration itself fails, the helper throws `Storage transaction failed and rollback was incomplete.` The UI catches that error and displays only a generic import error, so the user cannot infer from the UI message whether rollback fully succeeded. Any UI work after the storage transaction returns is also outside the rollback block; a later UI error does not automatically revert successfully committed storage. If import reports an error, do not uninstall or overwrite the backup. Reopen the app, inspect subscriptions/budget/locale against the pre-import record, and treat an uncertain result as failed/undetermined. Keep both external JSON copies intact. Because the phone currently has the previously released 1.0.83 binary, inspect its actual exported file rather than assuming its schema/coverage is identical to the PR branch. This JSON does **not** back up reminder enabled/settings, scheduled notification IDs/alarms, notification permission/exact-alarm state, Google profile/auth state or arbitrary other localStorage/WebView data.
 
 Before uninstalling, manually record any of those excluded items that matter to your QA setup. They cannot be restored from this JSON file.
 
@@ -152,7 +158,19 @@ else
 fi
 ```
 
-All three SHA-256 values must match, and both copies must be stored outside the phone/app. Keep the second copy on separate storage. **Stop here** if export, JSON validation, record comparison, copy, or checksum comparison fails.
+All three SHA-256 values must match, and both copies must be stored outside the phone/app. Keep the second copy on separate storage. The digest printed for `BACKUP_JSON` is the export-time reference hash. Set and print it now, then copy the full 64-character value into the QA record separately from the JSON file:
+
+```bash
+if command -v sha256sum >/dev/null 2>&1; then
+  EXPECTED_BACKUP_SHA256="$(sha256sum "$BACKUP_JSON" | awk '{print $1}')"
+else
+  EXPECTED_BACKUP_SHA256="$(shasum -a 256 "$BACKUP_JSON" | awk '{print $1}')"
+fi
+export EXPECTED_BACKUP_SHA256
+printf 'Record this export-time SHA-256 separately: %s\\n' "$EXPECTED_BACKUP_SHA256"
+```
+
+Keep the terminal session open so the variable remains available. If you open a new terminal later, paste the recorded digest into `EXPECTED_BACKUP_SHA256` before continuing. Before every later import, calculate the workstation JSON hash again and compare it with this recorded value; also verify the copied phone file as described below. SHA-256 detects a later alteration/truncation relative to the recorded digest; it does not prove that the original export was complete or semantically valid. **Stop here** if export, JSON validation, record comparison, copy, or checksum comparison fails.
 
 ## 2. Verify the downloaded Debug APK and uninstall Release 1.0.83
 
@@ -212,7 +230,7 @@ The uninstall must return `Success`. It removes the app's private local data; th
 
 ## 3. Install the CI Debug APK as a fresh install
 
-Do **not** use `adb install -r`. The package should already be uninstalled. ADB's `-t` option means **allow test packages** and is required when the APK's packaged manifest has `android:testOnly="true"`; it does not bypass signature or versionCode checks. AGP's manifest merger injects `android:testOnly="true"` when its `TEST_ONLY` mode is enabled (for example, the Android Studio Run/test-only install path). This attribute is **not guaranteed for every Debug APK or every `assembleDebug` invocation**. The PR's current CI workflow runs `./gradlew assembleDebug` without explicitly enabling that mode, so do not assert this exact CI APK has the attribute until its packaged manifest is inspected. Using `-t` for this Debug install is valid regardless:
+Do **not** use `adb install -r`. The package should already be uninstalled. ADB's `-t` option means **allow test packages** and is required when the APK's packaged manifest has `android:testOnly="true"`; it does not bypass signature or versionCode checks. At the Package Manager level, this flag is only needed to pass the test-only check when the packaged manifest actually marks the APK as test-only. If `android:testOnly` is absent, `-t` is simply redundant/harmless: it does not change the APK, set `testOnly`, weaken signature checks or bypass versionCode rules. AGP/Android Studio can produce test-only APKs for Run/test workflows, but the attribute is **not guaranteed for every Debug APK or every `assembleDebug` invocation**. The PR's current CI workflow runs `./gradlew assembleDebug` without explicitly enabling that mode, so inspect this exact APK manifest rather than assuming the attribute is present. Using `-t` remains safe either way. References: [ADB install options](https://developer.android.com/tools/adb#install) · [AOSP PackageManager `INSTALL_ALLOW_TEST`](https://android.googlesource.com/platform/frameworks/base/+/refs/heads/main/core/java/android/content/pm/PackageManager.java) · [AOSP installer testOnly check](https://android.googlesource.com/platform/frameworks/base/+/refs/heads/main/services/core/java/com/android/server/pm/InstallPackageHelper.java).
 
 ```bash
 adb -s "$SERIAL" install -t "$DEBUG_APK"
@@ -250,15 +268,25 @@ To import the JSON into the Debug installation, copy it to the phone's public Do
 
 ```bash
 test -s "$BACKUP_JSON" || { echo "STOP: source JSON is missing on this computer."; exit 1; }
+ACTUAL_BACKUP_SHA256="$(if command -v sha256sum >/dev/null 2>&1; then sha256sum "$BACKUP_JSON" | awk '{print $1}'; else shasum -a 256 "$BACKUP_JSON" | awk '{print $1}'; fi)"
+if [ -z "$EXPECTED_BACKUP_SHA256" ] || [ "$ACTUAL_BACKUP_SHA256" != "$EXPECTED_BACKUP_SHA256" ]; then
+  echo "STOP: workstation JSON SHA-256 does not match the recorded export-time digest."
+  exit 1
+fi
 adb -s "$SERIAL" push "$BACKUP_JSON" /sdcard/Download/lopyra-1.0.83-before-debug.json
 adb -s "$SERIAL" shell ls -l /sdcard/Download/lopyra-1.0.83-before-debug.json
+DEVICE_BACKUP_SHA256="$(adb -s "$SERIAL" shell sha256sum /sdcard/Download/lopyra-1.0.83-before-debug.json | tr -d '\\r' | awk '{print $1}')"
+if [ "$DEVICE_BACKUP_SHA256" != "$EXPECTED_BACKUP_SHA256" ]; then
+  echo "STOP: copied phone JSON SHA-256 does not match the recorded export-time digest."
+  exit 1
+fi
 ```
 
 Before importing, unlock the phone and open **Samsung My Files → Internal storage → Download**. Confirm that `lopyra-1.0.83-before-debug.json` is visibly listed and has a non-zero size consistent with the workstation copy. The `adb shell ls` check confirms the path exists, but the manual My Files check confirms it is visible through Samsung's file UI on this Android 13/14 device. If the file is not visible, **stop**; do not try the app import yet. Copy it again using MTP/USB file transfer into the phone's `Download` folder, refresh My Files and verify it there first. Then use the app's visible **Import JSON** action and select `lopyra-1.0.83-before-debug.json` from Downloads. **Import replaces the current subscription list; it is not a merge.** The synthetic subscription created during the fresh-install check will be removed unless it is included in the imported JSON, so record it as a separate test result before importing. Confirm subscriptions, budget and locale that are present in the export. Reminders and Google profile are not restored by this JSON.
 
 ## 4. Capture authentication-only log lines and start the Google Sign-In diagnostic flow
 
-The native Java patch emits events using the actual Logcat tag `LopyraAuthNative`. The JavaScript source `src/platform/google-auth.mjs` emits `console.info("[Lopyra Google Auth]", event)`: `[Lopyra Google Auth]` is the **message prefix**, not a Logcat tag. Android WebView console messages are surfaced under the `chromium` Logcat tag. The Python filter below matches the native tag, the JavaScript message prefix and the exact stage names emitted by the source; the native-only command intentionally excludes JavaScript events.
+The native Java patch emits events using the actual Logcat tag `LopyraAuthNative`. The patch defines that exact value in `DIAGNOSTIC_TAG` and uses it in `Log.i` and `Log.w`. The JavaScript source `src/platform/google-auth.mjs` emits `console.info("[Lopyra Google Auth]", event)`: `[Lopyra Google Auth]` is the **message prefix**, not a Logcat tag. Android WebView console messages are surfaced under the `chromium` Logcat tag. The Python filter below matches the native tag, the JavaScript message prefix and the exact stage names emitted by the source; the native-only command intentionally excludes JavaScript events. `src/platform/auth-diagnostics.mjs` sets `AUTH_SIGN_IN_TIMEOUT_MS = 60000`; at 60 seconds `google-auth.mjs` emits `sign-in-timeout-possible-hang`, which is explicitly included in the filter below.
 
 Clear the old Android log buffers immediately before the test:
 
@@ -346,8 +374,18 @@ Copy the external JSON back to Downloads, then import it through the app UI:
 
 ```bash
 test -s "$BACKUP_JSON" || { echo "STOP: source JSON is missing on this computer."; exit 1; }
+ACTUAL_BACKUP_SHA256="$(if command -v sha256sum >/dev/null 2>&1; then sha256sum "$BACKUP_JSON" | awk '{print $1}'; else shasum -a 256 "$BACKUP_JSON" | awk '{print $1}'; fi)"
+if [ -z "$EXPECTED_BACKUP_SHA256" ] || [ "$ACTUAL_BACKUP_SHA256" != "$EXPECTED_BACKUP_SHA256" ]; then
+  echo "STOP: workstation JSON SHA-256 does not match the recorded export-time digest."
+  exit 1
+fi
 adb -s "$SERIAL" push "$BACKUP_JSON" /sdcard/Download/lopyra-1.0.83-before-debug.json
 adb -s "$SERIAL" shell ls -l /sdcard/Download/lopyra-1.0.83-before-debug.json
+DEVICE_BACKUP_SHA256="$(adb -s "$SERIAL" shell sha256sum /sdcard/Download/lopyra-1.0.83-before-debug.json | tr -d '\\r' | awk '{print $1}')"
+if [ "$DEVICE_BACKUP_SHA256" != "$EXPECTED_BACKUP_SHA256" ]; then
+  echo "STOP: copied phone JSON SHA-256 does not match the recorded export-time digest."
+  exit 1
+fi
 ```
 
 After the push, open **Samsung My Files → Internal storage → Download** and verify that `lopyra-1.0.83-before-debug.json` is visible and has a non-zero size matching the workstation file. If it is missing from My Files, stop and transfer it again through MTP/USB file transfer; do not attempt import until the file is visible. Then use **Import JSON** and select the file from Downloads. Confirm the expected subscriptions, budget and locale. Reconfigure/check reminder settings, notification permissions and Google account-link state separately because they are not contained in this JSON export. Keep the two external copies unchanged.
