@@ -1015,7 +1015,7 @@ diff --git a/node_modules/capacitor-auth-manager/android/src/test/java/com/aonea
 new file mode 100644
 --- /dev/null
 +++ b/node_modules/capacitor-auth-manager/android/src/test/java/com/aoneahsan/capacitor_auth_manager/SignInRequestRegistryTest.java
-@@ -0,0 +1,131 @@
+@@ -0,0 +1,154 @@
 +package com.aoneahsan.capacitor_auth_manager;
 +
 +import static org.junit.Assert.assertEquals;
@@ -1145,5 +1145,28 @@ new file mode 100644
 +        SignInRequestRegistry.Destruction abandonedDestruction = registry.destroy();
 +        assertNotNull(abandonedDestruction);
 +        assertFalse(abandonedDestruction.shouldRejectOriginalCall);
++    }
++
++    /**
++     * Models abandonSignIn() while Credential Manager is pending: the abandoned request
++     * must remain quarantined and must not be allowed to re-enter the Credential Manager phase.
++     */
++    @Test
++    public void abandonSignInDuringCredentialManagerPhasePreventsCredentialManagerRestart() {
++        SignInRequestRegistry registry = new SignInRequestRegistry();
++        Object call = new Object();
++
++        assertTrue(registry.begin("request", call));
++        assertTrue(registry.beginCredentialManagerPhase("request"));
++
++        SignInRequestRegistry.Abandonment abandoned = registry.abandon("request");
++        assertTrue(abandoned.accepted);
++        assertTrue(abandoned.shouldRejectOriginalCall);
++        assertTrue(abandoned.quarantined);
++
++        assertFalse(registry.beginCredentialManagerPhase("request"));
++        assertFalse(registry.begin("retry", new Object()));
++        assertTrue(registry.finishAbandonedFlow("request"));
++        assertTrue(registry.begin("retry", new Object()));
 +    }
 +}
