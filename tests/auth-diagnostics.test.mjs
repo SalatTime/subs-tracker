@@ -2,8 +2,8 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import {
-  appendAuthDiagnosticEvent, buildAuthDiagnosticReport, clearAuthDiagnosticEvents,
-  createAuthCorrelationId, getAndroidDeviceSummary, inspectGoogleAuthPreflight,
+  appendAuthDiagnosticEvent, AUTH_SIGN_IN_TIMEOUT_MS, buildAuthDiagnosticReport, clearAuthDiagnosticEvents,
+  createAuthCorrelationId, getAndroidDeviceSummary, inspectGoogleAuthPreflight, isAuthHangPotential,
   sanitizeAuthDiagnosticEvent
 } from "../src/platform/auth-diagnostics.mjs";
 
@@ -83,4 +83,13 @@ test("diagnostic version constants match pinned npm dependencies", async () => {
   const source = await readFile(new URL("../src/platform/auth-diagnostics.mjs", import.meta.url), "utf8");
   assert.ok(source.includes('const AUTH_PLUGIN_VERSION = "' + pkg.dependencies["capacitor-auth-manager"] + '"'));
   assert.ok(source.includes('const CAPACITOR_VERSION = "' + pkg.dependencies["@capacitor/core"] + '"'));
+});
+
+
+test("the 60-second watchdog threshold includes prepare and native sign-in", () => {
+  assert.equal(AUTH_SIGN_IN_TIMEOUT_MS, 60000);
+  assert.equal(isAuthHangPotential(59999), false);
+  assert.equal(isAuthHangPotential(60000), true);
+  assert.equal(isAuthHangPotential(60001), true);
+  assert.equal(isAuthHangPotential(Number.NaN), false);
 });

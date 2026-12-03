@@ -7,6 +7,7 @@ const SAFE_STAGES = new Set([
 const SAFE_CORRELATION = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 const SAFE_CODE = /^[A-Za-z0-9._/-]{1,80}$/;
 const MAX_EVENTS = 60;
+export const AUTH_SIGN_IN_TIMEOUT_MS = 60000;
 const AUTH_PLUGIN_VERSION = "3.2.2";
 const CAPACITOR_VERSION = "7.6.11";
 const events = [];
@@ -17,6 +18,10 @@ export function createAuthCorrelationId(cryptoLike = globalThis.crypto) {
   return random() + random() + "-" + random() + "-4" + random().slice(1) +
     "-" + (8 + Math.floor(Math.random() * 4)).toString(16) + random().slice(1) + "-" +
     random() + random() + random();
+}
+
+export function isAuthHangPotential(elapsedMs) {
+  return Number.isFinite(elapsedMs) && elapsedMs >= AUTH_SIGN_IN_TIMEOUT_MS;
 }
 
 export function inspectGoogleAuthPreflight({ auth, nativePlugin, googleProvider }) {

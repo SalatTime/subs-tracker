@@ -2,7 +2,7 @@ import { Capacitor } from "@capacitor/core";
 import { auth as authManagerInstance, AuthProvider, CapacitorAuthManager } from "capacitor-auth-manager";
 import { normalizeGoogleProfile } from "./google-profile.mjs";
 import {
-  appendAuthDiagnosticEvent, buildAuthDiagnosticReport, createAuthCorrelationId,
+  appendAuthDiagnosticEvent, AUTH_SIGN_IN_TIMEOUT_MS, buildAuthDiagnosticReport, createAuthCorrelationId,
   getAuthDiagnosticEvents, inspectGoogleAuthPreflight, isGoogleSignInLocallyEnabled,
   setGoogleSignInLocallyEnabled
 } from "./auth-diagnostics.mjs";
@@ -128,11 +128,10 @@ export async function signInWithGoogle(storage = localStorage) {
       throw error;
     }
     authDiagnostic("js-preflight", correlationId);
-    const { auth } = await authManager(correlationId);
     authDiagnostic("sign-in-start", correlationId);
 
-    // Forward the trace ID through plugin options. Native echo/logging requires the owned
-    // plugin fork and remains a release blocker until implemented and instrumented.
+    // Watch the entire operation, including dynamic import and provider preparation.
+    // This does not race/cancel the native call or fake-settle its in-flight PluginCall.
     let settled = false;
     const timeout = setTimeout(() => {
       if (settled) return;
@@ -143,9 +142,12 @@ export async function signInWithGoogle(storage = localStorage) {
           detail: { correlation_id: correlationId }
         }));
       } catch {}
-    }, 60000);
+    }, AUTH_SIGN_IN_TIMEOUT_MS);
 
     try {
+      const { auth } = await authManager(correlationId);
+      // Forward the trace ID through plugin options. Native echo/logging requires the owned
+      // plugin fork and remains a release blocker until implemented and instrumented.
       const result = await auth.signIn({
         provider: AuthProvider.GOOGLE,
         options: { diagnosticCorrelationId: correlationId }
