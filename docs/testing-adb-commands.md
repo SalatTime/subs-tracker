@@ -81,17 +81,21 @@ On the phone, open Lopyra 1.0.83 and use the app's visible **Export JSON** actio
 
 ### Understand exactly what the JSON contains
 
-The current `src/app.mjs` export code writes a JSON object with `app`, `version`, `createdAt`, `locale`, `budget` and `subscriptions`. The import code restores subscriptions, budget and locale. It does **not** back up reminder enabled/settings, scheduled notification IDs/alarms, notification permission/exact-alarm state, Google profile/auth state or arbitrary other localStorage/WebView data.
+The `downloadBackup()` implementation in the PR branch source writes a JSON object with `app`, `version`, `createdAt`, `locale`, `budget` and `subscriptions`; the matching import code restores subscriptions, budget and locale. Because the phone currently has the previously released 1.0.83 binary, inspect its actual exported file rather than assuming its schema is byte-for-byte identical to the branch source. It does **not** back up reminder enabled/settings, scheduled notification IDs/alarms, notification permission/exact-alarm state, Google profile/auth state or arbitrary other localStorage/WebView data.
 
 Before uninstalling, manually record any of those excluded items that matter to your QA setup. They cannot be restored from this JSON file.
 
 ### Validate and duplicate the JSON
 
-Create the output directories first (ensure the second path is on separate storage):
+Create the output directories first. The second copy must be on a genuinely separate filesystem/device (not just a second folder on the workstation drive). Mount/connect that storage before continuing:
 
 ```bash
 mkdir -p "$(dirname "$BACKUP_JSON")" "$(dirname "$BACKUP_COPY")"
+test -d "$(dirname "$BACKUP_COPY_2")"
+df -P "$BACKUP_COPY" "$BACKUP_COPY_2"
 ```
+
+Inspect the filesystem/device column from `df`: the two destination paths must be on separate storage devices/filesystems. If they are on the same filesystem, or the second location is not mounted, stop and choose another destination.
 
 Check the file is non-empty and valid JSON, and that it contains a supported subscription list. The supported legacy shapes include a bare array, or arrays named `subscriptions`, `items`, `services`, or nested under `data`:
 
