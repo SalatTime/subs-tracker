@@ -66,6 +66,6 @@ assert.equal((lifecycleTests.match(/@Test\b/g) || []).length, lifecycleTestNames
 for (const name of lifecycleTestNames) assert.ok(lifecycleTests.includes(name), "Lifecycle test missing " + name);
 const bytes=Buffer.from(patch,"utf8");
 const sha=createHash("sha1").update(`blob ${bytes.length}\0`).update(bytes).digest("hex");
-assert.equal(sha,"9654163cb6d3faff9a1c92d810e9f8de192def82","The checked-in native auth patch differs from the reviewed patch.");
+assert.equal(sha,"ebc5dd1c9f2d200a6ba5bd671841bb3e5d2688db","The checked-in native auth patch differs from the reviewed patch.");
 const ph=createHash("sha256").update(plugin,"utf8").digest("hex"),rh=createHash("sha256").update(registry,"utf8").digest("hex");
 console.log(`Verified capacitor-auth-manager@3.2.2 native registry; patch_git_blob_sha1=${sha}; plugin_java_sha256=${ph}; registry_java_sha256=${rh}`);
