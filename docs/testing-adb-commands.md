@@ -167,7 +167,7 @@ else
   EXPECTED_BACKUP_SHA256="$(shasum -a 256 "$BACKUP_JSON" | awk '{print $1}')"
 fi
 export EXPECTED_BACKUP_SHA256
-printf 'Record this export-time SHA-256 separately: %s\\n' "$EXPECTED_BACKUP_SHA256"
+printf 'Record this export-time SHA-256 separately: %s\n' "$EXPECTED_BACKUP_SHA256"
 ```
 
 Keep the terminal session open so the variable remains available. If you open a new terminal later, paste the recorded digest into `EXPECTED_BACKUP_SHA256` before continuing. Before every later import, calculate the workstation JSON hash again and compare it with this recorded value; also verify the copied phone file as described below. SHA-256 detects a later alteration/truncation relative to the recorded digest; it does not prove that the original export was complete or semantically valid. **Stop here** if export, JSON validation, record comparison, copy, or checksum comparison fails.
@@ -275,7 +275,7 @@ if [ -z "$EXPECTED_BACKUP_SHA256" ] || [ "$ACTUAL_BACKUP_SHA256" != "$EXPECTED_B
 fi
 adb -s "$SERIAL" push "$BACKUP_JSON" /sdcard/Download/lopyra-1.0.83-before-debug.json
 adb -s "$SERIAL" shell ls -l /sdcard/Download/lopyra-1.0.83-before-debug.json
-DEVICE_BACKUP_SHA256="$(adb -s "$SERIAL" shell sha256sum /sdcard/Download/lopyra-1.0.83-before-debug.json | tr -d '\\r' | awk '{print $1}')"
+DEVICE_BACKUP_SHA256="$(adb -s "$SERIAL" shell sha256sum /sdcard/Download/lopyra-1.0.83-before-debug.json | tr -d '\r' | awk '{print $1}')"
 if [ "$DEVICE_BACKUP_SHA256" != "$EXPECTED_BACKUP_SHA256" ]; then
   echo "STOP: copied phone JSON SHA-256 does not match the recorded export-time digest."
   exit 1
