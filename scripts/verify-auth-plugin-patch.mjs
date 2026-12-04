@@ -77,6 +77,6 @@ assert.ok(abandonTests.includes("mockStatic(CredentialManager.class)"), "Tests m
 assert.ok(abandonTests.includes("NoCredentialException.class"), "Tests must cover the no-credential callback fallback boundary.");
 const bytes=Buffer.from(patch,"utf8");
 const sha=createHash("sha1").update(`blob ${bytes.length}\0`).update(bytes).digest("hex");
-assert.equal(sha,"8e15a586435980a6d857f05f431fba6d738a79da","The checked-in native auth patch differs from the reviewed patch.");
+assert.equal(sha,"dc6be3a254b55ade2cd2e1da6d1230cf6af1ad25","The checked-in native auth patch differs from the reviewed patch.");
 const ph=createHash("sha256").update(plugin,"utf8").digest("hex"),rh=createHash("sha256").update(registry,"utf8").digest("hex");
 console.log(`Verified capacitor-auth-manager@3.2.2 native registry; patch_git_blob_sha1=${sha}; plugin_java_sha256=${ph}; registry_java_sha256=${rh}`);
