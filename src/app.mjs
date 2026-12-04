@@ -410,6 +410,7 @@ function renderSpendingSnapshot() {
           '<div class="snapshot-currency-heading"><span class="snapshot-currency-code">' +
           escapeHtml(group.currency) + '</span><strong class="snapshot-total">' +
           escapeHtml(money(group.total, group.currency)) + '</strong></div>' +
+          '<p class="snapshot-group-label">' + escapeHtml(translate("spendingSnapshotCategories", locale)) + '</p>' +
           '<div class="snapshot-categories" role="list" aria-label="' +
           escapeHtml(translate("spendingSnapshotChartLabel", locale) + " · " + group.currency) + '">' +
           categories + '</div></section>';
