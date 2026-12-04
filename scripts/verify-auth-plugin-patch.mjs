@@ -20,6 +20,7 @@ const manager=await read("android/src/main/java/com/aoneahsan/capacitor_auth_man
 const factory=await read("android/src/main/java/com/aoneahsan/capacitor_auth_manager/ProviderFactory.java");
 const tests=await read("android/src/test/java/com/aoneahsan/capacitor_auth_manager/SignInRequestRegistryTest.java");
 const pluginTests=await read("android/src/test/java/com/aoneahsan/capacitor_auth_manager/CapacitorAuthManagerPluginThreadTest.java");
+const abandonTests=await read("android/src/test/java/com/aoneahsan/capacitor_auth_manager/CapacitorAuthManagerPluginAbandonTest.java");
 const lifecycleTests=await read("android/src/test/java/com/aoneahsan/capacitor_auth_manager/LifecycleInterleavingTest.java");
 const pluginGradle=await read("android/build.gradle");
 for(const m of ['private static final String DIAGNOSTIC_TAG = "LopyraAuthNative";',"private static final SignInRequestRegistry signInRegistry","nativeAttemptToken","runOnMainThread","consumeLegacyActivityResultWithReceipt","legacyResultConsumedTestHook","protected Bundle saveInstanceState()","protected void restoreState(Bundle state)","protected void handleOnDestroy()",'"auth/busy"','"auth/abandoned"','"auth/activity-destroyed"']) assert.ok(plugin.includes(m),"Plugin.java missing "+m);
@@ -64,8 +65,18 @@ const lifecycleTestNames = [
 ];
 assert.equal((lifecycleTests.match(/@Test\b/g) || []).length, lifecycleTestNames.length, "Unexpected lifecycle interleaving test count.");
 for (const name of lifecycleTestNames) assert.ok(lifecycleTests.includes(name), "Lifecycle test missing " + name);
+const abandonTestNames = [
+  "abandonmentCancelsCredentialManagerAndDropsLateNoCredentialCallback",
+  "abandonWithoutCredentialManagerCallbackRemainsBusy",
+  "duplicateOldCallbackAfterNewAttemptDoesNotAffectNewAttempt"
+];
+assert.equal((abandonTests.match(/@Test\\b/g) || []).length, abandonTestNames.length, "Unexpected Plugin abandon test count.");
+for (const name of abandonTestNames) assert.ok(abandonTests.includes(name), "Plugin abandon test missing " + name);
+assert.ok(abandonTests.includes("plugin.abandonSignIn(abandonCall)"), "Tests must use the real abandonSignIn plugin entry point.");
+assert.ok(abandonTests.includes("mockStatic(CredentialManager.class)"), "Tests must use a fake CredentialManager.");
+assert.ok(abandonTests.includes("NoCredentialException.class"), "Tests must cover the no-credential callback fallback boundary.");
 const bytes=Buffer.from(patch,"utf8");
 const sha=createHash("sha1").update(`blob ${bytes.length}\0`).update(bytes).digest("hex");
-assert.equal(sha,"ad877b09a1b4c90cda0343db376ff24429b3462b","The checked-in native auth patch differs from the reviewed patch.");
+assert.equal(sha,"dc04b857a7dddc6bbacbd9e1adfe1b975d9d5c3c","The checked-in native auth patch differs from the reviewed patch.");
 const ph=createHash("sha256").update(plugin,"utf8").digest("hex"),rh=createHash("sha256").update(registry,"utf8").digest("hex");
 console.log(`Verified capacitor-auth-manager@3.2.2 native registry; patch_git_blob_sha1=${sha}; plugin_java_sha256=${ph}; registry_java_sha256=${rh}`);

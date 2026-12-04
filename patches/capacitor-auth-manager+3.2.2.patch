@@ -5027,3 +5027,272 @@ new file mode 100644
 +        return field.getBoolean(target);
 +    }
 +}
+diff --git a/node_modules/capacitor-auth-manager/android/src/test/java/com/aoneahsan/capacitor_auth_manager/CapacitorAuthManagerPluginAbandonTest.java b/node_modules/capacitor-auth-manager/android/src/test/java/com/aoneahsan/capacitor_auth_manager/CapacitorAuthManagerPluginAbandonTest.java
+new file mode 100644
+--- /dev/null
++++ b/node_modules/capacitor-auth-manager/android/src/test/java/com/aoneahsan/capacitor_auth_manager/CapacitorAuthManagerPluginAbandonTest.java
+@@ -0,0 +1,264 @@
++package com.aoneahsan.capacitor_auth_manager;
++
++import static org.junit.Assert.assertEquals;
++import static org.junit.Assert.assertFalse;
++import static org.junit.Assert.assertNotNull;
++import static org.junit.Assert.assertTrue;
++import static org.mockito.ArgumentMatchers.any;
++import static org.mockito.ArgumentMatchers.anyString;
++import static org.mockito.ArgumentMatchers.eq;
++import static org.mockito.Mockito.doAnswer;
++import static org.mockito.Mockito.mock;
++import static org.mockito.Mockito.mockStatic;
++import static org.mockito.Mockito.times;
++import static org.mockito.Mockito.verify;
++import static org.mockito.Mockito.when;
++
++import android.app.Activity;
++import android.content.Context;
++import android.os.CancellationSignal;
++import android.os.Looper;
++
++import androidx.credentials.CredentialManager;
++import androidx.credentials.CredentialManagerCallback;
++import androidx.credentials.GetCredentialRequest;
++import androidx.credentials.GetCredentialResponse;
++import androidx.credentials.exceptions.GetCredentialException;
++import androidx.credentials.exceptions.NoCredentialException;
++
++import com.getcapacitor.Bridge;
++import com.getcapacitor.JSObject;
++import com.getcapacitor.PluginCall;
++
++import java.util.ArrayList;
++import java.util.List;
++import java.util.concurrent.Executor;
++
++import org.json.JSONArray;
++import org.junit.After;
++import org.junit.Before;
++import org.junit.Test;
++import org.junit.runner.RunWith;
++import org.mockito.MockedStatic;
++import org.robolectric.Robolectric;
++import org.robolectric.RuntimeEnvironment;
++import org.robolectric.android.controller.ActivityController;
++import org.robolectric.Shadows;
++import org.robolectric.annotation.Config;
++import org.robolectric.annotation.LooperMode;
++
++/**
++ * Exercises abandonSignIn through the public Capacitor plugin entry point.
++ * CredentialManager.create is replaced with a Mockito fake: no Google account,
++ * OAuth client, network call, or production credential is involved.
++ */
++@RunWith(RobolectricTestRunner.class)
++@Config(sdk = 35)
++@LooperMode(LooperMode.Mode.PAUSED)
++public class CapacitorAuthManagerPluginAbandonTest {
++    private static final String REQUEST_OLD = "123e4567-e89b-12d3-a456-426614174010";
++    private static final String REQUEST_NEW = "123e4567-e89b-12d3-a456-426614174011";
++
++    private ActivityController<Activity> activityController;
++    private CapacitorAuthManagerPlugin plugin;
++    private Bridge bridge;
++    private CredentialManager fakeCredentialManager;
++    private MockedStatic<CredentialManager> credentialManagerFactory;
++    private final List<CredentialManagerCallback<GetCredentialResponse, GetCredentialException>> callbacks =
++            new ArrayList<>();
++    private final List<CancellationSignal> cancellationSignals = new ArrayList<>();
++
++    @Before
++    public void setUp() throws Exception {
++        registry().clearForTests();
++        callbacks.clear();
++        cancellationSignals.clear();
++
++        activityController = Robolectric.buildActivity(Activity.class).setup();
++        bridge = mock(Bridge.class);
++        when(bridge.getContext()).thenReturn(RuntimeEnvironment.getApplication());
++        when(bridge.getActivity()).thenReturn(activityController.get());
++
++        plugin = new CapacitorAuthManagerPlugin();
++        plugin.setBridge(bridge);
++        plugin.load();
++
++        fakeCredentialManager = mock(CredentialManager.class);
++        doAnswer(invocation -> {
++            @SuppressWarnings("unchecked")
++            CredentialManagerCallback<GetCredentialResponse, GetCredentialException> callback =
++                    (CredentialManagerCallback<GetCredentialResponse, GetCredentialException>) invocation.getArgument(4);
++            callbacks.add(callback);
++            cancellationSignals.add(invocation.getArgument(2));
++            return null;
++        }).when(fakeCredentialManager).getCredentialAsync(
++                any(Context.class),
++                any(GetCredentialRequest.class),
++                any(CancellationSignal.class),
++                any(Executor.class),
++                any(CredentialManagerCallback.class));
++
++        credentialManagerFactory = mockStatic(CredentialManager.class);
++        credentialManagerFactory.when(() -> CredentialManager.create(any(Context.class)))
++                .thenReturn(fakeCredentialManager);
++
++        initializeGoogleProvider();
++    }
++
++    private void initializeGoogleProvider() throws Exception {
++        JSObject googleOptions = new JSObject();
++        googleOptions.put("serverClientId", "qa-only-web-client.apps.googleusercontent.com");
++        googleOptions.put("androidFlow", "credential-manager");
++
++        JSObject google = new JSObject();
++        google.put("provider", "google");
++        google.put("options", googleOptions);
++
++        JSONArray providers = new JSONArray();
++        providers.put(google);
++        JSObject configuration = new JSObject();
++        configuration.put("providers", providers);
++
++        PluginCall initializeCall = mock(PluginCall.class);
++        when(initializeCall.getObject("options")).thenReturn(null);
++        when(initializeCall.getData()).thenReturn(configuration);
++        plugin.initialize(initializeCall);
++        Shadows.shadowOf(Looper.getMainLooper()).idle();
++        verify(initializeCall, times(1)).resolve();
++    }
++
++    private PluginCall newSignInCall(String requestId) throws Exception {
++        PluginCall call = mock(PluginCall.class);
++        JSObject options = new JSObject();
++        options.put("diagnosticCorrelationId", requestId);
++        JSObject credentials = new JSObject();
++        JSObject data = new JSObject();
++        data.put("provider", "google");
++        data.put("credentials", credentials);
++        data.put("options", options);
++
++        when(call.getString("provider")).thenReturn("google");
++        when(call.getObject("credentials")).thenReturn(credentials);
++        when(call.getObject("options")).thenReturn(options);
++        when(call.getData()).thenReturn(data);
++        return call;
++    }
++
++    private PluginCall newAbandonCall(String requestId) throws Exception {
++        PluginCall call = mock(PluginCall.class);
++        when(call.getString("requestId")).thenReturn(requestId);
++        return call;
++    }
++
++    private void startCredentialManagerSignIn(PluginCall call) throws Exception {
++        plugin.signIn(call);
++        Shadows.shadowOf(Looper.getMainLooper()).idle();
++        assertEquals("The fake CredentialManager must receive one request", 1, callbacks.size());
++    }
++
++    private static SignInRequestRegistry registry() throws Exception {
++        java.lang.reflect.Field field =
++                CapacitorAuthManagerPlugin.class.getDeclaredField("signInRegistry");
++        field.setAccessible(true);
++        return (SignInRequestRegistry) field.get(null);
++    }
++
++    @After
++    public void tearDown() throws Exception {
++        if (credentialManagerFactory != null) {
++            credentialManagerFactory.close();
++        }
++        registry().clearForTests();
++        if (activityController != null) {
++            activityController.pause().stop().destroy();
++        }
++    }
++
++    @Test
++    public void abandonmentCancelsCredentialManagerAndDropsLateNoCredentialCallback() throws Exception {
++        PluginCall original = newSignInCall(REQUEST_OLD);
++        startCredentialManagerSignIn(original);
++        CancellationSignal signal = cancellationSignals.get(0);
++
++        PluginCall abandonCall = newAbandonCall(REQUEST_OLD);
++        plugin.abandonSignIn(abandonCall);
++        Shadows.shadowOf(Looper.getMainLooper()).idle();
++
++        assertTrue("abandonSignIn must cancel the pending CredentialManager request", signal.isCanceled());
++        verify(original, times(1)).reject(anyString(), eq("auth/abandoned"));
++        verify(original, times(0)).resolve(any(JSObject.class));
++        verify(bridge, times(1)).releaseCall(original);
++        verify(abandonCall, times(1)).resolve();
++
++        callbacks.get(0).onError(mock(NoCredentialException.class));
++        Shadows.shadowOf(Looper.getMainLooper()).idle();
++
++        assertFalse("the matching terminal callback must release quarantine", registry().isQuarantined());
++        assertEquals("a late NoCredential result must not launch the Google button fallback",
++                1, callbacks.size());
++        verify(original, times(1)).reject(anyString(), eq("auth/abandoned"));
++        verify(original, times(0)).resolve(any(JSObject.class));
++        verify(bridge, times(1)).releaseCall(original);
++    }
++
++    @Test
++    public void abandonWithoutCredentialManagerCallbackRemainsBusy() throws Exception {
++        PluginCall original = newSignInCall(REQUEST_OLD);
++        startCredentialManagerSignIn(original);
++
++        PluginCall abandonCall = newAbandonCall(REQUEST_OLD);
++        plugin.abandonSignIn(abandonCall);
++        Shadows.shadowOf(Looper.getMainLooper()).idle();
++
++        assertTrue(cancellationSignals.get(0).isCanceled());
++        assertTrue("without a terminal provider callback the quarantine must remain", registry().isQuarantined());
++
++        PluginCall retry = newSignInCall(REQUEST_NEW);
++        plugin.signIn(retry);
++        Shadows.shadowOf(Looper.getMainLooper()).idle();
++
++        verify(retry, times(1)).reject(anyString(), eq("auth/busy"));
++        verify(retry, times(0)).resolve(any(JSObject.class));
++        verify(fakeCredentialManager, times(1)).getCredentialAsync(
++                any(Context.class), any(GetCredentialRequest.class), any(CancellationSignal.class),
++                any(Executor.class), any(CredentialManagerCallback.class));
++        assertTrue("no callback means no time-based quarantine release", registry().isQuarantined());
++    }
++
++    @Test
++    public void duplicateOldCallbackAfterNewAttemptDoesNotAffectNewAttempt() throws Exception {
++        PluginCall oldCall = newSignInCall(REQUEST_OLD);
++        startCredentialManagerSignIn(oldCall);
++
++        plugin.abandonSignIn(newAbandonCall(REQUEST_OLD));
++        Shadows.shadowOf(Looper.getMainLooper()).idle();
++        callbacks.get(0).onError(mock(NoCredentialException.class));
++        Shadows.shadowOf(Looper.getMainLooper()).idle();
++
++        assertFalse(registry().isQuarantined());
++
++        PluginCall newCall = newSignInCall(REQUEST_NEW);
++        plugin.signIn(newCall);
++        Shadows.shadowOf(Looper.getMainLooper()).idle();
++        assertEquals(2, callbacks.size());
++
++        String newAttemptToken = newCall.getObject("options").getString("nativeAttemptToken");
++        assertNotNull(newAttemptToken);
++        assertTrue(registry().isRequestActive(newAttemptToken));
++
++        // A duplicate terminal callback from the abandoned request arrives after R2 is active.
++        callbacks.get(0).onError(mock(NoCredentialException.class));
++        Shadows.shadowOf(Looper.getMainLooper()).idle();
++
++        assertTrue("R1's duplicate callback must not clear or settle R2",
++                registry().isRequestActive(newAttemptToken));
++        assertFalse(registry().isQuarantined());
++        verify(newCall, times(0)).reject(anyString(), anyString());
++        verify(newCall, times(0)).resolve(any(JSObject.class));
++        verify(oldCall, times(1)).reject(anyString(), eq("auth/abandoned"));
++        verify(bridge, times(1)).releaseCall(oldCall);
++        verify(fakeCredentialManager, times(2)).getCredentialAsync(
++                any(Context.class), any(GetCredentialRequest.class), any(CancellationSignal.class),
++                any(Executor.class), any(CredentialManagerCallback.class));
++    }
++}
