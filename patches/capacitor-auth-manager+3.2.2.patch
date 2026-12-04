@@ -5031,7 +5031,7 @@ diff --git a/node_modules/capacitor-auth-manager/android/src/test/java/com/aonea
 new file mode 100644
 --- /dev/null
 +++ b/node_modules/capacitor-auth-manager/android/src/test/java/com/aoneahsan/capacitor_auth_manager/CapacitorAuthManagerPluginAbandonTest.java
-@@ -0,0 +1,264 @@
+@@ -0,0 +1,265 @@
 +package com.aoneahsan.capacitor_auth_manager;
 +
 +import static org.junit.Assert.assertEquals;
