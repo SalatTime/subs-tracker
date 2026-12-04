@@ -7,6 +7,7 @@ on:
   pull_request:
     branches:
       - main
+      - hardening/1.0.84-release-gates
   workflow_dispatch:
 
 permissions:
@@ -20,6 +21,8 @@ jobs:
     steps:
       - name: Check out source
         uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
 
 
       - name: Set up Node.js 24
@@ -65,6 +68,56 @@ jobs:
       - name: Verify patched capacitor-auth-manager source
         run: node scripts/verify-auth-plugin-patch.mjs
 
+
+      - name: Smoke-test Capacitor CLI with tar 8.1.0 in an isolated temp project
+        shell: bash
+        run: |
+          set -euo pipefail
+          TEMP_PROJECT="$(mktemp -d)"
+          trap 'rm -rf "$TEMP_PROJECT"' EXIT
+
+          cat > "$TEMP_PROJECT/package.json" <<'JSON'
+          {
+            "private": true,
+            "dependencies": {
+              "@capacitor/android": "7.6.11",
+              "@capacitor/core": "7.6.11"
+            },
+            "devDependencies": {
+              "@capacitor/cli": "7.6.11"
+            },
+            "overrides": {
+              "tar": "8.1.0"
+            }
+          }
+          JSON
+
+          cat > "$TEMP_PROJECT/capacitor.config.json" <<'JSON'
+          {
+            "appId": "com.example.lopyra.tarcheck",
+            "appName": "Lopyra Tar Compatibility Check",
+            "webDir": "www"
+          }
+          JSON
+
+          mkdir -p "$TEMP_PROJECT/www"
+          printf '<!doctype html><html><head><meta charset="utf-8"></head><body>CLI smoke test</body></html>\n' > "$TEMP_PROJECT/www/index.html"
+
+          cd "$TEMP_PROJECT"
+          npm install --no-audit --no-fund
+          node <<'NODE'
+          const fs = require("node:fs");
+          const lock = JSON.parse(fs.readFileSync("package-lock.json", "utf8"));
+          const tarEntries = Object.entries(lock.packages || {})
+            .filter(([path]) => path === "node_modules/tar" || path.endsWith("/node_modules/tar"));
+          if (tarEntries.length === 0 || tarEntries.some(([, pkg]) => pkg.version !== "8.1.0")) {
+            throw new Error("Expected every resolved tar package to be 8.1.0: " +
+              JSON.stringify(tarEntries.map(([path, pkg]) => ({ path, version: pkg.version }))));
+          }
+          console.log("Verified tar@8.1.0 in isolated Capacitor CLI project.");
+          NODE
+          npx cap add android
+
       - name: Run core tests
         run: npm test
 
@@ -99,6 +152,34 @@ jobs:
           python3 scripts/patch-android-icons.py android/app/src/main/res
           python3 scripts/patch-android-theme.py android/app/src/main/res/values/styles.xml
 
+      - name: Print generated MainActivity lifecycle manifest attributes
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          import xml.etree.ElementTree as ET
+          from pathlib import Path
+
+          path = Path("android/app/src/main/AndroidManifest.xml")
+          if not path.is_file():
+              raise SystemExit(f"Generated manifest not found: {path}")
+          android = "{http://schemas.android.com/apk/res/android}"
+          root = ET.parse(path).getroot()
+          application = root.find("application")
+          if application is None:
+              raise SystemExit("Generated manifest has no application element")
+          activities = [
+              activity for activity in application.findall("activity")
+              if (activity.get(android + "name") or "").endswith("MainActivity")
+          ]
+          if not activities:
+              raise SystemExit("Generated manifest has no MainActivity entry")
+          for activity in activities:
+              print("MainActivity manifest diagnostics:")
+              print("  android:name=" + str(activity.get(android + "name")))
+              print("  android:launchMode=" + str(activity.get(android + "launchMode", "(not explicitly set; Android default)")))
+              print("  android:configChanges=" + str(activity.get(android + "configChanges", "(not explicitly set)")))
+          PY
+
       - name: Cache Gradle dependencies
         uses: actions/cache@v4
         with:
@@ -106,6 +187,133 @@ jobs:
             ~/.gradle/caches
             ~/.gradle/wrapper
           key: ${{ runner.os }}-gradle-${{ github.event_name == 'pull_request' && 'pr' || 'release' }}-${{ hashFiles('**/*.gradle*') }}-${{ hashFiles('**/gradle-wrapper.properties') }}
+
+      - name: Record resolved AndroidX Credential Manager versions
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd android
+          ./gradlew :capacitor-auth-manager:dependencyInsight --dependency androidx.credentials:credentials --configuration debugRuntimeClasspath
+          ./gradlew :capacitor-auth-manager:dependencyInsight --dependency androidx.credentials:credentials-play-services-auth --configuration debugRuntimeClasspath
+
+      - name: Run native auth registry unit tests
+        run: |
+          cd android
+          ./gradlew :capacitor-auth-manager:testDebugUnitTest
+
+      - name: Compare deterministic lifecycle tests against pre-hardening baseline
+        shell: bash
+        run: |
+          set -euo pipefail
+          BASELINE_SHA="06b30f9daf0ddb97a2c729afe9ffd6f0b6d84639"
+          BASELINE_WT="$(mktemp -d)"
+          BASELINE_LOG="$RUNNER_TEMP/lopyra-baseline-tests.log"
+          BASELINE_OUTCOME="$RUNNER_TEMP/lopyra-baseline-outcome"
+          trap 'git worktree remove --force "$BASELINE_WT" >/dev/null 2>&1 || rm -rf "$BASELINE_WT"' EXIT
+
+          git fetch --no-tags origin "$BASELINE_SHA"
+          git worktree add --detach "$BASELINE_WT" "$BASELINE_SHA"
+
+          (
+            cd "$BASELINE_WT"
+            npm ci
+          )
+
+          BASELINE_PLUGIN="$BASELINE_WT/node_modules/capacitor-auth-manager/android"
+          BASELINE_SOURCE="$BASELINE_PLUGIN/src/main/java/com/aoneahsan/capacitor_auth_manager/CapacitorAuthManagerPlugin.java"
+          BASELINE_TESTS="$BASELINE_PLUGIN/src/test/java/com/aoneahsan/capacitor_auth_manager"
+          mkdir -p "$BASELINE_TESTS"
+          cp "$GITHUB_WORKSPACE/node_modules/capacitor-auth-manager/android/src/test/java/com/aoneahsan/capacitor_auth_manager/LifecycleInterleavingTest.java" "$BASELINE_TESTS/"
+
+          python3 - "$BASELINE_SOURCE" <<'PY'
+          import sys
+          from pathlib import Path
+
+          source_path = Path(sys.argv[1])
+          source = source_path.read_text()
+          class_anchor = "public class CapacitorAuthManagerPlugin extends Plugin {"
+          consume_anchor = "SignInRequestRegistry.ActivityResultDisposition disposition=signInRegistry.consumeLegacyActivityResult(requestId,call);"
+          hook_field = "    static volatile Runnable legacyResultConsumedTestHook;"
+          hook_call = "        if (legacyResultConsumedTestHook != null) legacyResultConsumedTestHook.run();"
+
+          if hook_field not in source:
+              if class_anchor not in source:
+                  raise SystemExit("Could not inject lifecycle test hook into baseline plugin class")
+              source = source.replace(class_anchor, class_anchor + "\n" + hook_field, 1)
+          if hook_call not in source:
+              if consume_anchor not in source:
+                  raise SystemExit("Could not locate baseline legacy-result consume point")
+              source = source.replace(consume_anchor, consume_anchor + "\n" + hook_call, 1)
+          source_path.write_text(source)
+          PY
+
+          # Reuse only the current test dependency configuration; keep baseline Java source intact.
+          cp "$GITHUB_WORKSPACE/node_modules/capacitor-auth-manager/android/build.gradle" "$BASELINE_PLUGIN/build.gradle"
+
+          # Reuse the generated Android project, but resolve the native plugin from this baseline worktree.
+          cp -a "$GITHUB_WORKSPACE/android" "$BASELINE_WT/android"
+
+          set +e
+          (
+            cd "$BASELINE_WT/android"
+            ./gradlew :capacitor-auth-manager:testDebugUnitTest --no-daemon
+          ) > "$BASELINE_LOG" 2>&1
+          GRADLE_STATUS=$?
+          set -e
+          tail -n 100 "$BASELINE_LOG"
+
+          python3 - "${BASELINE_PLUGIN}/build/test-results/testDebugUnitTest" "$GITHUB_STEP_SUMMARY" "$BASELINE_OUTCOME" <<'PY'
+          import sys
+          import xml.etree.ElementTree as ET
+          from pathlib import Path
+
+          reports = sorted(Path(sys.argv[1]).glob("TEST-*.xml"))
+          summary = Path(sys.argv[2])
+          outcome = Path(sys.argv[3])
+          if not reports:
+              raise SystemExit("Baseline comparison did not reach JUnit execution; inspect the Gradle log.")
+
+          all_failed = []
+          lifecycle_cases = []
+          for report in reports:
+              root = ET.parse(report).getroot()
+              for case in root.findall("testcase"):
+                  if report.name.endswith("LifecycleInterleavingTest.xml"):
+                      lifecycle_cases.append(case)
+                  if case.find("failure") is not None or case.find("error") is not None:
+                      all_failed.append((case.get("name"), report.name))
+
+          if len(lifecycle_cases) != 2:
+              raise SystemExit(f"Expected exactly two lifecycle tests on baseline; found {len(lifecycle_cases)}")
+
+          expected = "legacyCallbackFromR1NeverUsesR2HandlerAfterDeterministicInterleaving"
+          expected_failures = [name for name, _ in all_failed if name == expected]
+          unexpected = [(name, report) for name, report in all_failed if name != expected]
+          if unexpected:
+              raise SystemExit("Unexpected baseline unit-test failures: " + ", ".join(
+                  f"{name} ({report})" for name, report in unexpected
+              ))
+          if len(expected_failures) > 1:
+              raise SystemExit("Expected callback regression failed more than once in baseline suite.")
+
+          if expected_failures:
+              result = "EXPECTED FAIL on baseline: the delayed R1 Activity callback was delivered to R2's shared handler."
+              outcome.write_text("expected-regression-failure")
+          elif all_failed:
+              raise SystemExit("Baseline suite failed without the expected callback regression.")
+          else:
+              result = "PASS on baseline: no failing-first proof; classify this interleaving as theoretical/defensive."
+              outcome.write_text("baseline-passed")
+
+          print(result)
+          with summary.open("a") as out:
+              out.write("\n## Baseline comparison (06b30f9)\n\n- " + result + "\n")
+          PY
+
+          if [ "$GRADLE_STATUS" -ne 0 ] && [ "$(cat "$BASELINE_OUTCOME")" != "expected-regression-failure" ]; then
+            echo "Baseline Gradle failed for a reason other than the expected R1/R2 regression." >&2
+            exit "$GRADLE_STATUS"
+          fi
 
       - name: Compile Android debug APK (no release signing key)
         run: |
@@ -127,4 +335,21 @@ jobs:
           "$ANDROID_HOME/build-tools/35.0.0/aapt" dump badging "$APK" | grep -E 'package|versionCode|versionName|sdkVersion'
           "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --verbose --print-certs "$APK"
 
-      # Debug compilation and signature verification are retained, but no APK artifact is uploaded from this PR branch.
+      - name: Add Debug APK safety notice to workflow summary
+        if: always()
+        run: |
+          {
+            echo '## Debug APK safety'
+            echo 'Debug-signed. Do NOT install over a Release install or on a phone with real data.'
+            echo 'Artifact retention: 7 days.'
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload Debug APK and SHA-256 checksum
+        uses: actions/upload-artifact@v4
+        with:
+          name: lopyra-debug-apk-${{ github.event.pull_request.head.sha || github.sha }}
+          path: |
+            android/app/build/outputs/apk/debug/app-debug.apk
+            android/app/build/outputs/apk/debug/app-debug.apk.sha256
+          if-no-files-found: error
+          retention-days: 7
