@@ -5048,7 +5048,7 @@ new file mode 100644
 +import static org.mockito.Mockito.verify;
 +import static org.mockito.Mockito.when;
 +
-+import android.app.Activity;
++import androidx.appcompat.app.AppCompatActivity;
 +import android.content.Context;
 +import android.os.CancellationSignal;
 +import android.os.Looper;
@@ -5076,6 +5076,7 @@ new file mode 100644
 +import org.mockito.MockedStatic;
 +import org.robolectric.Robolectric;
 +import org.robolectric.RuntimeEnvironment;
+import org.robolectric.RobolectricTestRunner;
 +import org.robolectric.android.controller.ActivityController;
 +import org.robolectric.Shadows;
 +import org.robolectric.annotation.Config;
@@ -5093,7 +5094,7 @@ new file mode 100644
 +    private static final String REQUEST_OLD = "123e4567-e89b-12d3-a456-426614174010";
 +    private static final String REQUEST_NEW = "123e4567-e89b-12d3-a456-426614174011";
 +
-+    private ActivityController<Activity> activityController;
++    private ActivityController<AppCompatActivity> activityController;
 +    private CapacitorAuthManagerPlugin plugin;
 +    private Bridge bridge;
 +    private CredentialManager fakeCredentialManager;
@@ -5108,7 +5109,7 @@ new file mode 100644
 +        callbacks.clear();
 +        cancellationSignals.clear();
 +
-+        activityController = Robolectric.buildActivity(Activity.class).setup();
++        activityController = Robolectric.buildActivity(AppCompatActivity.class).setup();
 +        bridge = mock(Bridge.class);
 +        when(bridge.getContext()).thenReturn(RuntimeEnvironment.getApplication());
 +        when(bridge.getActivity()).thenReturn(activityController.get());
