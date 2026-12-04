@@ -50,6 +50,36 @@ dialog{width:min(94%,480px);max-height:calc(100dvh - 28px);overflow-y:auto;paddi
 .welcome-skip:active{background:var(--surface-soft)}
 .welcome-status{min-height:17px;margin:7px 0 0;color:var(--muted);font-size:11px;line-height:1.5;text-align:center}
 @media(max-width:380px){.welcome-content{padding:24px 18px 18px}.welcome-title{font-size:23px}.welcome-brand{margin-bottom:20px}}
+
+/* Spending Snapshot — scoped to BRAND.md app-interface tokens */
+.spending-snapshot{--snapshot-ink:#062E34;--snapshot-muted:#365B5D;--snapshot-line:#C5DAD7;--snapshot-track:#DCE9E6;--snapshot-primary:#087D71;--snapshot-mint:#27E4C5;--snapshot-highlight:#8BFFE9;--snapshot-gold:#FFC13B;--snapshot-deep-gold:#C97814;margin-block:0 16px;border-color:var(--snapshot-line);background:#F1F6F4;color:var(--snapshot-ink)}
+.spending-snapshot .panel-heading{align-items:flex-start;margin-bottom:7px}
+.spending-snapshot .snapshot-description{margin:0;color:var(--snapshot-muted);font-size:12px;line-height:1.5}
+.snapshot-content{display:grid;gap:12px}
+.snapshot-empty{margin:7px 0 0;padding:15px 13px;border:1px dashed var(--snapshot-line);border-radius:14px;color:var(--snapshot-muted);font-size:13px;text-align:center}
+.snapshot-currency{min-width:0;padding-block:8px}
+.snapshot-currency+.snapshot-currency{border-block-start:1px solid var(--snapshot-line)}
+.snapshot-currency-heading{display:flex;align-items:center;justify-content:space-between;gap:12px;min-width:0}
+.snapshot-currency-code{color:var(--snapshot-muted);font-size:11px;font-weight:780;letter-spacing:.06em}
+.snapshot-total{min-width:0;color:var(--snapshot-ink);font-size:18px;font-weight:820;letter-spacing:-.035em;overflow-wrap:anywhere;text-align:end}
+.snapshot-categories{display:grid;gap:11px;margin-block-start:12px}
+.snapshot-category{min-width:0}
+.snapshot-category-head{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:22px;color:var(--snapshot-ink);font-size:12px}
+.snapshot-category-head strong{min-width:0;overflow-wrap:anywhere;font-weight:700}
+.snapshot-category-amount{flex:0 0 auto;color:var(--snapshot-muted);font-size:11px;font-weight:680;text-align:end}
+.snapshot-category-track{height:8px;overflow:hidden;margin-block-start:5px;border-radius:999px;background:var(--snapshot-track)}
+.snapshot-fill{display:block;height:100%;inline-size:var(--snapshot-share,0%);margin-inline-end:auto;border-radius:inherit;background:var(--snapshot-primary)}
+.snapshot-category:nth-child(4n+2) .snapshot-fill{background:var(--snapshot-mint)}
+.snapshot-category:nth-child(4n+3) .snapshot-fill{background:var(--snapshot-deep-gold)}
+.snapshot-category:nth-child(4n+4) .snapshot-fill{background:var(--snapshot-highlight)}
+.snapshot-budget{margin-block-start:15px;padding:13px;border:1px solid var(--snapshot-line);border-radius:15px;background:rgba(255,255,255,.62)}
+.snapshot-budget-heading{display:flex;align-items:center;justify-content:space-between;gap:10px;color:var(--snapshot-ink);font-size:13px;font-weight:780}
+.snapshot-budget-feedback{margin-block-start:7px;color:var(--snapshot-muted);font-size:11px;line-height:1.55;overflow-wrap:anywhere}
+.snapshot-budget-track{height:9px;overflow:hidden;margin-block-start:10px;border-radius:999px;background:var(--snapshot-track)}
+.snapshot-budget-fill{display:block;width:0;height:100%;border-radius:inherit;background:var(--snapshot-primary);transition:width .2s ease}
+.snapshot-budget-fill.over{background:var(--snapshot-deep-gold)}
+@media(prefers-color-scheme:dark){.spending-snapshot{--snapshot-ink:#F1F6F4;--snapshot-muted:#B2C9C7;--snapshot-line:#284B4D;--snapshot-track:#1B3B3E;--snapshot-primary:#55DCC0;--snapshot-mint:#27E4C5;--snapshot-highlight:#8BFFE9;--snapshot-gold:#FFC13B;--snapshot-deep-gold:#FFC13B;background:#071A1E;color:#F1F6F4;border-color:#284B4D}.spending-snapshot .snapshot-budget{background:rgba(255,255,255,.035)}}
+
 </style>
 <script>
 if ("serviceWorker" in navigator) {
@@ -70,6 +100,15 @@ if ("serviceWorker" in navigator) {
 <div class="page-title"><h1 id="overviewTitle">Overview</h1></div>
 <section class="summary"><div class="eyebrow" id="summaryLabel">YOUR RECURRING SPEND · MONTHLY</div><div class="total" id="monthly">$0.00</div><div class="stats"><div><span class="eyebrow" id="activeLabel">Active subscriptions</span><b id="count">0</b></div><div><span class="eyebrow" id="nextLabel">Next renewal</span><b id="next">—</b></div></div></section>
 <div class="overview-actions"><button class="primary" id="homeAdd" type="button">＋ Add</button></div>
+<section class="feature-panel spending-snapshot" id="spendingSnapshot" aria-labelledby="snapshotTitle">
+  <div class="panel-heading"><div><h2 id="snapshotTitle"></h2><p id="snapshotDescription" class="snapshot-description"></p></div></div>
+  <div id="snapshotContent" class="snapshot-content"></div>
+  <div class="snapshot-budget">
+    <div class="snapshot-budget-heading"><strong id="snapshotBudgetLabel"></strong></div>
+    <div id="snapshotBudgetFeedback" class="snapshot-budget-feedback" aria-live="polite"></div>
+    <div id="snapshotBudgetProgress" class="snapshot-budget-track" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" aria-label="" hidden><span id="snapshotBudgetProgressFill" class="snapshot-budget-fill"></span></div>
+  </div>
+</section>
 <section class="feature-panel" id="upcomingPanel"><div class="panel-heading"><h2 id="upcomingTitle">Upcoming payments</h2><button class="text-action" id="overviewViewAll" type="button">View all</button></div><div id="upcomingList" class="upcoming-list"></div></section>
 <section class="feature-panel" id="remindersPanel"><div class="reminder-row"><div class="reminder-copy"><strong id="remindersTitle">Device reminders</strong><p id="remindersDescription"></p><p id="reminderStatus" aria-live="polite"></p></div><button class="primary reminder-button" id="reminderToggle" type="button">Enable reminders</button></div><div class="reminder-settings"><div class="grid reminder-controls"><div><label id="reminderTimeLabel" for="reminderTime">Alert time</label><input id="reminderTime" type="time" value="09:00" required></div><div><label id="reminderFrequencyLabel" for="reminderFrequency">Alerts per event</label><select id="reminderFrequency"><option value="1">1 · On the due day</option><option value="2" selected>2 · 1 day before + due day</option><option value="3">3 · 3 days, 1 day + due day</option><option value="4">4 · 7, 3, 1 day + due day</option></select></div></div><div class="grid reminder-actions"><button class="secondary" id="saveReminderSettings" type="button">Save preferences</button><button class="secondary" id="testReminder" type="button">Send test alert</button></div><button class="secondary" id="exactAlarmButton" type="button" hidden style="width:100%;margin-top:10px">Allow precise timing</button></div></section>
 </section>

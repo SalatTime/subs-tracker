@@ -7,6 +7,7 @@ import {
 import { getDirection, getIntlLocale, resolveLocale, translate } from "./i18n/messages.mjs";
 import { SERVICE_SUGGESTIONS, searchServiceSuggestions } from "./domain/services.mjs";
 import { summarizeSpending, getBudgetStatus } from "./domain/finance.mjs";
+import { buildSpendingSnapshotModel } from "./ui/spending-snapshot.mjs";
 import { getCalendarGrid, getEventsForMonth } from "./domain/calendar.mjs";
 import {
   areRemindersEnabled, checkExactAlarmPermission, disableReminders, enableReminders,
@@ -384,6 +385,65 @@ function renderSpendingInsights() {
     : '<p class="muted-copy">' + escapeHtml(translate("empty", locale)) + "</p>";
 }
 
+
+function renderSpendingSnapshot() {
+  const model = buildSpendingSnapshotModel(summarizeSpending(items));
+  $("snapshotTitle").textContent = translate("spendingSnapshotTitle", locale);
+  $("snapshotDescription").textContent = translate("spendingSnapshotDescription", locale);
+  $("snapshotBudgetLabel").textContent = translate("spendingSnapshotBudget", locale);
+
+  $("snapshotContent").innerHTML = model.empty
+    ? '<p class="snapshot-empty">' + escapeHtml(translate("spendingSnapshotEmpty", locale)) + "</p>"
+    : model.groups.map((group) => {
+        const categories = group.categories.map((entry) => {
+          const percentage = Math.min(100, Math.max(0, entry.share * 100));
+          return '<div class="snapshot-category" role="listitem">' +
+            '<div class="snapshot-category-head"><strong>' +
+            escapeHtml(translate(categoryKey(entry.category), locale)) +
+            '</strong><span class="snapshot-category-amount">' +
+            escapeHtml(money(entry.amount, group.currency)) +
+            '</span></div><div class="snapshot-category-track" aria-hidden="true">' +
+            '<span class="snapshot-fill" style="--snapshot-share:' + percentage.toFixed(1) + '%"></span>' +
+            '</div></div>';
+        }).join("");
+        return '<section class="snapshot-currency" aria-label="' + escapeHtml(group.currency) + '">' +
+          '<div class="snapshot-currency-heading"><span class="snapshot-currency-code">' +
+          escapeHtml(group.currency) + '</span><strong class="snapshot-total">' +
+          escapeHtml(money(group.total, group.currency)) + '</strong></div>' +
+          '<div class="snapshot-categories" role="list" aria-label="' +
+          escapeHtml(translate("spendingSnapshotChartLabel", locale) + " · " + group.currency) + '">' +
+          categories + '</div></section>';
+      }).join("");
+
+  const status = getBudgetStatus(items, budget);
+  const feedback = $("snapshotBudgetFeedback");
+  const progress = $("snapshotBudgetProgress");
+  const fill = $("snapshotBudgetProgressFill");
+  if (!status.configured) {
+    feedback.textContent = translate("budgetNotSet", locale);
+    progress.hidden = true;
+    progress.setAttribute("aria-valuenow", "0");
+    progress.setAttribute("aria-label", "");
+    fill.style.width = "0%";
+    fill.classList.remove("over");
+    return;
+  }
+
+  const spentText = money(status.spent, status.currency);
+  const totalText = money(status.budget, status.currency);
+  const remainder = status.overBudget
+    ? translate("budgetExceeded", locale) + " · " + money(Math.abs(status.remaining), status.currency)
+    : money(status.remaining, status.currency) + " " + translate("budgetAvailable", locale);
+  feedback.textContent = translate("budgetSpent", locale) + ": " + spentText +
+    " / " + totalText + " · " + remainder;
+  const percentage = Math.min(100, status.percentage);
+  progress.hidden = false;
+  progress.setAttribute("aria-valuenow", percentage.toFixed(1));
+  progress.setAttribute("aria-label", translate("budgetSpent", locale) + ": " + spentText + " / " + totalText);
+  fill.style.width = percentage.toFixed(1) + "%";
+  fill.classList.toggle("over", status.overBudget);
+}
+
 function renderCalendar() {
   const year = calendarView.getFullYear();
   const month = calendarView.getMonth();
@@ -546,6 +606,7 @@ function render() {
     : '<p class="empty">' + escapeHtml(translate("empty", locale)) + "</p>";
 
   renderUpcoming();
+  renderSpendingSnapshot();
   renderSpendingInsights();
   renderCalendar();
 
