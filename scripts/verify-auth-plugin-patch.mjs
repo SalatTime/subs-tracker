@@ -70,7 +70,7 @@ const abandonTestNames = [
   "abandonWithoutCredentialManagerCallbackRemainsBusy",
   "duplicateOldCallbackAfterNewAttemptDoesNotAffectNewAttempt"
 ];
-assert.equal((abandonTests.match(/@Test\\b/g) || []).length, abandonTestNames.length, "Unexpected Plugin abandon test count.");
+assert.equal((abandonTests.match(/@Test\b/g) || []).length, abandonTestNames.length, "Unexpected Plugin abandon test count.");
 for (const name of abandonTestNames) assert.ok(abandonTests.includes(name), "Plugin abandon test missing " + name);
 assert.ok(abandonTests.includes("plugin.abandonSignIn(abandonCall)"), "Tests must use the real abandonSignIn plugin entry point.");
 assert.ok(abandonTests.includes("mockStatic(CredentialManager.class)"), "Tests must use a fake CredentialManager.");
