@@ -321,7 +321,7 @@ The two-dot `git diff PR5..PR6` is not a merge preview: it omits files added to 
 
 ### 12.4 Provider URL reachability
 
-Reachability checks were attempted from the CI environment. Netflix, Spotify, Disney+, YouTube, Google Play and Apple subscription pages responded with HTTPS 200 or a normal redirect. `account.microsoft.com` timed out from this environment, and `www.hbomax.com/subscription` returned HTTP 403 to the automated client. Both are likely bot/edge protections, not proof that the URLs are wrong, but they are not VERIFIED. A browser/device check remains open for Microsoft 365 and Max.
+Reachability checks were attempted from the CI environment. Google Play, Netflix, YouTube, Spotify, Disney+ and `help.max.com` responded with HTTPS 200 or a normal redirect. `apps.apple.com/account/subscriptions` and `www.hbomax.com/subscription` returned HTTP 403 to the automated client, and `account.microsoft.com/services` timed out. These are likely bot/edge protections, not proof that the URLs are wrong, but they are not VERIFIED. A browser/device check remains open for Apple, Microsoft 365 and Max.
 
 ### 12.5 Release-workflow scope correction
 
