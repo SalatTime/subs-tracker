@@ -4234,7 +4234,7 @@ diff --git a/node_modules/capacitor-auth-manager/android/src/test/java/com/aonea
 new file mode 100644
 --- /dev/null
 +++ b/node_modules/capacitor-auth-manager/android/src/test/java/com/aoneahsan/capacitor_auth_manager/SignInRequestRegistryTest.java
-@@ -0,0 +1,288 @@
+@@ -0,0 +1,293 @@
 +package com.aoneahsan.capacitor_auth_manager;
 +
 +import static org.junit.Assert.assertEquals;
@@ -4473,13 +4473,14 @@ new file mode 100644
 +            Object call = new Object();
 +            assertTrue(registry.begin("attempt", "diagnostic", call));
 +            assertTrue(registry.markLegacyActivityPending("attempt", call));
-+            AtomicInteger releases = new AtomicInteger();
++            AtomicInteger settlements = new AtomicInteger();
++            AtomicInteger lateReleases = new AtomicInteger();
 +            CountDownLatch start = new CountDownLatch(1);
 +
 +            Thread abandon = new Thread(() -> {
 +                try {
 +                    start.await();
-+                    if (registry.abandon("diagnostic").accepted) releases.incrementAndGet();
++                    if (registry.abandon("diagnostic").accepted) settlements.incrementAndGet();
 +                } catch (InterruptedException error) {
 +                    Thread.currentThread().interrupt();
 +                }
@@ -4487,9 +4488,12 @@ new file mode 100644
 +            Thread result = new Thread(() -> {
 +                try {
 +                    start.await();
-+                    if (registry.consumeLegacyActivityResult("attempt", call)
-+                            == SignInRequestRegistry.ActivityResultDisposition.DROP_AND_RELEASE) {
-+                        releases.incrementAndGet();
++                    SignInRequestRegistry.ActivityResultDisposition disposition =
++                            registry.consumeLegacyActivityResult("attempt", call);
++                    if (disposition == SignInRequestRegistry.ActivityResultDisposition.ACCEPT) {
++                        if (registry.trySettle("attempt", call)) settlements.incrementAndGet();
++                    } else if (disposition == SignInRequestRegistry.ActivityResultDisposition.DROP_AND_RELEASE) {
++                        lateReleases.incrementAndGet();
 +                    }
 +                } catch (InterruptedException error) {
 +                    Thread.currentThread().interrupt();
@@ -4501,12 +4505,13 @@ new file mode 100644
 +            abandon.join();
 +            result.join();
 +
-+            assertEquals("exactly one path must release the abandoned call", 1, releases.get());
++            assertEquals("exactly one settlement must win", 1, settlements.get());
++            assertTrue("a late result may be dropped at most once", lateReleases.get() <= 1);
 +            assertFalse(registry.trySettle("attempt", call));
 +        }
 +    }
 +
-+    @Test
+++    @Test
 +    public void destroyAfterLegacyResultButBeforeSettlementRejectsOnceAndClearsState() {
 +        SignInRequestRegistry registry = new SignInRequestRegistry();
 +        Object call = new Object();
