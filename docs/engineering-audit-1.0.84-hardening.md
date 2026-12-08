@@ -325,7 +325,7 @@ Reachability checks were attempted from the CI environment. Google Play, Netflix
 
 ### 12.5 Release-workflow scope correction
 
-PR #8 changes `LOPYRA_VERSION_NAME` from a branch-conditional value to a literal `'1.0.84'`. This is a release-workflow change. It does not alter `applicationId`, signing identity, the keystore secret or `versionCode`. The literal must be updated deliberately for the next release; otherwise a later run would publish the wrong display name. This is a code-review finding, not a Play-verified release.
+PR #8 changes `LOPYRA_VERSION_NAME` from a branch-conditional value to a literal `'1.0.84'`. This is a release-workflow change. It does not alter `applicationId`, signing identity, the keystore secret or `versionCode`. The literal must be updated deliberately for the next release; otherwise a later run would publish the wrong display name. PR #5 alone keeps the conditional override, so a release dispatched from `main` or a tag falls back to `1.0.<run_number>`; dispatch 1.0.84 only from the hardening branch, or merge the PR #8 pin first. This is a code-review finding, not a Play-verified release.
 
 ### 12.6 Remaining blockers
 
@@ -334,6 +334,7 @@ PR #8 changes `LOPYRA_VERSION_NAME` from a branch-conditional value to a literal
 - Android backup/D2D exclusion inspection on the built artifact.
 - Reminder delivery after reboot, force-stop, permission denial and DST/timezone change.
 - Play Console highest `versionCode`, upload-key certificate match, exact-alarm declaration and data-safety form.
+- Release dispatch must use the hardening branch or the PR #8 versionName pin; a `main`/tag dispatch without it falls back to `1.0.<run_number>`.
 - Final 360 px Arabic RTL and English visual review on a real device.
 - Review and CI of the merged PR #6/#7/#8 result; PR #7/#8 `index.html` conflict resolution.
 

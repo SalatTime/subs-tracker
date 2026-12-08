@@ -32,6 +32,7 @@ Evidence key: **CR** code-reviewed · **UT** unit-tested · **CI** CI-verified o
 - [x] **CI** PR #8 earlier feature-code head `337c6b7`: Core Tests push [48165988862](https://github.com/SalatTime/subs-tracker/actions/runs/48165988862), PR [48166162560](https://github.com/SalatTime/subs-tracker/actions/runs/48166162560), and Android auth-patch [48166080179](https://github.com/SalatTime/subs-tracker/actions/runs/48166080179) passed; manifest/backup patch verified and debug APK compiled with no release key.
 - [x] **CR** PR #8 changes schema/UI/i18n/tests, one narrow-editor CSS rule, and the `LOPYRA_VERSION_NAME: '1.0.84'` release pin. It does not change applicationId, signing identity, `versionCode`, or data keys.
 - [ ] **CR** The PR #8 display-name pin is a literal; it must be updated deliberately for the next release. Review before any future release workflow run.
+- [ ] **CR** PR #5's `1.0.84` override is branch-conditional. A release dispatched from `main` or a tag without PR #8 falls back to `1.0.<run_number>`. Dispatch 1.0.84 only from `hardening/1.0.84-release-gates`, or merge the PR #8 literal pin first.
 
 ## B. Sign-in lifecycle — device gates
 
