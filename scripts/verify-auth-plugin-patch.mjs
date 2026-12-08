@@ -42,7 +42,10 @@ const expectedTests = [
   "destroyKeepsLegacyExternalOperationQuarantinedUntilMatchingResult",
   "destroyKeepsCredentialManagerQuarantineUntilTerminalCallback",
   "restoreLegacyQuarantineDropsOnlyMatchingLateAttempt",
-  "concurrentAdmissionAllowsExactlyOneWinner"
+  "concurrentAdmissionAllowsExactlyOneWinner",
+  "restoredLegacyQuarantineRejectsRepeatedAbandonAndStaysBlocked",
+  "concurrentAbandonAndLegacyResultReleaseExactlyOnce",
+  "destroyAfterLegacyResultButBeforeSettlementRejectsOnceAndClearsState"
 ];
 assert.equal((tests.match(/@Test\b/g) || []).length, expectedTests.length, "Unexpected JUnit test count.");
 for (const name of expectedTests) {
@@ -77,6 +80,6 @@ assert.ok(abandonTests.includes("mockStatic(CredentialManager.class)"), "Tests m
 assert.ok(abandonTests.includes("NoCredentialException.class"), "Tests must cover the no-credential callback fallback boundary.");
 const bytes=Buffer.from(patch,"utf8");
 const sha=createHash("sha1").update(`blob ${bytes.length}\0`).update(bytes).digest("hex");
-assert.equal(sha,"93145757b6eedc7dd82ea715aa15ce733f6f0d27","The checked-in native auth patch differs from the reviewed patch.");
+assert.equal(sha,"01896e984dd503dd526dbd5c85f41cc59179899d","The checked-in native auth patch differs from the reviewed patch.");
 const ph=createHash("sha256").update(plugin,"utf8").digest("hex"),rh=createHash("sha256").update(registry,"utf8").digest("hex");
 console.log(`Verified capacitor-auth-manager@3.2.2 native registry; patch_git_blob_sha1=${sha}; plugin_java_sha256=${ph}; registry_java_sha256=${rh}`);
