@@ -2,6 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { summarizeSpending } from "../src/domain/finance.mjs";
 import { buildSpendingSnapshotModel } from "../src/ui/spending-snapshot.mjs";
+import { SUPPORTED_LOCALES, translate } from "../src/i18n/messages.mjs";
 
 test("snapshot keeps each currency total in its own group", () => {
   const summaries = summarizeSpending([
@@ -44,4 +45,22 @@ test("a single subscription produces one currency and one full-share category", 
   assert.equal(model.groups.length, 1);
   assert.equal(model.groups[0].categories.length, 1);
   assert.equal(model.groups[0].categories[0].share, 1);
+});
+
+test("spending snapshot copy is present in every supported locale", () => {
+  const keys = [
+    "spendingSnapshotTitle",
+    "spendingSnapshotDescription",
+    "spendingSnapshotEmpty",
+    "spendingSnapshotCategories",
+    "spendingSnapshotBudget",
+    "spendingSnapshotChartLabel"
+  ];
+  for (const locale of SUPPORTED_LOCALES) {
+    for (const key of keys) {
+      const value = translate(key, locale);
+      assert.ok(typeof value === "string" && value.length > 0 && value !== key,
+        `${locale} is missing ${key}`);
+    }
+  }
 });
