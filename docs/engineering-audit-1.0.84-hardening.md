@@ -368,3 +368,13 @@ Deferred, with reasons:
 4. **Single-pass spending summaries** — `summarizeSpending` and `getBudgetStatus` run once for the snapshot and once for insights. The lists are small; refactoring before release adds risk for little gain.
 5. **Live-region announcements for management notes** — the panel updates as the user types. Announcing every change could be noisy; leave it for a focused accessibility pass.
 6. **Larger service directory** — adding providers needs source and URL review. Not a release-blocking change.
+
+
+### 14.1 Exact-SHA verification evidence — `b94f232`
+
+- Core tests: [run 48191064180](https://github.com/SalatTime/subs-tracker/actions/runs/48191064180) — success.
+- Signed release APK/AAB: [run 48191070576](https://github.com/SalatTime/subs-tracker/actions/runs/48191070576) — success.
+- Debug APK: [run 48191074111](https://github.com/SalatTime/subs-tracker/actions/runs/48191074111) — success.
+- Native auth patch: [run 48191077167](https://github.com/SalatTime/subs-tracker/actions/runs/48191077167) — success.
+- The release log reports `versionCode=1008401`, `versionName=1.0.84`, the generated manifest backup-policy check, an APK badging check, and matching APK/AAB signer SHA-1 `ED8FB6942918DD455A77239E299CE386F75A92F3`.
+- Draft integration PR: [#9](https://github.com/SalatTime/subs-tracker/pull/9), targeting `hardening/1.0.84-release-gates`. No merge was performed.

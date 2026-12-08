@@ -91,8 +91,9 @@ Use a dedicated QA Google account and synthetic data.
 ## F. Google Play — console gates
 
 - [ ] **PV** Highest existing `versionCode` confirmed by the owner; Play remains the authority. The integration candidate uses `versionCode=1008401`, above the observed CI codes.
-- [ ] **CI** Integration candidate build must report `versionName=1.0.84` and `versionCode=1008401`. Historical run 104 reported `10401` under the superseded run-number scheme. [Run 48160965971](https://github.com/SalatTime/subs-tracker/actions/runs/48160965971).
+- [x] **CI** Integration candidate build `b94f232` reported `versionName=1.0.84` and `versionCode=1008401`; `aapt2 dump badging` verified the APK. Historical run 104 reported `10401` under the superseded run-number scheme. [Release run 48191070576](https://github.com/SalatTime/subs-tracker/actions/runs/48191070576) · [historical run 48160965971](https://github.com/SalatTime/subs-tracker/actions/runs/48160965971).
 - [ ] **PV** Confirm the uploaded AAB reports `versionName=1.0.84` after Play processing. CI artifact evidence is not Play evidence.
+- [x] **CI** Integration release run verified the generated manifest disables Android backup and declares both local-only backup-rule files plus the exact-alarm permission. The same check must remain green for any later rebuild.
 - [ ] **PV** AAB signer certificate matches the Play upload key.
 - [ ] **PV** Exact-alarm (`SCHEDULE_EXACT_ALARM`) declaration and store justification reviewed against current Play policy; app remains usable if denied.
 - [ ] **PV** Data safety form matches local-only storage, manual export, and Google sign-in/profile/avatar contact.
