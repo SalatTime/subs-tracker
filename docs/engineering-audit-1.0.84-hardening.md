@@ -147,7 +147,7 @@ No dependency was upgraded in this change.
 
 **Open Play gate:** confirm the highest `versionCode` already present in Play Console. The run-number scheme is monotonic for this workflow, but Play is the authority.
 
-**Open version-name gate:** `android-release.yml` sets `LOPYRA_VERSION_NAME=1.0.84` only when the ref is `hardening/1.0.84-release-gates`. A dispatch or tag build from `main` leaves it empty, and `prepare-android-release.py` falls back to `1.0.<run_number>`. Before a real release from `main` or a tag, set the intended display name explicitly or change the workflow. This audit did not guess or change that value.
+**Version-name gate (code fixed):** `android-release.yml` now pins `LOPYRA_VERSION_NAME=1.0.84` for every ref, so a push to `main` or a `v*` tag no longer falls back to `1.0.<run_number>`. The value must be updated deliberately for the next release. The artifact-level check remains open until a real Play upload.
 
 ## 8. PR7 visual validation and design-system drift
 

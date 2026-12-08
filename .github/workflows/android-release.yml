@@ -105,10 +105,10 @@ jobs:
         env:
           LOPYRA_SIGNING_JSON: ${{ secrets.LOPYRA_SIGNING_JSON }}
           # versionCode follows the repository workflow run number so QA and release
-          # builds stay monotonic. The hardening branch keeps the 1.0.84 display name.
+          # builds stay monotonic. Update this display name with each release.
           LOPYRA_RUN_NUMBER: ${{ github.run_number }}
           LOPYRA_RUN_ATTEMPT: ${{ github.run_attempt }}
-          LOPYRA_VERSION_NAME: ${{ github.ref == 'refs/heads/hardening/1.0.84-release-gates' && '1.0.84' || '' }}
+          LOPYRA_VERSION_NAME: '1.0.84'
         run: python3 scripts/prepare-android-release.py android/app/build.gradle
 
       - name: Add release certificate SHA-1 to safe diagnostic metadata

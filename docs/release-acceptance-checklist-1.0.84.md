@@ -8,7 +8,7 @@ Evidence key: **CR** code-reviewed · **UT** unit-tested · **CI** CI-verified o
 
 - [x] **CR** Application ID remains `com.salattime.lopyra`; no signing identity or secret changed. The release workflow uses the existing `LOPYRA_SIGNING_JSON` secret without printing it.
 - [x] **CR** No merge to `main`, no release publication, no Play upload, no deployment. The signed APK/AAB are workflow artifacts only.
-- [x] **UT** Node suite passes: `npm test` (150 tests at audit time).
+- [x] **UT** Node suite passes: `npm test` (151 tests at audit time).
 - [x] **UT** Python suite passes: `python3 -m unittest discover -s tests -p 'test_*.py'` (33 tests at audit time).
 - [x] **UT** Provider links: HTTPS-only custom links, channel aliases, Google/Apple/carrier/unknown routing, provider directory, stale-link flag, and legacy backup aliases are covered.
 - [x] **UT** A rejected custom link shows a localized notice and does not save the record.
@@ -85,7 +85,7 @@ Use a dedicated QA Google account and synthetic data.
 ## F. Google Play — console gates
 
 - [ ] **PV** Highest existing `versionCode` confirmed; the new AAB `versionCode` is strictly greater.
-- [ ] **PV** Release ref sets the intended `versionName`. `android-release.yml` only pins `1.0.84` on the hardening branch; from `main`/tags the script falls back to `1.0.<run_number>`.
+- [ ] **PV** Confirm the release artifact reports `versionName=1.0.84`. The workflow now pins it for every ref; this still needs an actual signed artifact check.
 - [ ] **PV** AAB signer certificate matches the Play upload key.
 - [ ] **PV** Exact-alarm (`SCHEDULE_EXACT_ALARM`) declaration and store justification reviewed against current Play policy; app remains usable if denied.
 - [ ] **PV** Data safety form matches local-only storage, manual export, and Google sign-in/profile/avatar contact.

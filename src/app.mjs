@@ -216,7 +216,7 @@ function applyLanguage() {
   $("calendarPrev").setAttribute("aria-label", translate("calendarPrev", locale));
   $("calendarNext").setAttribute("aria-label", translate("calendarNext", locale));
   renderServiceSuggestions($("serviceSearch").value);
-  if (editing) renderManagementLinks();
+  if ($("editor").open) renderManagementLinks();
   render();
   renderReminderStatus();
   renderGoogleAccount();
@@ -621,10 +621,6 @@ function setManagementLink(element, link) {
 
 function renderManagementLinks() {
   const panel = $("managementLinks");
-  if (!editing) {
-    panel.hidden = true;
-    return;
-  }
   panel.hidden = false;
   const model = resolveManagementLinks({
     serviceName: $("name").value.trim(),
@@ -671,8 +667,8 @@ function openEditor(item) {
   $("channel").value = item?.channel || "unknown";
   $("manageUrl").value = item?.manageUrl || "";
   $("cancelUrl").value = item?.cancelUrl || "";
-  renderManagementLinks();
   $("editor").showModal();
+  renderManagementLinks();
 }
 
 $("add").addEventListener("click", () => openEditor());
@@ -726,8 +722,8 @@ $("language").addEventListener("change", () => {
 
 $("cancel").addEventListener("click", () => $("editor").close());
 for (const id of ["name", "channel", "manageUrl", "cancelUrl"]) {
-  $(id).addEventListener("input", () => { if (editing) renderManagementLinks(); });
-  $(id).addEventListener("change", () => { if (editing) renderManagementLinks(); });
+  $(id).addEventListener("input", renderManagementLinks);
+  $(id).addEventListener("change", renderManagementLinks);
 }
 
 $("form").addEventListener("submit", async (event) => {

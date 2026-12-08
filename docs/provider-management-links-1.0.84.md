@@ -1,6 +1,6 @@
 # Lopyra 1.0.84 — billing channel and provider management links
 
-**Status:** CODE-REVIEWED, UNIT-TESTED, CI-VERIFIED, browser-validated. Not DEVICE-VERIFIED or PLAY-VERIFIED.
+**Status:** CODE-REVIEWED, UNIT-TESTED, CI-VERIFIED, browser-validated. The management panel now also renders while adding a new subscription. Not DEVICE-VERIFIED or PLAY-VERIFIED.
 **Code head:** `3441148ef23e01a57b84e34800d66e61d1d3efa6`
 **PR:** #8 (draft, base `hardening/1.0.84-release-gates`)
 **Release:** BLOCKED. Nothing was merged, published, uploaded to Google Play, or deployed.
@@ -67,6 +67,7 @@ Browser-only evidence was captured with headless Chromium at 360 x 800 against t
 Findings:
 
 - The spending snapshot, subscription card and bottom navigation fit 360 px without horizontal scrolling in English and Arabic RTL.
+- The new-subscription editor shows the management panel in English and Arabic RTL after the `openEditor()` ordering fix; no clipping or overflow appeared at 360 px.
 - The Arabic amount and dates render right-to-left; the amount uses the Arabic locale decimal separator.
 - The editor's two-column rows truncated English labels ("Enter", "Mont") at 360 px. A single narrow rule, `@media(max-width:380px){#editor .grid{grid-template-columns:1fr}}`, makes editor rows one column. No global palette, token or unrelated component was changed.
 - The Add button's decorative icon renders as a box glyph in the Arabic screenshot. This is a font/glyph fallback issue, not a layout or data issue, and was not changed in this PR.
@@ -75,7 +76,7 @@ This is **not DEVICE-VERIFIED**. A real Android device still needs the same stat
 
 ## 6. Automated evidence
 
-- `npm test`: 150 Node tests pass.
+- `npm test`: 151 Node tests pass.
 - `python3 -m unittest discover -s tests -p 'test_*.py'`: 33 Python tests pass.
 - `npm audit --package-lock-only --audit-level=high`: 0 vulnerabilities.
 - Core Tests push [48167287607](https://github.com/SalatTime/subs-tracker/actions/runs/48167287607) on `3441148`: success.
