@@ -349,3 +349,22 @@ The integration branch replaces PR #5's `github.run_number`-derived `versionCode
 - The observed historical CI codes were `100` (main run 100) and `10401` (hardening run 104). The candidate code `1008401` is higher than both.
 - **Play gate remains open:** no Play Console access was available, so the highest code already registered for `com.salattime.lopyra` is unknown. This document does not claim that `1008401` is above the Play value; the owner must confirm that before any upload.
 - The application ID, signing identity, keystore and Play upload path are unchanged.
+
+## 14. Integration improvement sweep — 2026-12-08
+
+Implemented on `integration/lopyra-1.0.84-candidate` after the four PRs were merged:
+
+- At widths up to 380px, the service picker uses two columns instead of three. The previous three-column layout wrapped brand names into unreadable fragments. The form already used one column.
+- Service names in the picker, list and upcoming rows use `dir="auto"`, so `Disney+` and `Apple TV+` keep Latin order in an Arabic UI while Arabic names stay RTL. The service-name input also uses `dir="auto"`; the two URL inputs use `dir="ltr"`.
+- Keyboard focus is now visible on links and `<summary>` elements, not only buttons, inputs and selects.
+- Both budget bars expose `role="progressbar"`, `aria-valuemin`, `aria-valuemax` and a live `aria-valuenow`.
+- The release workflow now reads the APK with `aapt2 dump badging` and fails unless the embedded code and name match `release-version.json`.
+
+Deferred, with reasons:
+
+1. **Play Console comparison** — blocked on owner-supplied highest `versionCode`; no Play access is available.
+2. **Physical-device RTL and 360px acceptance** — headless Chromium screenshots at 360px in Arabic were checked, but the device gates in `docs/1.0.84-release-gates.md` remain open.
+3. **AAB embedded-version check** — `aapt2` reads APKs, not AAB protobuf manifests. Adding bundletool would add a CI dependency; the signed AAB is already verified by `jarsigner`/`keytool`.
+4. **Single-pass spending summaries** — `summarizeSpending` and `getBudgetStatus` run once for the snapshot and once for insights. The lists are small; refactoring before release adds risk for little gain.
+5. **Live-region announcements for management notes** — the panel updates as the user types. Announcing every change could be noisy; leave it for a focused accessibility pass.
+6. **Larger service directory** — adding providers needs source and URL review. Not a release-blocking change.

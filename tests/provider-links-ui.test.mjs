@@ -56,3 +56,32 @@ test("every directory service resolves to an HTTPS route for provider-website bi
     assert.equal(model.primary.verified, true, service);
   }
 });
+
+test("narrow editor uses one-column form fields and a two-column service picker", () => {
+  assert.match(html, /#editor \.grid\{grid-template-columns:1fr\}/);
+  assert.match(html, /\.service-grid\{grid-template-columns:repeat\(2,minmax\(0,1fr\)\)\}/);
+});
+
+test("keyboard focus is visible on buttons, links, inputs, selects and summaries", () => {
+  assert.match(html, /button:focus-visible,input:focus-visible,select:focus-visible,a:focus-visible,summary:focus-visible/);
+});
+
+test("mixed-direction names and URLs keep their natural reading direction", () => {
+  assert.match(app, /<span class="service-name" dir="auto">/);
+  assert.match(app, /<b dir="auto">/);
+  assert.match(html, /id="name"[^>]*dir="auto"/);
+  assert.match(html, /id="manageUrl"[^>]*dir="ltr"/);
+  assert.match(html, /id="cancelUrl"[^>]*dir="ltr"/);
+});
+
+test("both budget bars expose progressbar semantics", () => {
+  for (const id of ["budgetProgress", "snapshotBudgetProgress"]) {
+    const tag = html.match(new RegExp(`<div id="${id}"[^>]*>`));
+    assert.ok(tag, id);
+    assert.match(tag[0], /role="progressbar"/);
+    assert.match(tag[0], /aria-valuemin="0"/);
+    assert.match(tag[0], /aria-valuemax="100"/);
+  }
+  assert.match(app, /const progress = \$\("budgetProgress"\)/);
+  assert.match(app, /progress\.setAttribute\("aria-valuenow"/);
+});

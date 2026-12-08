@@ -373,7 +373,7 @@ function renderServiceSuggestions(query = "") {
       '" aria-pressed="' + String(selected) + '">' +
       '<span class="service-icon" style="--service-color:' + service.color +
       ";--service-icon-color:" + iconColor + '" aria-hidden="true">' +
-      escapeHtml(service.icon) + '</span><span class="service-name">' +
+      escapeHtml(service.icon) + '</span><span class="service-name" dir="auto">' +
       escapeHtml(service.name) + "</span></button>";
   }).join("");
   const noResults = query.trim() && matches.length === 0
@@ -384,7 +384,7 @@ function renderServiceSuggestions(query = "") {
     (customSelected ? " selected" : "") +
     '" type="button" data-service-custom aria-pressed="' + String(customSelected) + '">' +
     '<span class="service-icon custom-icon" aria-hidden="true">＋</span>' +
-    '<span class="service-name">' + escapeHtml(translate("serviceCustom", locale)) +
+    '<span class="service-name" dir="auto">' + escapeHtml(translate("serviceCustom", locale)) +
     "</span></button>";
   $("serviceOptions").innerHTML = cards + noResults + custom;
 }
@@ -398,6 +398,7 @@ function renderSpendingInsights() {
   if (!budgetStatus.configured) {
     $("budgetFeedback").textContent = translate("budgetNotSet", locale);
     progress.hidden = true;
+    progress.setAttribute("aria-valuenow", "0");
     fill.style.width = "0%";
     fill.classList.remove("over");
   } else {
@@ -409,6 +410,7 @@ function renderSpendingInsights() {
     $("budgetFeedback").textContent = translate("budgetSpent", locale) + ": " + spentText +
       " / " + totalText + " · " + remainder;
     progress.hidden = false;
+    progress.setAttribute("aria-valuenow", Math.min(100, budgetStatus.percentage).toFixed(1));
     fill.style.width = Math.min(100, budgetStatus.percentage).toFixed(1) + "%";
     fill.classList.toggle("over", budgetStatus.overBudget);
   }
@@ -585,7 +587,7 @@ function renderUpcoming() {
     const cycle = translate(item.cycle === "week" ? "weekly" : item.cycle === "year" ? "yearly" : "monthly", locale);
     return '<button class="upcoming-item" type="button" data-upcoming-id="' + escapeHtml(item.id) + '">' +
       '<span class="avatar"' + avatarStyle + '>' + escapeHtml(icon) + '</span>' +
-      '<span class="upcoming-main"><b>' + escapeHtml(item.name) + '</b><small>' +
+      '<span class="upcoming-main"><b dir="auto">' + escapeHtml(item.name) + '</b><small>' +
       escapeHtml(cycle) + ' · ' + escapeHtml(formatDate(item.date, { month: "short", day: "numeric" })) + '</small></span>' +
       '<span class="upcoming-side"><b>' + escapeHtml(money(item.price, item.currency)) +
       '</b><small><span class="due-pill ' + (remaining < 0 ? "overdue" : remaining <= 3 ? "soon" : "") + '">' +
@@ -640,7 +642,7 @@ function render() {
           : "";
         return '<button class="item" data-id="' + escapeHtml(item.id) + '"><span class="avatar"' + avatarStyle + ">" +
           escapeHtml(serviceIcon ? serviceIcon.icon : item.name.trim().charAt(0).toUpperCase()) +
-          '</span><span class="details"><b>' + escapeHtml(item.name) + "</b><small>" +
+          '</span><span class="details"><b dir="auto">' + escapeHtml(item.name) + "</b><small>" +
           escapeHtml(money(item.price, item.currency)) + " / " + escapeHtml(cycleText) +
           " · " + escapeHtml(translate(categoryKey(effectiveCategory(item)), locale)) +
           "</small>" + trial + '</span><span class="due ' + (remaining <= 3 ? "soon" : "") + '">' +

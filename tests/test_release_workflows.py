@@ -85,6 +85,14 @@ class AndroidReleaseArtifactTests(unittest.TestCase):
     def test_aab_verification_runs_after_bundle_release(self):
         self.assertLess(self.release.index("bundleRelease"), self.release.index("jar verified."))
 
+    def test_release_verifies_apk_version_metadata(self):
+        self.assertIn("Verify release APK version metadata", self.release)
+        self.assertIn("aapt2", self.release)
+        self.assertIn('json.load(open("release-version.json"))["versionCode"]', self.release)
+        self.assertIn('json.load(open("release-version.json"))["versionName"]', self.release)
+        self.assertLess(self.release.index("assembleRelease"), self.release.index("Verify release APK version metadata"))
+        self.assertLess(self.release.index("Verify release APK version metadata"), self.release.index("bundleRelease"))
+
     def test_release_uploads_both_artifacts(self):
         self.assertIn("Upload signed release APK", self.release)
         self.assertIn("Upload signed release AAB", self.release)

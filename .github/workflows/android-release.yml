@@ -137,6 +137,22 @@ jobs:
           cd android
           ./gradlew assembleRelease
 
+      - name: Verify release APK version metadata
+        shell: bash
+        run: |
+          set -euo pipefail
+          APK="android/app/build/outputs/apk/release/app-release.apk"
+          AAPT="$(find "$ANDROID_HOME/build-tools" -type f -name aapt2 | sort -V | tail -1)"
+          EXPECTED_CODE="$(python3 -c 'import json; print(json.load(open("release-version.json"))["versionCode"])')"
+          EXPECTED_NAME="$(python3 -c 'import json; print(json.load(open("release-version.json"))["versionName"])')"
+          BADGING="$("$AAPT" dump badging "$APK")"
+          if ! grep -q "versionCode='$EXPECTED_CODE'" <<< "$BADGING" || ! grep -q "versionName='$EXPECTED_NAME'" <<< "$BADGING"; then
+            echo "::error::Release APK does not contain expected versionCode=$EXPECTED_CODE and versionName=$EXPECTED_NAME."
+            printf '%s\n' "$BADGING" | grep '^package:'
+            exit 1
+          fi
+          echo "Verified release APK versionCode=$EXPECTED_CODE and versionName=$EXPECTED_NAME."
+
       - name: Verify release APK signature and print Upload Key comparison SHA-1
         shell: bash
         run: |
