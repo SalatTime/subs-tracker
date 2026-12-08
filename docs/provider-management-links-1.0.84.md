@@ -75,7 +75,7 @@ This is **not DEVICE-VERIFIED**. A real Android device still needs the same stat
 
 ## 6. Automated evidence
 
-- `npm test`: 149 Node tests pass.
+- `npm test`: 150 Node tests pass.
 - `python3 -m unittest discover -s tests -p 'test_*.py'`: 33 Python tests pass.
 - `npm audit --package-lock-only --audit-level=high`: 0 vulnerabilities.
 - Core Tests push [48167287607](https://github.com/SalatTime/subs-tracker/actions/runs/48167287607) on `3441148`: success.
@@ -86,7 +86,7 @@ New tests:
 
 - `tests/service-links.test.mjs`: channel aliases, URL rejection, Google/Apple/carrier/unknown routing, provider directory, custom links, stale links.
 - `tests/provider-links-ui.test.mjs`: form fields, management panel wiring, no cancellation claim.
-- `tests/storage.test.mjs`: schema defaults, aliases, HTTPS validation, v1 round-trip.
+- `tests/storage.test.mjs`: schema defaults, aliases, HTTPS validation, v1 round-trip, and unsupported envelope metadata that must be ignored rather than mutate storage.
 - `tests/i18n.test.mjs`: all seven locales contain channel and management copy; Arabic RTL direction remains correct.
 
 ## 7. Open gates

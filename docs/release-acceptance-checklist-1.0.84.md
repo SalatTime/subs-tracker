@@ -8,12 +8,12 @@ Evidence key: **CR** code-reviewed · **UT** unit-tested · **CI** CI-verified o
 
 - [x] **CR** Application ID remains `com.salattime.lopyra`; no signing identity or secret changed. The release workflow uses the existing `LOPYRA_SIGNING_JSON` secret without printing it.
 - [x] **CR** No merge to `main`, no release publication, no Play upload, no deployment. The signed APK/AAB are workflow artifacts only.
-- [x] **UT** Node suite passes: `npm test` (149 tests at audit time).
+- [x] **UT** Node suite passes: `npm test` (150 tests at audit time).
 - [x] **UT** Python suite passes: `python3 -m unittest discover -s tests -p 'test_*.py'` (33 tests at audit time).
 - [x] **UT** Provider links: HTTPS-only custom links, channel aliases, Google/Apple/carrier/unknown routing, provider directory, stale-link flag, and legacy backup aliases are covered.
 - [x] **UT** A rejected custom link shows a localized notice and does not save the record.
 - [x] **UT** `npm audit --package-lock-only --audit-level=high` reports 0 vulnerabilities.
-- [x] **UT** Backup parser accepts every supported wrapper and rejects malformed, invalid, oversized, duplicate, and invalid-budget documents without mutating storage.
+- [x] **UT** Backup parser accepts every supported wrapper and rejects malformed, invalid, oversized, duplicate, and invalid-budget documents without mutating storage. Unsupported envelope metadata is ignored, not applied.
 - [x] **UT** Exported v1 backup round-trips subscriptions, budget, and locale.
 - [x] **UT** Sign-in session commits once, drops late results, blocks a second concurrent attempt, and requests native abandonment only when the method exists.
 - [x] **UT** Reminders schedule through the inexact fallback when exact-alarm access is denied.

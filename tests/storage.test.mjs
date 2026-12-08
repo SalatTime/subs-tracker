@@ -426,6 +426,19 @@ test("unsupported locale metadata is ignored while supported locale metadata is 
   assert.equal(parseBackupDocument(JSON.stringify({ subscriptions: [valid], locale: "ar" })).locale, "ar");
 });
 
+test("unsupported envelope metadata is ignored when a subscription list exists", () => {
+  const parsed = parseBackupDocument(JSON.stringify({
+    app: "Another tracker",
+    version: 99,
+    exportedAt: "not-a-date",
+    extra: { ignored: true },
+    subscriptions: [valid]
+  }));
+  assert.deepEqual(parsed.subscriptions, [valid]);
+  assert.equal(parsed.budget, undefined);
+  assert.equal(parsed.locale, undefined);
+});
+
 test("backup document rejects duplicate ids across every wrapper", () => {
   const duplicate = [valid, { ...valid, name: "Duplicate" }];
   for (const wrapper of [duplicate, { items: duplicate }, { data: { services: duplicate } }]) {
