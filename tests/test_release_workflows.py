@@ -75,6 +75,7 @@ class AndroidReleaseArtifactTests(unittest.TestCase):
         self.assertIn("jar verified.", self.release)
         self.assertIn("LOPYRA_APK_SIGNER_SHA1", self.release)
         self.assertIn("^[[:space:]]*SHA1:", self.release)
+        self.assertIn("^[A-F0-9]{40}$", self.release)
         self.assertNotIn("grep -c '^SHA1:'", self.release)
         # apksigner may verify the APK only; it must never be pointed at the AAB.
         for line in self.release.splitlines():
