@@ -4511,7 +4511,7 @@ new file mode 100644
 +        }
 +    }
 +
-++    @Test
++    @Test
 +    public void destroyAfterLegacyResultButBeforeSettlementRejectsOnceAndClearsState() {
 +        SignInRequestRegistry registry = new SignInRequestRegistry();
 +        Object call = new Object();
