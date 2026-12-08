@@ -177,13 +177,13 @@ No dependency was upgraded in this change.
 
 **Hardening code head:** `c1b9f0610025c3a2b41f07953e1da9b99716f558`. Documentation-only commits after this SHA do not change the tested code or the release artifact.
 
-**PR #8 child branch code head:** `337c6b70747b0e4e206f94ba7c50f965e76b9e42` (`feature/provider-management-links`). It adds only the billing-channel and provider-management-link feature plus tests and the narrow-editor CSS rule. It does not change signing, versioning, release workflows or application ID.
+**PR #8 child branch code head:** `3441148ef23e01a57b84e34800d66e61d1d3efa6` (`feature/provider-management-links`). It adds only the billing-channel and provider-management-link feature plus tests and the narrow-editor CSS rule. It does not change signing, versioning, release workflows or application ID.
 
 **CI on PR #8 code head (2026-12-08):**
 
-- [Core Tests push run 48165988862](https://github.com/SalatTime/subs-tracker/actions/runs/48165988862) — success.
-- [Core Tests PR run 48166162560](https://github.com/SalatTime/subs-tracker/actions/runs/48166162560) — success.
-- [Android auth-patch dispatch run 48166080179](https://github.com/SalatTime/subs-tracker/actions/runs/48166080179) — success; manifest/backup patch verified and debug APK compiled. No release key used.
+- [Core Tests push run 48167287607](https://github.com/SalatTime/subs-tracker/actions/runs/48167287607) — success.
+- [Core Tests PR run 48167302385](https://github.com/SalatTime/subs-tracker/actions/runs/48167302385) — success.
+- Earlier feature-code run on `337c6b7`: Core Tests push [48165988862](https://github.com/SalatTime/subs-tracker/actions/runs/48165988862), PR [48166162560](https://github.com/SalatTime/subs-tracker/actions/runs/48166162560), and Android auth-patch [48166080179](https://github.com/SalatTime/subs-tracker/actions/runs/48166080179) — all success. The auth-patch run verified the manifest/backup patch and compiled a debug APK with no release key.
 
 **CI on the final code head (2026-12-08):**
 

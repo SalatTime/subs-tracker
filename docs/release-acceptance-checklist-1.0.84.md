@@ -24,8 +24,8 @@ Evidence key: **CR** code-reviewed · **UT** unit-tested · **CI** CI-verified o
 - [x] **CI** Android release workflow produced signed APK and AAB artifacts and both signature checks passed: [run 48160965971](https://github.com/SalatTime/subs-tracker/actions/runs/48160965971).
 - [x] **CI** AAB signer SHA-1 equals APK signer SHA-1: `ED8FB6942918DD455A77239E299CE386F75A92F3` in run 48160965971.
 - [x] **CI** No CI job uploaded to Google Play; only GitHub Actions artifacts were produced.
-- [x] **CI** PR #8 code head `337c6b7`: Core Tests push [48165988862](https://github.com/SalatTime/subs-tracker/actions/runs/48165988862) and PR [48166162560](https://github.com/SalatTime/subs-tracker/actions/runs/48166162560) passed.
-- [x] **CI** PR #8 code head `337c6b7`: Android auth-patch [48166080179](https://github.com/SalatTime/subs-tracker/actions/runs/48166080179) passed; manifest/backup patch verified and debug APK compiled with no release key.
+- [x] **CI** PR #8 code head `3441148`: Core Tests push [48167287607](https://github.com/SalatTime/subs-tracker/actions/runs/48167287607) and PR [48167302385](https://github.com/SalatTime/subs-tracker/actions/runs/48167302385) passed.
+- [x] **CI** PR #8 feature-code head `337c6b7`: Core Tests push [48165988862](https://github.com/SalatTime/subs-tracker/actions/runs/48165988862), PR [48166162560](https://github.com/SalatTime/subs-tracker/actions/runs/48166162560), and Android auth-patch [48166080179](https://github.com/SalatTime/subs-tracker/actions/runs/48166080179) passed; manifest/backup patch verified and debug APK compiled with no release key.
 - [x] **CR** PR #8 changes only schema/UI/i18n/tests and one narrow-editor CSS rule. It does not change applicationId, signing, versionCode, release workflows or data keys.
 
 ## B. Sign-in lifecycle — device gates

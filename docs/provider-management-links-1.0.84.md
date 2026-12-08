@@ -1,7 +1,7 @@
 # Lopyra 1.0.84 — billing channel and provider management links
 
 **Status:** CODE-REVIEWED, UNIT-TESTED, CI-VERIFIED, browser-validated. Not DEVICE-VERIFIED or PLAY-VERIFIED.
-**Code head:** `337c6b70747b0e4e206f94ba7c50f965e76b9e42`
+**Code head:** `3441148ef23e01a57b84e34800d66e61d1d3efa6`
 **PR:** #8 (draft, base `hardening/1.0.84-release-gates`)
 **Release:** BLOCKED. Nothing was merged, published, uploaded to Google Play, or deployed.
 
@@ -78,9 +78,9 @@ This is **not DEVICE-VERIFIED**. A real Android device still needs the same stat
 - `npm test`: 149 Node tests pass.
 - `python3 -m unittest discover -s tests -p 'test_*.py'`: 33 Python tests pass.
 - `npm audit --package-lock-only --audit-level=high`: 0 vulnerabilities.
-- Core Tests push [48165988862](https://github.com/SalatTime/subs-tracker/actions/runs/48165988862) on `337c6b7`: success.
-- Core Tests PR [48166162560](https://github.com/SalatTime/subs-tracker/actions/runs/48166162560) on `337c6b7`: success.
-- Android auth-patch dispatch [48166080179](https://github.com/SalatTime/subs-tracker/actions/runs/48166080179) on `337c6b7`: success. It applied the manifest/backup patch, verified it, and compiled a debug APK. No release key was used.
+- Core Tests push [48167287607](https://github.com/SalatTime/subs-tracker/actions/runs/48167287607) on `3441148`: success.
+- Core Tests PR [48167302385](https://github.com/SalatTime/subs-tracker/actions/runs/48167302385) on `3441148`: success.
+- Earlier feature-code run on `337c6b7`: Core Tests push [48165988862](https://github.com/SalatTime/subs-tracker/actions/runs/48165988862), PR [48166162560](https://github.com/SalatTime/subs-tracker/actions/runs/48166162560), and Android auth-patch [48166080179](https://github.com/SalatTime/subs-tracker/actions/runs/48166080179): all success. The auth-patch run applied and verified the manifest/backup patch and compiled a debug APK with no release key.
 
 New tests:
 
