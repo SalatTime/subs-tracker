@@ -24,11 +24,11 @@ CI success is not device QA. No item below is DEVICE-VERIFIED or PLAY-VERIFIED.
 | PR5 docs | Stale "lockfile generated in CI / not tracked" comments existed in all four workflows. Replaced. PR5 body still needs a manual refresh because it claims no lockfile/`npm ci`. | CODE-REVIEWED |
 | Google sign-in lifecycle | Added a JavaScript session controller, late-result guard, explicit abandon path, native `abandonSignIn({requestId})` call, and watchdog wiring. Native abandonment is requested, not confirmed, because PR6 currently resolves without acceptance metadata. | UNIT-TESTED |
 | Backup safety | Import now parses and validates the full document (subscriptions, budget, locale, duplicates, 2 MiB, malformed JSON) before confirmation, then writes all keys atomically. Rejected imports do not mutate storage. Exported v1 backups still import. | UNIT-TESTED |
-| Privacy | All release build paths apply `allowBackup=false`, legacy and Android 12+ cloud/device-transfer exclusions, and a post-patch verification step. Copy now states local/manual export and Google profile/avatar contact. | UNIT-TESTED (generated-manifest checks); CI-VERIFIED pending |
+| Privacy | All release build paths apply `allowBackup=false`, legacy and Android 12+ cloud/device-transfer exclusions, and a post-patch verification step. Copy now states local/manual export and Google profile/avatar contact. | UNIT-TESTED (generated-manifest checks); CI-VERIFIED in runs 48160018104 and 48160965971 |
 | Reminders | Exact-alarm permission is optional; denied access still schedules through the pinned plugin's inexact fallback. Permission ordering and adapter behaviour are tested. Reboot/force-stop/OEM delivery remain device-only. | UNIT-TESTED |
 | Reproducible install | Root `package-lock.json` is committed; direct dependencies are exact; all four workflows use `npm ci` and verify the native patch. | UNIT-TESTED |
-| Google Play build | Release workflow now builds and uploads a signed AAB alongside the APK, verifies the AAB with `jarsigner`/`keytool`, and compares its signer SHA-1 with the APK signer. No Play upload. | CODE-REVIEWED; CI-VERIFIED pending |
-| Versioning | Hardening now uses `github.run_number` for monotonic `versionCode` and a `1.0.84` display-name override. Highest Play `versionCode` still must be confirmed. | UNIT-TESTED; PLAY-VERIFIED open |
+| Google Play build | Release workflow now builds and uploads a signed AAB alongside the APK, verifies the AAB with `jarsigner`/`keytool`, and compares its signer SHA-1 with the APK signer. No Play upload. | CI-VERIFIED in run 48160965971 |
+| Versioning | Hardening now uses `github.run_number` for monotonic `versionCode` and a `1.0.84` display-name override. The release run produced `versionCode=10401`. Highest Play `versionCode` still must be confirmed. | UNIT-TESTED; CI-VERIFIED; PLAY-VERIFIED open |
 | PR7 visual | Spending Snapshot was reviewed by source only. No 360 px Arabic/English light/dark screenshot evidence was produced. | CODE-REVIEWED |
 | Design system | BRAND.md separates the indigo/plum icon gradient from Deep Teal/Mint/Warm Gold UI tokens; global CSS/theme-color still use the older Indigo/Lavender palette. PR7 scopes new tokens to the snapshot. Staged migration recommended. | CODE-REVIEWED |
 | Monetization | No billing, paywall, price, or market claim was added to shipped source. | CODE-REVIEWED |
@@ -149,4 +149,34 @@ No dependency was upgraded in this change.
 
 ## 10. Final commit and CI evidence
 
-_Filled after commit and push._
+**Base commit at audit start:** `0fce2dc` (previous head).
+
+**Hardening commits:**
+
+- `5274bdd18c0dab0743b6cddeab8a435a4901aa5e` — primary hardening changes and docs.
+- `6097d8c6ea19a4fa069ead1ea7e341ad2c69463e` — tolerate indented keytool SHA-1 output.
+- `c1b9f0610025c3a2b41f07953e1da9b99716f558` — normalize AAB and APK SHA-1 comparison to 40 hex characters.
+
+**Final code head:** `c1b9f0610025c3a2b41f07953e1da9b99716f558`. Documentation-only commits after this SHA do not change the tested code or the release artifact.
+
+**CI on the final code head (2026-12-08):**
+
+- [Core Tests PR run 48160017991](https://github.com/SalatTime/subs-tracker/actions/runs/48160017991) — success.
+- [Core Tests push run 48160008778](https://github.com/SalatTime/subs-tracker/actions/runs/48160008778) — success.
+- [Android auth-patch PR run 48160018104](https://github.com/SalatTime/subs-tracker/actions/runs/48160018104) — success.
+- [Android auth-patch push run 48160008750](https://github.com/SalatTime/subs-tracker/actions/runs/48160008750) — success.
+- [Android release APK+AAB run 48160965971](https://github.com/SalatTime/subs-tracker/actions/runs/48160965971) — success.
+
+**Release artifact evidence from run 48160965971:**
+
+- `versionCode=10401`, `versionName=1.0.84`, `run_number=104`, `run_attempt=1`.
+- APK artifact `lopyra-qa-update-1.0.84`, 4,457,658 bytes.
+- AAB artifact `lopyra-qa-update-1.0.84-aab`, 4,497,492 bytes.
+- APK and AAB signer SHA-1 both `ED8FB6942918DD455A77239E299CE386F75A92F3`.
+- `jarsigner` reported the AAB verified; `keytool` reported one signer certificate.
+- Artifacts are QA workflow artifacts only. Nothing was uploaded to Google Play or published as a release.
+
+**Failed attempts retained for audit:** release runs 48158556854 and 48159350094 failed on AAB verification parsing bugs, now fixed; run 48160013504 failed on an external Maven Central 429 rate limit, and the retry succeeded.
+
+**Still not evidenced:** physical-device sign-in, process-death/quarantine recovery, backup/D2D restore, reminder delivery, in-place 1.0.80→1.0.84 upgrade, highest Play `versionCode`, Play signer match, exact-alarm declaration, and PR7 visual acceptance.
+

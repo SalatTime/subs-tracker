@@ -6,22 +6,21 @@ Evidence key: **CR** code-reviewed · **UT** unit-tested · **CI** CI-verified o
 
 ## A. Automated gates
 
-- [ ] **CR** Application ID remains `com.salattime.lopyra`; no signing identity or secret changed.
-- [ ] **CR** No merge to `main`, no release publication, no Play upload, no deployment.
-- [ ] **UT** Node suite passes: `npm test` (125 tests at audit time).
-- [ ] **UT** Python suite passes: `python3 -m unittest discover -s tests -p 'test_*.py'` (33 tests at audit time).
-- [ ] **UT** Backup parser accepts every supported wrapper and rejects malformed, invalid, oversized, duplicate, and invalid-budget documents without mutating storage.
-- [ ] **UT** Exported v1 backup round-trips subscriptions, budget, and locale.
-- [ ] **UT** Sign-in session commits once, drops late results, blocks a second concurrent attempt, and requests native abandonment only when the method exists.
-- [ ] **UT** Reminders schedule through the inexact fallback when exact-alarm access is denied.
-- [ ] **UT** Generated-manifest verifier rejects `allowBackup=true`, missing/reduced backup rules, and missing exact-alarm permission.
-- [ ] **UT** Workflow guards require `npm ci`, the patch verifier, APK+AAB builds, `jarsigner`/`keytool` AAB verification, and no Play upload.
-- [ ] **CI** Core Tests green on the final head SHA.
-- [ ] **CI** Android debug build green on the final head SHA.
-- [ ] **CI** Android auth-patch debug build green on the final head SHA.
-- [ ] **CI** Android release workflow produces signed APK **and** AAB artifacts and both signature checks pass.
-- [ ] **CI** AAB signer SHA-1 equals APK signer SHA-1.
-- [ ] **CI** No CI job uploaded to Google Play.
+- [x] **CR** Application ID remains `com.salattime.lopyra`; no signing identity or secret changed. The release workflow uses the existing `LOPYRA_SIGNING_JSON` secret without printing it.
+- [x] **CR** No merge to `main`, no release publication, no Play upload, no deployment. The signed APK/AAB are workflow artifacts only.
+- [x] **UT** Node suite passes: `npm test` (125 tests at audit time).
+- [x] **UT** Python suite passes: `python3 -m unittest discover -s tests -p 'test_*.py'` (33 tests at audit time).
+- [x] **UT** Backup parser accepts every supported wrapper and rejects malformed, invalid, oversized, duplicate, and invalid-budget documents without mutating storage.
+- [x] **UT** Exported v1 backup round-trips subscriptions, budget, and locale.
+- [x] **UT** Sign-in session commits once, drops late results, blocks a second concurrent attempt, and requests native abandonment only when the method exists.
+- [x] **UT** Reminders schedule through the inexact fallback when exact-alarm access is denied.
+- [x] **UT** Generated-manifest verifier rejects `allowBackup=true`, missing/reduced backup rules, and missing exact-alarm permission.
+- [x] **UT** Workflow guards require `npm ci`, the patch verifier, APK+AAB builds, `jarsigner`/`keytool` AAB verification, and no Play upload.
+- [x] **CI** Core Tests green on final head `c1b9f06`: PR [48160017991](https://github.com/SalatTime/subs-tracker/actions/runs/48160017991), push [48160008778](https://github.com/SalatTime/subs-tracker/actions/runs/48160008778).
+- [x] **CI** Android debug compilation green via the auth-patch workflow on final head `c1b9f06`: PR [48160018104](https://github.com/SalatTime/subs-tracker/actions/runs/48160018104), push [48160008750](https://github.com/SalatTime/subs-tracker/actions/runs/48160008750).
+- [x] **CI** Android release workflow produced signed APK and AAB artifacts and both signature checks passed: [run 48160965971](https://github.com/SalatTime/subs-tracker/actions/runs/48160965971).
+- [x] **CI** AAB signer SHA-1 equals APK signer SHA-1: `ED8FB6942918DD455A77239E299CE386F75A92F3` in run 48160965971.
+- [x] **CI** No CI job uploaded to Google Play; only GitHub Actions artifacts were produced.
 
 ## B. Sign-in lifecycle — device gates
 
