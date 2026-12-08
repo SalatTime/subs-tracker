@@ -1,7 +1,7 @@
 # Lopyra 1.0.84 — billing channel and provider management links
 
 **Status:** CODE-REVIEWED, UNIT-TESTED, CI-VERIFIED, browser-validated. The management panel now also renders while adding a new subscription. Not DEVICE-VERIFIED or PLAY-VERIFIED.
-**Code head:** `3441148ef23e01a57b84e34800d66e61d1d3efa6`
+**Code head:** `092f938ec5f02c8d32aab68702f1d0d6ebf88af2`
 **PR:** #8 (draft, base `hardening/1.0.84-release-gates`)
 **Release:** BLOCKED. Nothing was merged, published, uploaded to Google Play, or deployed.
 
@@ -70,17 +70,19 @@ Findings:
 - The new-subscription editor shows the management panel in English and Arabic RTL after the `openEditor()` ordering fix; no clipping or overflow appeared at 360 px.
 - The Arabic amount and dates render right-to-left; the amount uses the Arabic locale decimal separator.
 - The editor's two-column rows truncated English labels ("Enter", "Mont") at 360 px. A single narrow rule, `@media(max-width:380px){#editor .grid{grid-template-columns:1fr}}`, makes editor rows one column. No global palette, token or unrelated component was changed.
+- The service picker still uses a 3-column grid at 360 px, so long provider names wrap character by character in both English and Arabic. This is a pre-existing picker layout issue, not introduced by the management panel, and was not changed here.
 - The Add button's decorative icon renders as a box glyph in the Arabic screenshot. This is a font/glyph fallback issue, not a layout or data issue, and was not changed in this PR.
 
 This is **not DEVICE-VERIFIED**. A real Android device still needs the same states checked for font fallback, system bars, keyboard overlap and touch targets.
 
 ## 6. Automated evidence
 
-- `npm test`: 151 Node tests pass.
+- `npm test`: 153 Node tests pass.
 - `python3 -m unittest discover -s tests -p 'test_*.py'`: 33 Python tests pass.
 - `npm audit --package-lock-only --audit-level=high`: 0 vulnerabilities.
-- Core Tests push [48167287607](https://github.com/SalatTime/subs-tracker/actions/runs/48167287607) on `3441148`: success.
-- Core Tests PR [48167302385](https://github.com/SalatTime/subs-tracker/actions/runs/48167302385) on `3441148`: success.
+- Core Tests push [48177480280](https://github.com/SalatTime/subs-tracker/actions/runs/48177480280) on `092f938`: success.
+- Core Tests PR [48177492474](https://github.com/SalatTime/subs-tracker/actions/runs/48177492474) on `092f938`: success.
+- The same head pins `LOPYRA_VERSION_NAME: '1.0.84'` in `android-release.yml`. This changes the display-name override, not applicationId, signing identity or `versionCode`. Update it deliberately for the next release.
 - Earlier feature-code run on `337c6b7`: Core Tests push [48165988862](https://github.com/SalatTime/subs-tracker/actions/runs/48165988862), PR [48166162560](https://github.com/SalatTime/subs-tracker/actions/runs/48166162560), and Android auth-patch [48166080179](https://github.com/SalatTime/subs-tracker/actions/runs/48166080179): all success. The auth-patch run applied and verified the manifest/backup patch and compiled a debug APK with no release key.
 
 New tests:

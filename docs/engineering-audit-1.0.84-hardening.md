@@ -1,9 +1,9 @@
 # Lopyra 1.0.84 hardening — engineering audit
 
 **Branch:** `hardening/1.0.84-release-gates` (PR #5, draft, base `main`)
-**Stack:** PR #6 `hardening/auth-native-registry` (base: this branch), PR #7 `feature/ui-spending-snapshot` (base: this branch)
+**Stack:** PR #6 `hardening/auth-native-registry`, PR #7 `feature/ui-spending-snapshot`, PR #8 `feature/provider-management-links` (all base: this branch)
 **Base commit at audit start:** `0fce2dc` (`Use committed npm lockfile and harden dependency caches`)
-**Code commit:** _recorded in the final section after commit_
+**Current verification:** section 12 records the latest heads, CI runs, merge tests and browser evidence.
 **Release status:** BLOCKED. Nothing was merged, published, uploaded to Google Play, deployed, or device-tested.
 
 ## Evidence labels
@@ -20,17 +20,17 @@ CI success is not device QA. No item below is DEVICE-VERIFIED or PLAY-VERIFIED.
 
 | Area | Finding | Evidence |
 | --- | --- | --- |
-| PR stack | #5, #6, #7 are separate open drafts. #6 and #7 both base on #5, not on each other. | CODE-REVIEWED |
-| PR5 docs | Stale "lockfile generated in CI / not tracked" comments existed in all four workflows. Replaced. PR5 body still needs a manual refresh because it claims no lockfile/`npm ci`. | CODE-REVIEWED |
-| Google sign-in lifecycle | Added a JavaScript session controller, late-result guard, explicit abandon path, native `abandonSignIn({requestId})` call, and watchdog wiring. Native abandonment is requested, not confirmed, because PR6 currently resolves without acceptance metadata. | UNIT-TESTED |
+| PR stack | #5, #6, #7 and #8 are separate open drafts. #6, #7 and #8 all base on #5, not on each other. Local merge tests: #6→#5 clean, #7→#5 clean, #7+#8 conflict only in `index.html` CSS insertion. | CODE-REVIEWED |
+| PR5 docs | Stale "lockfile generated in CI / not tracked" comments were replaced in all four workflows. PR5 body now says the root lockfile is committed and every workflow uses `npm ci`; the stale 2026-12-03 comment was corrected in a follow-up comment. | CODE-REVIEWED |
+| Google sign-in lifecycle | Added a JavaScript session controller, late-result guard, explicit abandon path, native `abandonSignIn({requestId})` call, and watchdog wiring. PR6 adds the native registry, but its legacy Activity path cannot truly cancel; abandonment remains requested, not confirmed. | UNIT-TESTED; native path CODE-REVIEWED; DEVICE-VERIFIED open |
 | Backup safety | Import now parses and validates the full document (subscriptions, budget, locale, duplicates, 2 MiB, malformed JSON) before confirmation, then writes all keys atomically. Rejected imports do not mutate storage. Exported v1 backups still import. | UNIT-TESTED |
 | Privacy | All release build paths apply `allowBackup=false`, legacy and Android 12+ cloud/device-transfer exclusions, and a post-patch verification step. Copy now states local/manual export and Google profile/avatar contact. | UNIT-TESTED (generated-manifest checks); CI-VERIFIED in runs 48160018104 and 48160965971 |
 | Reminders | Exact-alarm permission is optional; denied access still schedules through the pinned plugin's inexact fallback. Permission ordering and adapter behaviour are tested. Reboot/force-stop/OEM delivery remain device-only. | UNIT-TESTED |
 | Reproducible install | Root `package-lock.json` is committed; direct dependencies are exact; all four workflows use `npm ci` and verify the native patch. | UNIT-TESTED |
 | Google Play build | Release workflow now builds and uploads a signed AAB alongside the APK, verifies the AAB with `jarsigner`/`keytool`, and compares its signer SHA-1 with the APK signer. No Play upload. | CI-VERIFIED in run 48160965971 |
 | Versioning | Hardening now uses `github.run_number` for monotonic `versionCode` and a `1.0.84` display-name override. The release run produced `versionCode=10401`. Highest Play `versionCode` still must be confirmed. | UNIT-TESTED; CI-VERIFIED; PLAY-VERIFIED open |
-| Provider links | Optional billing channel and HTTPS manage/cancel links are stored without claiming Lopyra can cancel a provider subscription. Legacy channel/link aliases remain readable. | CODE-REVIEWED; UNIT-TESTED; CI-VERIFIED in runs 48165988862, 48166162560, 48166080179 |
-| PR7 visual | Spending Snapshot was reviewed by source and with headless Chromium at 360 x 800 in English/Arabic, light/dark, empty/one-item states. This is browser-only, not device evidence. | CODE-REVIEWED; browser screenshots reviewed; DEVICE-VERIFIED open |
+| Provider links | Optional billing channel and HTTPS manage/cancel links are stored without claiming Lopyra can cancel a provider subscription. Legacy channel/link aliases remain readable. PR #8 also pins the display name. | CODE-REVIEWED; UNIT-TESTED; CI-VERIFIED in runs 48177480280, 48177492474 |
+| PR7 visual | Spending Snapshot was reviewed by source and with headless Chromium at 360 px in English/Arabic, light/dark, empty/one-item states. All seven locales have the snapshot copy. This is browser-only, not device evidence. A local merge-forward test of PR7 onto PR5 was clean; PR7 and PR8 together conflict only in `index.html` CSS insertion. | CODE-REVIEWED; browser screenshots reviewed; DEVICE-VERIFIED open |
 | Design system | BRAND.md separates the indigo/plum icon gradient from Deep Teal/Mint/Warm Gold UI tokens; global CSS/theme-color still use the older Indigo/Lavender palette. PR7 scopes new tokens to the snapshot. Staged migration recommended. | CODE-REVIEWED |
 | Monetization | No billing, paywall, price, or market claim was added to shipped source. | CODE-REVIEWED |
 
@@ -39,10 +39,10 @@ CI success is not device QA. No item below is DEVICE-VERIFIED or PLAY-VERIFIED.
 - `origin/main` at audit refresh is `c84357d` ("Explicitly exclude Lopyra data from cloud and device-transfer backups"). It already sets `allowBackup=false` and the two XML rule files, but it has no generated-manifest `--check` verifier and no AAB build. PR #5 adds both without changing the signing identity.
 - PR #5 is the only draft based on `main`.
 - PR #6, PR #7 and PR #8 all target `hardening/1.0.84-release-gates`. They are siblings, not a linear stack.
-- PR #8 adds the billing channel and provider management links described in `docs/provider-management-links-1.0.84.md`. It is draft-only and does not touch signing, versioning or release workflows.
+- PR #8 adds the billing channel and provider management links described in `docs/provider-management-links-1.0.84.md`. It also pins `LOPYRA_VERSION_NAME: '1.0.84'` in `android-release.yml`. It does not change applicationId, signing identity, `versionCode`, or upload to Play.
 - PR #6 owns the native `SignInRequestRegistry` and `abandonSignIn` method. PR #5 now calls that method only when the installed plugin exposes it; it does not guess a bridge name.
 - PR #6 must be reviewed and integrated before native cancellation can be treated as available in a shipped build.
-- PR #6 head `8eb6144` and PR #7 head `d6a4d13` both had green Core Tests and, for #6, a green Android auth-patch build at the time of this audit. Both are now behind the advanced hardening base (`3be8181`); review them against the new base before merge. PR #7 also overlaps PR #8 in `index.html`, `src/app.mjs` and `src/i18n/messages.mjs`, so one must be rebased after the other. No rebase or force-push was performed.
+- PR #6 head `fb9f30d` and PR #7 head `1296507` both have green Core Tests and, for #6, a green Android auth-patch build. A local `git merge --no-commit` of each branch onto current PR5 (`3be8181`) completed without conflicts or file deletions. PR #7 and PR #8 overlap in `index.html`, `src/app.mjs` and `src/i18n/messages.mjs`; a combined local merge conflicts only in `index.html` CSS insertion and needs a manual union of both style blocks. No rebase or force-push was performed.
 - Workflow comments in `core-tests.yml`, `android.yml`, `android-auth-patch.yml`, and `android-release.yml` were corrected to describe the committed lockfile.
 - The PR #5 body now states that root `package-lock.json` is committed and all four workflows use `npm ci`. A stale 2026-12-03 comment that said no lockfile was committed was corrected in a follow-up comment.
 
@@ -180,12 +180,12 @@ No dependency was upgraded in this change.
 
 **Hardening code head:** `c1b9f0610025c3a2b41f07953e1da9b99716f558`. Documentation-only commits after this SHA do not change the tested code or the release artifact.
 
-**PR #8 child branch code head:** `3441148ef23e01a57b84e34800d66e61d1d3efa6` (`feature/provider-management-links`). It adds only the billing-channel and provider-management-link feature plus tests and the narrow-editor CSS rule. It does not change signing, versioning, release workflows or application ID.
+**PR #8 child branch code head:** `092f938ec5f02c8d32aab68702f1d0d6ebf88af2` (`feature/provider-management-links`). It adds the billing-channel and provider-management-link feature, tests, the narrow-editor CSS rule, and a `LOPYRA_VERSION_NAME: '1.0.84'` pin in `android-release.yml`. It does not change application ID, signing identity, `versionCode`, or upload to Play. The display-name pin must be updated deliberately for the next release.
 
-**CI on PR #8 code head (2026-12-08):**
+**CI on PR #8 code head `092f938` (2026-12-08):**
 
-- [Core Tests push run 48167287607](https://github.com/SalatTime/subs-tracker/actions/runs/48167287607) — success.
-- [Core Tests PR run 48167302385](https://github.com/SalatTime/subs-tracker/actions/runs/48167302385) — success.
+- [Core Tests push run 48177480280](https://github.com/SalatTime/subs-tracker/actions/runs/48177480280) — success.
+- [Core Tests PR run 48177492474](https://github.com/SalatTime/subs-tracker/actions/runs/48177492474) — success.
 - Earlier feature-code run on `337c6b7`: Core Tests push [48165988862](https://github.com/SalatTime/subs-tracker/actions/runs/48165988862), PR [48166162560](https://github.com/SalatTime/subs-tracker/actions/runs/48166162560), and Android auth-patch [48166080179](https://github.com/SalatTime/subs-tracker/actions/runs/48166080179) — all success. The auth-patch run verified the manifest/backup patch and compiled a debug APK with no release key.
 
 **CI on the final code head (2026-12-08):**
@@ -208,4 +208,132 @@ No dependency was upgraded in this change.
 **Failed attempts retained for audit:** release runs 48158556854 and 48159350094 failed on AAB verification parsing bugs, now fixed; run 48160013504 failed on an external Maven Central 429 rate limit, and the retry succeeded.
 
 **Still not evidenced:** physical-device sign-in, process-death/quarantine recovery, backup/D2D restore, reminder delivery, in-place 1.0.80→1.0.84 upgrade, highest Play `versionCode`, Play signer match, exact-alarm declaration, and PR7 visual acceptance.
+
+## 11. Follow-up audit — 2026-12-08 (current heads)
+
+**Heads reviewed:** PR #5 `3be8181c2d38fed3befe43503913fa83b2422cb9`; PR #6 `dc5e80a` (new test commit); PR #7 `1296507` (new test commit); PR #8 `092f938ec5f02c8d32aab68702f1d0d6ebf88af2`.
+
+### 11.1 PR #6 native sign-in lifecycle
+
+`SignInRequestRegistry` is process-scoped and every public method is `synchronized`. The audit found these exactly-once properties:
+
+- `begin()` admits one request and rejects a second while `current` is non-null. A quarantined external operation keeps `current` non-null until a matching late result or `finishAbandonedFlow()` clears it.
+- `consumeLegacyActivityResultWithReceipt()` accepts a result only in `LEGACY_ACTIVITY_PENDING`. A duplicate or wrong attempt token returns `DROP`; an abandoned/settled request returns `DROP_AND_RELEASE` and clears the registry. Only one caller can receive `ACCEPT`.
+- `trySettle()` sets `settled` and clears `current`; a second settlement returns false. `settleSignInOnMainThread()` resolves/rejects and releases the `PluginCall` only after `trySettle()` succeeds.
+- `abandon()` rejects the original `PluginCall` once, nulls its token/handler, and keeps a quarantine only when an external operation is pending.
+- `destroy()` rejects only an unsettled original call, and retains a quarantine for a pending external operation.
+
+New JUnit tests were added to PR #6 in `SignInRequestRegistryTest`:
+
+- `restoredLegacyQuarantineRejectsRepeatedAbandonAndStaysBlocked`
+- `concurrentAbandonAndLegacyResultReleaseExactlyOnce`
+- `destroyAfterLegacyResultButBeforeSettlementRejectsOnceAndClearsState`
+
+These tests are CI-VERIFIED on PR #6 head `fb9f30d`: Core Tests run 48179971893 and Android auth-patch run 48179971817 both succeeded.
+
+**Precise blockers:**
+
+1. **Legacy Activity cancellation is not implemented.** `GoogleAuthProvider.cancelPendingSignIn()` only calls `credentialManager.cancelPendingRequest()`. It does not cancel the legacy GoogleSignIn `startActivityForResult` chooser. `abandonSignIn` rejects the original call and quarantines, but the Google UI can stay open and its result may never arrive. In that case every later native `begin()` returns `auth/busy` until process restart.
+2. **A repeated abandon after process recreation is not accepted.** `restoreState()` calls `restoreLegacyQuarantine()`, which marks the request `abandoned` and `settled`. A later `abandon()` for the same diagnostic ID returns `accepted=false` and leaves the quarantine in place. The new test codifies this. There is no native or JavaScript recovery path except a late matching result or app restart.
+3. **The JS bridge cannot see acceptance.** `abandonSignInOnMainThread()` resolves with no payload in both the accepted and not-found cases. PR #5 therefore reports `native.requested`, not `native.cancelled`.
+4. **PR #6 must be integrated before native cancellation is claimable.** The two-dot diff omits files added to PR #5 after the merge base, so it is not a merge preview. A local `git merge --no-commit` of `origin/hardening/auth-native-registry` into current PR5 completed with no conflicts and no deleted files; `src/platform/google-signin-session.mjs`, PR5 docs/tests and the manifest `--check` step were preserved. Review and CI on the merged result are still required.
+
+**Smallest correct follow-up:** merge PR #5 into PR #6 and re-run CI, then choose one of these two documented options:
+
+- Keep the quarantine and return `{ accepted, quarantined, canRetry: false }`; the UI must tell the user to return to the Google window or restart. This is honest but not a recovery.
+- Add an explicit `releaseQuarantine({ requestId })` that clears only the matching abandoned request. The attempt-token check already drops a late result, so a late chooser result cannot settle a newer request. This still needs a device test with the chooser open, then process death, then retry.
+
+A `Promise.race` timeout was **not** added: it would only abandon the JavaScript promise and would not cancel the native request.
+
+**`app.mjs connectGoogleAccount`:** both sign-in and Continue are disabled while the native promise is pending. There is no app-level recovery if the native promise never settles. The PR #5 session guard throws `GOOGLE_SIGN_IN_BUSY` and the 60-second watchdog abandons the JavaScript attempt, but the legacy native promise can remain pending. That is the blocker above, not something a cosmetic timeout fixes.
+
+### 11.2 PR #7 visual and locale validation
+
+- All seven locales contain all six spending-snapshot keys. A new Node test enforces this.
+- Headless Chromium at 360 px was used for English light, English dark, and Arabic RTL light with one item. The empty state is covered by the model test and an earlier browser check.
+- The snapshot, subscription card and bottom navigation fit without horizontal scrolling. The fixed bottom navigation overlays scrollable content, as designed.
+- Arabic uses `margin-inline-end:auto` on the fill, which anchors the bar to the right in RTL. The screenshot is visually consistent with the CSS.
+- This is browser-only. Device font fallback, system bars, keyboard overlap and touch targets remain DEVICE-VERIFIED open.
+- **PR #7 merges cleanly onto current PR #5** in a local no-commit test, with no file deletions. It overlaps PR #8 in `index.html`, `src/app.mjs` and `src/i18n/messages.mjs`; the combined #7+#8 merge conflicts only in `index.html` CSS insertion. Resolve by keeping both style blocks, then re-run CI. Do not merge the stale two-dot diff as a substitute for a merge commit.
+
+### 11.3 Release workflow and versionCode
+
+- `android-release.yml` has `permissions: contents: read` and only uses `actions/upload-artifact`. There is no Play upload, GitHub Release, external publish or deploy step. CODE-REVIEWED.
+- Release run 104 succeeded with `versionCode=10401`, `versionName=1.0.84`, `run_number=104`, `run_attempt=1`. `jarsigner` verified the AAB, `keytool` reported one signer, and the APK/AAB signer SHA-1 matched. CI-VERIFIED.
+- The formula `run_number * 100 + run_attempt` is monotonic for this workflow because GitHub run numbers do not decrease. It is not proof against the highest `versionCode` already in Play. No Play Console access was used, so PLAY-VERIFIED remains open and no guarantee is claimed.
+- The release workflow uses the existing `LOPYRA_SIGNING_JSON` secret and writes the keystore only to `RUNNER_TEMP`. No signing material was read, printed or changed during this audit.
+
+### 11.4 Backup, privacy and reminder test additions
+
+- `tests/privacy.test.mjs` now recursively scans every `src/**/*.mjs` file instead of only the top level, and rejects direct `fetch`, `XMLHttpRequest`, `sendBeacon` and `WebSocket` in application source. The service worker is excluded from that primitive check because it legitimately handles local cache fetches.
+- `tests/storage.test.mjs` now includes an oversized rejected document in the “rejected import leaves storage unchanged” matrix.
+- `tests/notification-manager.test.mjs` now covers a scheduler failure: the previous notification IDs remain in storage so the next sync can retry. The old notifications were already cancelled, so this is a retry guarantee, not a delivery guarantee.
+- `docs/backup-policy-user-impact-1.0.84.md` records the user-visible consequences of `allowBackup=false`: no Android cloud backup, no D2D transfer, local data survives an update, uninstall/reinstall loses data unless manually exported, and pre-existing Google snapshots are not deleted by this change.
+
+### 11.5 Evidence classification for this follow-up
+
+| Item | Classification |
+| --- | --- |
+| PR #6 registry exactly-once logic | CODE-REVIEWED; UNIT-TESTED; CI-VERIFIED on `fb9f30d` |
+| PR #6 legacy cancellation / quarantine recovery | CODE-REVIEWED; blocker open; DEVICE-VERIFIED open |
+| PR #7 locale coverage | UNIT-TESTED; CI-VERIFIED on `1296507` |
+| PR #7 360 px visual | CODE-REVIEWED + browser screenshots; DEVICE-VERIFIED open |
+| Release workflow no-publish | CODE-REVIEWED; CI-VERIFIED by run 104 |
+| versionCode vs Play | CI-VERIFIED for the workflow; PLAY-VERIFIED open |
+| Backup policy user impact | CODE-REVIEWED; UNIT-TESTED; DEVICE-VERIFIED open |
+| Privacy recursive scan / no-network | UNIT-TESTED |
+| Reminder scheduler failure | UNIT-TESTED; delivery DEVICE-VERIFIED open |
+
+## 12. Independent verification — 2026-12-08 current heads
+
+This section records the checks run after the follow-up audit. It does not replace device or Play evidence.
+
+### 12.1 Heads and CI
+
+| PR | Branch | Head | CI evidence |
+| --- | --- | --- | --- |
+| #5 | `hardening/1.0.84-release-gates` | `3be8181c2d38fed3befe43503913fa83b2422cb9` | Core Tests PR 48163511046, push 48163494278; Android auth-patch PR 48163511136, push 48163494191 — all success |
+| #6 | `hardening/auth-native-registry` | `fb9f30d4a54f917f98c2b614e9ba916b6d25c9d2` | Core Tests 48179971893; Android auth-patch 48179971817 — success |
+| #7 | `feature/ui-spending-snapshot` | `12965079f086600ffc3d76eb790f928ba92ce591` | Core Tests PR 48178804026, push 48178793760 — success |
+| #8 | `feature/provider-management-links` | `092f938ec5f02c8d32aab68702f1d0d6ebf88af2` | Core Tests PR 48177492474, push 48177480280 — success |
+
+All four PRs remain open drafts. PR #5 remains based on `main`; #6, #7 and #8 target `hardening/1.0.84-release-gates`. No merge, force-push, release, Play upload or deployment was performed.
+
+### 12.2 Ancestry and conflict checks
+
+A local `git worktree` test merged each child branch into current PR #5 with `git merge --no-commit --no-ff`:
+
+- PR #6 into PR #5: clean, no conflicts, no deleted files. `src/platform/google-signin-session.mjs`, PR5 docs/tests and the generated-manifest `--check` step remain present.
+- PR #7 into PR #5: clean, no conflicts, no deleted files.
+- PR #7 + PR #8 into PR #5: one conflict in `index.html` at the `</style>` insertion point. The resolution is to keep both CSS blocks (Spending Snapshot and provider-management styles). `src/app.mjs` and `src/i18n/messages.mjs` auto-merged.
+
+The two-dot `git diff PR5..PR6` is not a merge preview: it omits files added to PR5 after the merge base and therefore looks like a deletion. The merge test above is the relevant evidence. A merge commit still needs review and CI on the merged tree.
+
+### 12.3 PR #8 code review and tests
+
+- Schema adds optional `channel`, `manageUrl`, `cancelUrl`; old records and v1 exports load with `channel: "unknown"` and `null` links. No storage key was renamed or deleted.
+- Import rejects invalid links through `validateSubscription`; the form rejects them before building the record.
+- Directory URLs are validated against each entry's origin allow-list at module load. Custom links are marked unverified and never described as a completed cancellation.
+- `npm test`: 153 tests pass, including all storage wrapper/malformed/oversized/duplicate/budget cases and the provider-link suite.
+- `python3 -m unittest discover -s tests -p 'test_*.py'`: 33 tests pass.
+- `npm run build:web`: success.
+- Headless Chromium at 360 x 800: English and Arabic RTL editor, management panel, empty and one-item overview. No horizontal overflow. The service picker still truncates long provider names in the 3-column grid at 360 px; that is a pre-existing layout issue outside PR #8's management-panel scope and remains a visual follow-up.
+
+### 12.4 Provider URL reachability
+
+Reachability checks were attempted from the CI environment. Netflix, Spotify, Disney+, YouTube, Google Play and Apple subscription pages responded with HTTPS 200 or a normal redirect. `account.microsoft.com` timed out from this environment, and `www.hbomax.com/subscription` returned HTTP 403 to the automated client. Both are likely bot/edge protections, not proof that the URLs are wrong, but they are not VERIFIED. A browser/device check remains open for Microsoft 365 and Max.
+
+### 12.5 Release-workflow scope correction
+
+PR #8 changes `LOPYRA_VERSION_NAME` from a branch-conditional value to a literal `'1.0.84'`. This is a release-workflow change. It does not alter `applicationId`, signing identity, the keystore secret or `versionCode`. The literal must be updated deliberately for the next release; otherwise a later run would publish the wrong display name. This is a code-review finding, not a Play-verified release.
+
+### 12.6 Remaining blockers
+
+- Physical-device sign-in matrix, including process death with the chooser open and retry after quarantine.
+- Real 1.0.80 → 1.0.84 upgrade and legacy backup import on a device.
+- Android backup/D2D exclusion inspection on the built artifact.
+- Reminder delivery after reboot, force-stop, permission denial and DST/timezone change.
+- Play Console highest `versionCode`, upload-key certificate match, exact-alarm declaration and data-safety form.
+- Final 360 px Arabic RTL and English visual review on a real device.
+- Review and CI of the merged PR #6/#7/#8 result; PR #7/#8 `index.html` conflict resolution.
 

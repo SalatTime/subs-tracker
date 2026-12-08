@@ -498,7 +498,10 @@ test("every rejected import leaves subscriptions, budget and locale unchanged", 
     JSON.stringify({ subscriptions: [valid], budget: { amount: -5, currency: "DZD" } }),
     JSON.stringify({ subscriptions: [valid], budget: { amount: 5, currency: "XYZ" } }),
     JSON.stringify([valid, { ...valid, name: "Duplicate" }]),
-    JSON.stringify({ data: { subscriptions: [{ ...valid, date: "2027-02-29" }] } })
+    JSON.stringify({ data: { subscriptions: [{ ...valid, date: "2027-02-29" }] } }),
+    JSON.stringify({ subscriptions: [{ ...valid, manageUrl: "http://billing.example.com/manage" }] }),
+    JSON.stringify({ subscriptions: [{ ...valid, cancelUrl: "javascript:alert(1)" }] }),
+    JSON.stringify({ subscriptions: [valid], padding: "x".repeat(MAX_BACKUP_BYTES) })
   ];
   for (const serialized of rejected) {
     const storage = multiKeyStorage(initial);
