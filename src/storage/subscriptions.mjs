@@ -1,4 +1,5 @@
 import { assertValidCycle, assertValidPrice } from "../domain/billing.mjs";
+import { normalizePurchaseChannel, validateExternalUrl } from "../domain/service-links.mjs";
 
 export const STORAGE_KEY = "lopyra.subscriptions.v1";
 export const BUDGET_KEY = "lopyra.budget.v1";
@@ -44,6 +45,9 @@ export function validateSubscription(input) {
   if (trialEndDate !== null && !isDateOnly(trialEndDate)) {
     throw new RangeError("Trial end date must be a real YYYY-MM-DD date.");
   }
+  const channel = normalizePurchaseChannel(input.channel);
+  const manageUrl = input.manageUrl ? validateExternalUrl(input.manageUrl).url : null;
+  const cancelUrl = input.cancelUrl ? validateExternalUrl(input.cancelUrl).url : null;
 
   return {
     id: input.id.trim(),
@@ -53,7 +57,10 @@ export function validateSubscription(input) {
     cycle,
     date: input.date,
     category,
-    trialEndDate
+    trialEndDate,
+    channel,
+    manageUrl,
+    cancelUrl
   };
 }
 
@@ -125,7 +132,10 @@ function normalizeLegacySubscription(input, index) {
     cycle: cycleAliases[rawCycle] || rawCycle,
     date,
     category: input.category,
-    trialEndDate: first(input.trialEndDate, input.freeTrialEnds, input.trialExpiryDate, null)
+    trialEndDate: first(input.trialEndDate, input.freeTrialEnds, input.trialExpiryDate, null),
+    channel: first(input.channel, input.billingChannel, input.purchaseChannel, "unknown"),
+    manageUrl: first(input.manageUrl, input.managementUrl, null),
+    cancelUrl: first(input.cancelUrl, input.cancellationUrl, null)
   });
 }
 

@@ -29,7 +29,10 @@ const valid = {
   cycle: "month",
   date: "2027-01-31",
   category: "other",
-  trialEndDate: null
+  trialEndDate: null,
+  channel: "unknown",
+  manageUrl: null,
+  cancelUrl: null
 };
 
 function memoryStorage(initial = null) {
@@ -145,7 +148,10 @@ test("backup import accepts legacy wrapper and field aliases", () => {
     cycle: "month",
     date: "2027-02-15",
     category: "other",
-    trialEndDate: null
+    trialEndDate: null,
+    channel: "unknown",
+    manageUrl: null,
+    cancelUrl: null
   }]);
 });
 
@@ -495,4 +501,78 @@ test("applyBackupDocument refuses a malformed parsed document before writing", (
   assert.throws(() => applyBackupDocument(storage, { subscriptions: "nope" }, { currentBudget, currentLocale }));
   assert.throws(() => applyBackupDocument(storage, null, { currentBudget, currentLocale }));
   assert.deepEqual(storage.entries(), before);
+});
+
+test("subscription schema defaults purchase channel and custom links without losing old backups", () => {
+  const migrated = validateSubscription({ ...valid, channel: undefined, manageUrl: undefined, cancelUrl: undefined });
+  assert.equal(migrated.channel, "unknown");
+  assert.equal(migrated.manageUrl, null);
+  assert.equal(migrated.cancelUrl, null);
+  assert.deepEqual(parseBackupSubscriptions(JSON.stringify([valid])), [valid]);
+});
+
+test("subscription schema normalizes purchase channel aliases", () => {
+  assert.equal(validateSubscription({ ...valid, channel: "Google Play" }).channel, "google-play");
+  assert.equal(validateSubscription({ ...valid, channel: "ios" }).channel, "apple-app-store");
+  assert.equal(validateSubscription({ ...valid, channel: "provider website" }).channel, "provider-website");
+  assert.equal(validateSubscription({ ...valid, channel: "telecom" }).channel, "carrier-third-party");
+  assert.equal(validateSubscription({ ...valid, channel: "unexpected" }).channel, "unknown");
+});
+
+test("subscription schema accepts HTTPS custom links and rejects unsafe links", () => {
+  const stored = validateSubscription({
+    ...valid,
+    channel: "provider-website",
+    manageUrl: "https://billing.example.com/manage",
+    cancelUrl: "https://billing.example.com/cancel"
+  });
+  assert.equal(stored.manageUrl, "https://billing.example.com/manage");
+  assert.equal(stored.cancelUrl, "https://billing.example.com/cancel");
+
+  for (const value of [
+    "http://billing.example.com/manage",
+    "javascript:alert(1)",
+    "data:text/html,hello",
+    "https://user:pass@billing.example.com/manage",
+    "https://localhost/manage",
+    "https://127.0.0.1/manage"
+  ]) {
+    assert.throws(() => validateSubscription({ ...valid, manageUrl: value }), undefined, value);
+  }
+});
+
+test("legacy backups map billing channel and custom link aliases", () => {
+  const imported = parseBackupSubscriptions(JSON.stringify({
+    services: [{
+      title: "Streaming",
+      cost: 10,
+      currency: "USD",
+      frequency: "monthly",
+      nextPaymentDate: "2027-04-01",
+      billingChannel: "Google Play",
+      managementUrl: "https://billing.example.com/manage",
+      cancellationUrl: "https://billing.example.com/cancel"
+    }]
+  }));
+  assert.equal(imported[0].channel, "google-play");
+  assert.equal(imported[0].manageUrl, "https://billing.example.com/manage");
+  assert.equal(imported[0].cancelUrl, "https://billing.example.com/cancel");
+});
+
+test("v1 export round-trips channel and custom links", () => {
+  const record = {
+    ...valid,
+    channel: "provider-website",
+    manageUrl: "https://billing.example.com/manage",
+    cancelUrl: "https://billing.example.com/cancel"
+  };
+  const document = parseBackupDocument(JSON.stringify({
+    app: "Lopyra",
+    version: 1,
+    subscriptions: [record],
+    budget: currentBudget,
+    locale: "en"
+  }));
+  assert.deepEqual(document.subscriptions, [record]);
+  assert.equal(document.subscriptions[0].channel, "provider-website");
 });
