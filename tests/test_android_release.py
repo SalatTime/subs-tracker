@@ -21,6 +21,50 @@ MANIFEST_SPEC.loader.exec_module(MANIFEST_MODULE)
 
 
 class PrepareAndroidReleaseTests(unittest.TestCase):
+    def test_only_one_workflow_generates_release_version_codes(self):
+        workflow_dir = Path(".github/workflows")
+        workflow_files = sorted(workflow_dir.glob("*.yml")) + sorted(workflow_dir.glob("*.yaml"))
+        producers = []
+        for workflow_path in workflow_files:
+            workflow_text = workflow_path.read_text(encoding="utf-8")
+            # A syntax-only py_compile reference is not a producer; count the actual execution command.
+            if "run: python3 scripts/prepare-android-release.py android/app/build.gradle" in workflow_text:
+                self.assertIn("LOPYRA_RUN_NUMBER:", workflow_text)
+                self.assertIn("LOPYRA_RUN_ATTEMPT:", workflow_text)
+                producers.append(workflow_path.as_posix())
+
+        self.assertEqual(
+            producers,
+            [".github/workflows/android-release.yml"],
+            "Only the single Android release workflow may execute the version generator. "
+            "A second producer would have an independent run_number counter and could collide.",
+        )
+
+    def test_run_attempt_prevents_version_code_collision(self):
+        self.assertEqual(MODULE.calculate_versioning("42", "1"), (4201, "1.0.42", 42, 1))
+        self.assertEqual(MODULE.calculate_versioning("42", "2"), (4202, "1.0.42", 42, 2))
+        self.assertNotEqual(
+            MODULE.calculate_versioning("42", "1")[0],
+            MODULE.calculate_versioning("42", "2")[0]
+        )
+        with self.assertRaises(SystemExit):
+            MODULE.calculate_versioning("42", "100")
+
+    def test_version_name_override_keeps_run_number_version_code_monotonic(self):
+        self.assertEqual(
+            MODULE.calculate_versioning("101", "1", "1.0.84"),
+            (10101, "1.0.84", 101, 1)
+        )
+        self.assertGreater(
+            MODULE.calculate_versioning("101", "1", "1.0.84")[0],
+            MODULE.calculate_versioning("100", "1", "1.0.84")[0]
+        )
+
+    def test_invalid_version_name_override_is_rejected(self):
+        for value in ("1.0", "v1.0.84", "1.0.84-beta", "1.0.84\n2.0.0"):
+            with self.assertRaises(SystemExit):
+                MODULE.calculate_versioning("101", "1", value)
+
     def test_patches_version_and_adds_persistent_release_signing(self):
         with tempfile.TemporaryDirectory() as temp:
             temp_path = Path(temp)
@@ -54,7 +98,8 @@ android {
 
             env = {
                 "LOPYRA_SIGNING_JSON": json.dumps(secret),
-                "ANDROID_VERSION_CODE": "42",
+                "LOPYRA_RUN_NUMBER": "42",
+                "LOPYRA_RUN_ATTEMPT": "1",
                 "RUNNER_TEMP": str(temp_path),
                 "GITHUB_ENV": str(env_file),
             }
@@ -68,7 +113,7 @@ android {
                 MODULE.main()
 
             patched = gradle_path.read_text(encoding="utf-8")
-            self.assertIn("versionCode 42", patched)
+            self.assertIn("versionCode 4201", patched)
             self.assertIn('versionName "1.0.42"', patched)
             self.assertIn("signingConfigs {", patched)
             self.assertIn("signingConfig signingConfigs.release", patched)
@@ -144,6 +189,74 @@ class PatchAndroidManifestTests(unittest.TestCase):
             )
             MANIFEST_MODULE.patch_manifest(manifest)
             self.assertIn('android:allowBackup="false"', manifest.read_text(encoding="utf-8"))
+
+
+class VerifyAndroidManifestTests(unittest.TestCase):
+    def _patched_manifest(self, temp):
+        manifest = Path(temp) / "AndroidManifest.xml"
+        manifest.write_text(
+            """<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <application android:label="@string/app_name">
+    </application>
+</manifest>
+""",
+            encoding="utf-8",
+        )
+        MANIFEST_MODULE.patch_manifest(manifest)
+        MANIFEST_MODULE.verify_manifest(manifest)
+        return manifest
+
+    def test_verify_accepts_the_generated_policy(self):
+        with tempfile.TemporaryDirectory() as temp:
+            manifest = self._patched_manifest(temp)
+            before = manifest.read_text(encoding="utf-8")
+            MANIFEST_MODULE.verify_manifest(manifest)
+            self.assertEqual(manifest.read_text(encoding="utf-8"), before)
+
+    def test_verify_rejects_allow_backup_true(self):
+        with tempfile.TemporaryDirectory() as temp:
+            manifest = self._patched_manifest(temp)
+            manifest.write_text(
+                manifest.read_text(encoding="utf-8").replace(
+                    'android:allowBackup="false"', 'android:allowBackup="true"'
+                ),
+                encoding="utf-8",
+            )
+            with self.assertRaises(ValueError):
+                MANIFEST_MODULE.verify_manifest(manifest)
+
+    def test_verify_rejects_missing_or_reduced_backup_rules(self):
+        with tempfile.TemporaryDirectory() as temp:
+            manifest = self._patched_manifest(temp)
+            modern_rules = manifest.parent / "res" / "xml" / "lopyra_data_extraction_rules.xml"
+            modern_rules.write_text(
+                """<?xml version="1.0" encoding="utf-8"?>
+<data-extraction-rules>
+    <cloud-backup>
+        <exclude domain="root" path="." />
+    </cloud-backup>
+    <device-transfer>
+        <exclude domain="root" path="." />
+    </device-transfer>
+</data-extraction-rules>
+""",
+                encoding="utf-8",
+            )
+            with self.assertRaises(ValueError):
+                MANIFEST_MODULE.verify_manifest(manifest)
+
+    def test_verify_rejects_missing_exact_alarm_permission(self):
+        with tempfile.TemporaryDirectory() as temp:
+            manifest = self._patched_manifest(temp)
+            manifest.write_text(
+                manifest.read_text(encoding="utf-8").replace(
+                    '<uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" />',
+                    ""
+                ),
+                encoding="utf-8",
+            )
+            with self.assertRaises(ValueError):
+                MANIFEST_MODULE.verify_manifest(manifest)
 
 
 if __name__ == "__main__":

@@ -30,6 +30,26 @@ def write_github_env(name: str, value: str) -> None:
         handle.write(f"{name}={value}\n")
 
 
+def calculate_versioning(run_number_raw: str, run_attempt_raw: str, version_name_override: str = ""):
+    try:
+        run_number = int(run_number_raw)
+        run_attempt = int(run_attempt_raw)
+    except ValueError:
+        fail("LOPYRA_RUN_NUMBER and LOPYRA_RUN_ATTEMPT must be integers.")
+    if run_number < 1 or run_attempt < 1 or run_attempt > 99:
+        fail("LOPYRA_RUN_NUMBER must be positive and LOPYRA_RUN_ATTEMPT must be between 1 and 99.")
+    version_code = run_number * 100 + run_attempt
+    if version_code < 1 or version_code > 2_100_000_000:
+        fail("Computed versionCode is outside Android's supported range.")
+    if version_name_override:
+        if not re.fullmatch(r"\d+\.\d+\.\d+", version_name_override):
+            fail("LOPYRA_VERSION_NAME must be a three-part numeric version such as 1.0.84.")
+        version_name = version_name_override
+    else:
+        version_name = f"1.0.{run_number}"
+    return version_code, version_name, run_number, run_attempt
+
+
 def main() -> None:
     if len(sys.argv) != 2:
         fail("Usage: prepare-android-release.py android/app/build.gradle")
@@ -85,13 +105,12 @@ def main() -> None:
         fail(f"Android Gradle file not found: {gradle_path}")
 
     gradle = gradle_path.read_text(encoding="utf-8")
-    version_code_raw = os.environ.get("ANDROID_VERSION_CODE", "")
-    try:
-        version_code = int(version_code_raw)
-    except ValueError:
-        fail("ANDROID_VERSION_CODE must be an integer.")
-    if version_code < 1 or version_code > 2_100_000_000:
-        fail("ANDROID_VERSION_CODE is outside Android's supported range.")
+    run_number_raw = os.environ.get("LOPYRA_RUN_NUMBER", "")
+    run_attempt_raw = os.environ.get("LOPYRA_RUN_ATTEMPT", "")
+    version_name_override = os.environ.get("LOPYRA_VERSION_NAME", "").strip()
+    version_code, version_name, run_number, run_attempt = calculate_versioning(
+        run_number_raw, run_attempt_raw, version_name_override
+    )
 
     code_matches = list(re.finditer(r"(?m)^([ \t]*)versionCode[ \t]+\d+[ \t]*$", gradle))
     name_matches = list(re.finditer(r'(?m)^([ \t]*)versionName[ \t]+"[^"]*"[ \t]*$', gradle))
@@ -108,7 +127,6 @@ def main() -> None:
     if len(name_matches) != 1:
         fail("Could not locate a single versionName after updating versionCode.")
     name_match = name_matches[0]
-    version_name = f"1.0.{version_code}"
     gradle = (
         gradle[:name_match.start()] +
         f'{name_match.group(1)}versionName "{version_name}"' +
@@ -156,7 +174,10 @@ def main() -> None:
     write_github_env("ANDROID_KEY_ALIAS", key_alias)
     write_github_env("ANDROID_KEY_PASSWORD", key_password)
 
-    print(f"Configured persistent Lopyra signing; versionCode={version_code}, versionName={version_name}.")
+    print(
+        f"Configured persistent Lopyra signing; versionCode={version_code}, "
+        f"versionName={version_name}, run_number={run_number}, run_attempt={run_attempt}."
+    )
 
 
 if __name__ == "__main__":

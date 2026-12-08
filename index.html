@@ -84,8 +84,9 @@ if ("serviceWorker" in navigator) {
   <img id="googleAccountAvatar" alt="" referrerpolicy="no-referrer" hidden>
   <div><strong id="googleAccountName"></strong><small id="googleAccountEmail"></small></div>
  </div>
- <div class="google-account-actions"><button class="primary" id="googleSignIn" type="button">Continue with Google</button><button class="secondary" id="googleSignOut" type="button" hidden>Sign out</button></div>
+ <div class="google-account-actions"><button class="primary" id="googleSignIn" type="button">Continue with Google</button><button class="secondary" id="googleCancelSignIn" type="button" hidden>Cancel sign-in</button><button class="secondary" id="googleSignOut" type="button" hidden>Sign out</button></div>
  <p id="googleAccountStatus" class="budget-status" role="status" aria-live="polite"></p>
+ <button class="secondary" id="googleCopyDiagnosticReport" type="button" hidden style="width:100%;margin-top:8px">Copy problem report</button>
 </div></section></section>
 
 <dialog id="welcomeDialog" class="welcome-dialog" aria-labelledby="welcomeTitle" aria-describedby="welcomeDescription">

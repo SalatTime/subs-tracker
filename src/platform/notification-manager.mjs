@@ -53,20 +53,26 @@ export function areRemindersEnabled(storage = localStorage) {
   }
 }
 
-export async function checkExactAlarmPermission() {
-  if (!isNativeReminderAvailable()) return { exact_alarm: "denied" };
+export async function checkExactAlarmPermission(
+  notifications = LocalNotifications,
+  { nativeAvailable = isNativeReminderAvailable() } = {}
+) {
+  if (!nativeAvailable) return { exact_alarm: "denied" };
   try {
-    return await LocalNotifications.checkExactNotificationSetting();
+    return await notifications.checkExactNotificationSetting();
   } catch {
     return { exact_alarm: "denied" };
   }
 }
 
-export async function requestExactAlarmPermission() {
-  if (!isNativeReminderAvailable()) return { available: false, exactAlarmGranted: false };
-  let status = await checkExactAlarmPermission();
+export async function requestExactAlarmPermission(
+  notifications = LocalNotifications,
+  { nativeAvailable = isNativeReminderAvailable() } = {}
+) {
+  if (!nativeAvailable) return { available: false, exactAlarmGranted: false };
+  let status = await checkExactAlarmPermission(notifications, { nativeAvailable });
   if (status.exact_alarm !== "granted") {
-    status = await LocalNotifications.changeExactNotificationSetting();
+    status = await notifications.changeExactNotificationSetting();
   }
   return {
     available: true,
@@ -75,11 +81,14 @@ export async function requestExactAlarmPermission() {
   };
 }
 
-export async function requestReminderPermission() {
-  if (!isNativeReminderAvailable()) return { available: false, granted: false };
-  let permission = await LocalNotifications.checkPermissions();
+export async function requestReminderPermission(
+  notifications = LocalNotifications,
+  { nativeAvailable = isNativeReminderAvailable() } = {}
+) {
+  if (!nativeAvailable) return { available: false, granted: false };
+  let permission = await notifications.checkPermissions();
   if (permission.display !== "granted") {
-    permission = await LocalNotifications.requestPermissions();
+    permission = await notifications.requestPermissions();
   }
   if (permission.display !== "granted") {
     return { available: true, granted: false, status: permission.display, exactAlarmGranted: false };
@@ -88,7 +97,7 @@ export async function requestReminderPermission() {
   let exactAlarmGranted = false;
   let exactAlarmStatus = "denied";
   try {
-    const exactAlarm = await requestExactAlarmPermission();
+    const exactAlarm = await requestExactAlarmPermission(notifications, { nativeAvailable });
     exactAlarmGranted = exactAlarm.exactAlarmGranted;
     exactAlarmStatus = exactAlarm.exactAlarmStatus || "denied";
   } catch {
@@ -103,45 +112,64 @@ export async function requestReminderPermission() {
   };
 }
 
-export async function synchronizeReminders(subscriptions, locale, storage = localStorage) {
-  if (!isNativeReminderAvailable()) return { available: false, scheduled: 0 };
+/**
+ * Schedules reminders with an injectable notifications adapter.
+ * Exact-alarm permission is never a prerequisite: when Android denies it the pinned
+ * plugin falls back to an inexact alarm, so reminders still schedule but may drift.
+ */
+export async function synchronizeRemindersWithAdapter(
+  notifications,
+  subscriptions,
+  locale,
+  storage = localStorage,
+  { nativeAvailable = true, now = new Date() } = {}
+) {
+  if (!nativeAvailable) return { available: false, scheduled: 0 };
   if (!areRemindersEnabled(storage)) return { available: true, scheduled: 0 };
 
-  const permission = await LocalNotifications.checkPermissions();
+  const permission = await notifications.checkPermissions();
   if (permission.display !== "granted") return { available: true, scheduled: 0, permissionDenied: true };
 
   const previousIds = readNotificationIds(storage);
   if (previousIds.length) {
-    await LocalNotifications.cancel({ notifications: previousIds.map((id) => ({ id })) });
+    await notifications.cancel({ notifications: previousIds.map((id) => ({ id })) });
   }
 
-  const notifications = buildReminderNotifications(
-    subscriptions, locale, new Date(), getReminderSettings(storage)
+  const notificationsToSchedule = buildReminderNotifications(
+    subscriptions, locale, now, getReminderSettings(storage)
   );
-  if (notifications.length) {
-    await LocalNotifications.schedule({ notifications });
+  if (notificationsToSchedule.length) {
+    await notifications.schedule({ notifications: notificationsToSchedule });
   }
-  writeNotificationIds(storage, notifications.map((notification) => notification.id));
-  const exactAlarm = await checkExactAlarmPermission();
+  writeNotificationIds(storage, notificationsToSchedule.map((notification) => notification.id));
+  const exactAlarm = await checkExactAlarmPermission(notifications, { nativeAvailable });
   return {
     available: true,
-    scheduled: notifications.length,
-    exactAlarmGranted: exactAlarm.exact_alarm === "granted"
+    scheduled: notificationsToSchedule.length,
+    exactAlarmGranted: exactAlarm.exact_alarm === "granted",
+    exactAlarmStatus: exactAlarm.exact_alarm || "denied"
   };
 }
 
-export async function enableReminders(subscriptions, locale, storage = localStorage) {
-  const permission = await requestReminderPermission();
+export async function synchronizeReminders(subscriptions, locale, storage = localStorage) {
+  return synchronizeRemindersWithAdapter(LocalNotifications, subscriptions, locale, storage, {
+    nativeAvailable: isNativeReminderAvailable()
+  });
+}
+
+export async function enableReminders(subscriptions, locale, storage = localStorage, notifications = LocalNotifications) {
+  const nativeAvailable = isNativeReminderAvailable();
+  const permission = await requestReminderPermission(notifications, { nativeAvailable });
   if (!permission.granted) return permission;
   storage.setItem(REMINDERS_ENABLED_KEY, "true");
-  const result = await synchronizeReminders(subscriptions, locale, storage);
+  const result = await synchronizeRemindersWithAdapter(notifications, subscriptions, locale, storage, { nativeAvailable });
   return { ...result, granted: true, exactAlarmGranted: permission.exactAlarmGranted };
 }
 
-export async function sendTestNotification(locale = "en") {
-  const permission = await requestReminderPermission();
+export async function sendTestNotification(locale = "en", notifications = LocalNotifications) {
+  const permission = await requestReminderPermission(notifications);
   if (!permission.granted) return permission;
-  await LocalNotifications.schedule({
+  await notifications.schedule({
     notifications: [{
       id: TEST_NOTIFICATION_ID,
       title: translate("reminderTestTitle", locale),
@@ -152,10 +180,10 @@ export async function sendTestNotification(locale = "en") {
   return { ...permission, scheduled: true, exactAlarmGranted: permission.exactAlarmGranted };
 }
 
-export async function disableReminders(storage = localStorage) {
+export async function disableReminders(storage = localStorage, notifications = LocalNotifications) {
   const previousIds = readNotificationIds(storage);
   if (isNativeReminderAvailable() && previousIds.length) {
-    await LocalNotifications.cancel({ notifications: previousIds.map((id) => ({ id })) });
+    await notifications.cancel({ notifications: previousIds.map((id) => ({ id })) });
   }
   writeNotificationIds(storage, []);
   storage.setItem(REMINDERS_ENABLED_KEY, "false");

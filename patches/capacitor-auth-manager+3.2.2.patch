@@ -1,0 +1,221 @@
+diff --git a/node_modules/capacitor-auth-manager/android/src/main/java/com/aoneahsan/capacitor_auth_manager/CapacitorAuthManagerPlugin.java b/node_modules/capacitor-auth-manager/android/src/main/java/com/aoneahsan/capacitor_auth_manager/CapacitorAuthManagerPlugin.java
+--- a/node_modules/capacitor-auth-manager/android/src/main/java/com/aoneahsan/capacitor_auth_manager/CapacitorAuthManagerPlugin.java
++++ b/node_modules/capacitor-auth-manager/android/src/main/java/com/aoneahsan/capacitor_auth_manager/CapacitorAuthManagerPlugin.java
+@@ -1,6 +1,8 @@
+ package com.aoneahsan.capacitor_auth_manager;
+ 
++import android.app.Activity;
+ import android.content.Intent;
++import android.util.Log;
+ 
+ import androidx.activity.result.ActivityResult;
+ 
+@@ -11,15 +13,63 @@
+ import com.getcapacitor.annotation.ActivityCallback;
+ import com.getcapacitor.annotation.CapacitorPlugin;
+ 
++import java.util.regex.Pattern;
++
+ @CapacitorPlugin(name = "CapacitorAuthManager")
+ public class CapacitorAuthManagerPlugin extends Plugin {
+ 
++    private static final String DIAGNOSTIC_TAG = "LopyraAuthNative";
++    private static final Pattern REQUEST_ID_PATTERN = Pattern.compile(
++            "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$");
++
+     private CapacitorAuthManager implementation;
+ 
+     /** The signIn/linkAccount call in flight; an Activity started for a result attaches to it. */
+     private PluginCall activeSignInCall;
+     private ActivityLauncher.ResultHandler pendingActivityHandler;
++    private String activeRequestId = "unknown";
++    private String pendingActivityRequestId = "unknown";
+ 
++    /** Keep only the app-generated UUID; never put account, token, intent or exception text in logcat. */
++    private static String safeRequestId(String candidate) {
++        return candidate != null && REQUEST_ID_PATTERN.matcher(candidate).matches()
++                ? candidate : "unknown";
++    }
++
++    private static String requestIdFromOptions(JSObject options) {
++        return safeRequestId(options != null ? options.getString("diagnosticCorrelationId") : null);
++    }
++
++    private static String safeOutcomeCode(String candidate) {
++        if (candidate == null) return null;
++        if ("SUCCESS".equals(candidate) || "STARTED".equals(candidate)
++                || "RESULT_OK".equals(candidate) || "RESULT_CANCELED".equals(candidate)
++                || "RESULT_OTHER".equals(candidate) || "LAUNCH_REQUESTED".equals(candidate)
++                || "NO_ACTIVE_PLUGIN_CALL".equals(candidate) || "NO_PENDING_ACTIVITY_HANDLER".equals(candidate)) {
++            return candidate;
++        }
++        return candidate.matches("^auth/[a-z0-9-]{1,64}$") ? candidate : "other";
++    }
++
++    private static void logDiagnostic(String stage, String requestId, Integer activityResultCode, String outcomeCode) {
++        StringBuilder message = new StringBuilder("stage=")
++                .append(stage)
++                .append(" requestId=")
++                .append(safeRequestId(requestId));
++        if (activityResultCode != null) {
++            message.append(" activity_result_code=").append(activityResultCode);
++        }
++        String safeCode = safeOutcomeCode(outcomeCode);
++        if (safeCode != null) {
++            message.append(" outcome=").append(safeCode);
++        }
++        if (stage.endsWith("reject") || stage.endsWith("failed")) {
++            Log.w(DIAGNOSTIC_TAG, message.toString());
++        } else {
++            Log.i(DIAGNOSTIC_TAG, message.toString());
++        }
++    }
++
+     /**
+      * Reject a call with the {@link AuthErrorCodes} value the failure carries, so JS receives a real
+      * {@code AuthError.code} instead of one guessed from the message text. A plain exception (nothing
+@@ -48,35 +98,71 @@
+     private boolean launchForResult(Intent intent, ActivityLauncher.ResultHandler handler) {
+         PluginCall call = activeSignInCall;
+         if (call == null) {
++            logDiagnostic("native-activity-launch-failed", activeRequestId, null, "NO_ACTIVE_PLUGIN_CALL");
+             return false;
+         }
++        String requestId = activeRequestId;
+         pendingActivityHandler = handler;
+-        startActivityForResult(call, intent, "onProviderActivityResult");
+-        return true;
++        pendingActivityRequestId = requestId;
++        logDiagnostic("native-activity-launch-requested", requestId, null, "LAUNCH_REQUESTED");
++        try {
++            startActivityForResult(call, intent, "onProviderActivityResult");
++            return true;
++        } catch (RuntimeException error) {
++            logDiagnostic("native-activity-launch-failed", requestId, null, AuthErrorCodes.SIGN_IN_FAILED);
++            pendingActivityHandler = null;
++            pendingActivityRequestId = "unknown";
++            throw error;
++        }
+     }
+ 
+     @ActivityCallback
+     private void onProviderActivityResult(PluginCall call, ActivityResult result) {
+         ActivityLauncher.ResultHandler handler = pendingActivityHandler;
++        String requestId = pendingActivityRequestId;
+         pendingActivityHandler = null;
++        pendingActivityRequestId = "unknown";
++
++        int resultCode = result != null ? result.getResultCode() : Integer.MIN_VALUE;
++        Intent data = result != null ? result.getData() : null;
++        String resultLabel = resultCode == Activity.RESULT_OK ? "RESULT_OK"
++                : resultCode == Activity.RESULT_CANCELED ? "RESULT_CANCELED" : "RESULT_OTHER";
++        logDiagnostic("native-result-received", requestId, resultCode, resultLabel);
++
+         if (handler != null) {
+-            handler.onResult(result.getResultCode(), result.getData());
++            handler.onResult(resultCode, data);
+         } else if (call != null) {
++            logDiagnostic("native-plugin-call-reject", requestId, null, "NO_PENDING_ACTIVITY_HANDLER");
+             call.reject("Google sign-in result arrived with no pending request", AuthErrorCodes.INTERNAL_ERROR);
++            getBridge().releaseCall(call);
++            if (activeSignInCall == call) {
++                activeSignInCall = null;
++                activeRequestId = "unknown";
++            }
+         }
+     }
+ 
+     /** Settles a sign-in call and releases it if an Activity result saved it on the bridge. */
+     private void settleSignIn(PluginCall call, CapacitorAuthManager.AuthResult<JSObject> result) {
+-        if (activeSignInCall == call) {
+-            activeSignInCall = null;
+-        }
++        String requestId = activeSignInCall == call ? activeRequestId : "unknown";
+         if (result.isSuccess()) {
++            logDiagnostic("native-plugin-call-resolve", requestId, null, "SUCCESS");
+             call.resolve(result.getData());
+         } else {
+-            rejectWith(call, result.getError());
++            Exception error = result.getError();
++            String errorCode = error != null
++                    ? AuthException.codeOf(error, AuthErrorCodes.INTERNAL_ERROR)
++                    : AuthErrorCodes.INTERNAL_ERROR;
++            logDiagnostic("native-plugin-call-reject", requestId, null, errorCode);
++            rejectWith(call, error);
+         }
+         getBridge().releaseCall(call);
++        if (activeSignInCall == call) {
++            activeSignInCall = null;
++            activeRequestId = "unknown";
++        }
++        pendingActivityHandler = null;
++        pendingActivityRequestId = "unknown";
+     }
+ 
+     @PluginMethod
+@@ -108,20 +194,31 @@
+ 
+     @PluginMethod
+     public void signIn(PluginCall call) {
++        String requestId = "unknown";
+         try {
+             String provider = call.getString("provider");
+             JSObject credentials = call.getObject("credentials");
+             JSObject options = call.getObject("options");
++            requestId = requestIdFromOptions(options);
+ 
+             if (provider == null) {
++                logDiagnostic("native-plugin-call-reject", requestId, null, AuthErrorCodes.MISSING_CONFIGURATION);
+                 call.reject("Provider is required", AuthErrorCodes.MISSING_CONFIGURATION);
+                 return;
+             }
+ 
+             activeSignInCall = call;
++            activeRequestId = requestId;
++            logDiagnostic("native-sign-in-start", requestId, null, "STARTED");
+             implementation.signIn(provider, credentials, options, result -> settleSignIn(call, result));
+         } catch (Exception e) {
+-            call.reject("Sign in failed: " + e.getMessage(), AuthException.codeOf(e, AuthErrorCodes.SIGN_IN_FAILED));
++            String errorCode = AuthException.codeOf(e, AuthErrorCodes.SIGN_IN_FAILED);
++            logDiagnostic("native-plugin-call-reject", requestId, null, errorCode);
++            call.reject("Sign in failed: " + e.getMessage(), errorCode);
++            if (activeSignInCall == call) {
++                activeSignInCall = null;
++                activeRequestId = "unknown";
++            }
+         }
+     }
+ 
+@@ -266,20 +363,31 @@
+ 
+     @PluginMethod
+     public void linkAccount(PluginCall call) {
++        String requestId = "unknown";
+         try {
+             String provider = call.getString("provider");
+             JSObject credentials = call.getObject("credentials");
+             JSObject options = call.getObject("options");
++            requestId = requestIdFromOptions(options);
+ 
+             if (provider == null) {
++                logDiagnostic("native-plugin-call-reject", requestId, null, AuthErrorCodes.MISSING_CONFIGURATION);
+                 call.reject("Provider is required", AuthErrorCodes.MISSING_CONFIGURATION);
+                 return;
+             }
+ 
+             activeSignInCall = call;
++            activeRequestId = requestId;
++            logDiagnostic("native-link-start", requestId, null, "STARTED");
+             implementation.linkAccount(provider, credentials, options, result -> settleSignIn(call, result));
+         } catch (Exception e) {
+-            call.reject("Account linking failed: " + e.getMessage(), AuthException.codeOf(e, AuthErrorCodes.OPERATION_NOT_ALLOWED));
++            String errorCode = AuthException.codeOf(e, AuthErrorCodes.OPERATION_NOT_ALLOWED);
++            logDiagnostic("native-plugin-call-reject", requestId, null, errorCode);
++            call.reject("Account linking failed: " + e.getMessage(), errorCode);
++            if (activeSignInCall == call) {
++                activeSignInCall = null;
++                activeRequestId = "unknown";
++            }
+         }
+     }
+ 

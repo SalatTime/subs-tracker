@@ -2,11 +2,21 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {
   STORAGE_KEY,
+  BUDGET_KEY,
+  LOCALE_KEY,
+  MAX_BACKUP_BYTES,
+  SUPPORTED_LOCALES,
+  decodeBackupContent,
+  writeStorageAtomically,
   importSubscriptions,
+  importBackupDocument,
+  applyBackupDocument,
   loadSubscriptions,
   parseSubscriptions,
   parseBackupSubscriptions,
   parseBackupDocument,
+  normalizeBackupBudget,
+  normalizeBackupLocale,
   saveSubscriptions,
   validateSubscription
 } from "../src/storage/subscriptions.mjs";
@@ -32,6 +42,10 @@ function memoryStorage(initial = null) {
     setItem(key, next) {
       assert.equal(key, STORAGE_KEY);
       value = next;
+    },
+    removeItem(key) {
+      assert.equal(key, STORAGE_KEY);
+      value = null;
     },
     value() {
       return value;
@@ -218,4 +232,267 @@ test("legacy records migrate with safe defaults for category and trial date", ()
   const migrated = parseSubscriptions(JSON.stringify([{ ...valid, category: undefined, trialEndDate: undefined }]));
   assert.equal(migrated[0].category, "other");
   assert.equal(migrated[0].trialEndDate, null);
+});
+
+
+test("backup decoder accepts exactly 2 MiB and rejects one byte over", () => {
+  const exact = "[]" + " ".repeat(MAX_BACKUP_BYTES - 2);
+  const exactBytes = new TextEncoder().encode(exact);
+  assert.equal(exactBytes.byteLength, MAX_BACKUP_BYTES);
+  assert.deepEqual(parseBackupDocument(exactBytes.buffer).subscriptions, []);
+  const oversizedBytes = new Uint8Array(MAX_BACKUP_BYTES + 1);
+  oversizedBytes.set(exactBytes);
+  oversizedBytes[oversizedBytes.length - 1] = 0x20;
+  assert.throws(() => parseBackupDocument(oversizedBytes.buffer), RangeError);
+  assert.throws(() => parseBackupDocument(exact + " "), RangeError);
+});
+
+test("backup decoder rejects empty text and empty binary files", () => {
+  assert.throws(() => decodeBackupContent(""), SyntaxError);
+  assert.throws(() => parseBackupDocument("   "), SyntaxError);
+  assert.throws(() => parseBackupDocument(new ArrayBuffer(0)), SyntaxError);
+});
+
+test("backup decoder strips a UTF-8 BOM", () => {
+  const payload = new TextEncoder().encode(JSON.stringify([valid]));
+  const bytes = new Uint8Array(3 + payload.length);
+  bytes.set([0xEF, 0xBB, 0xBF], 0);
+  bytes.set(payload, 3);
+  assert.deepEqual(parseBackupDocument(bytes.buffer).subscriptions, [valid]);
+});
+
+test("backup decoder accepts UTF-16 LE and BE BOMs", () => {
+  const source = "\uFEFF" + JSON.stringify([valid]);
+  const utf16le = Buffer.from(source, "utf16le");
+  assert.deepEqual(parseBackupDocument(utf16le).subscriptions, [valid]);
+  const utf16be = Buffer.from(utf16le);
+  for (let index = 0; index < utf16be.length; index += 2) {
+    const first = utf16be[index];
+    utf16be[index] = utf16be[index + 1];
+    utf16be[index + 1] = first;
+  }
+  assert.deepEqual(parseBackupDocument(utf16be).subscriptions, [valid]);
+});
+
+test("backup document accepts nested data.subscriptions and data.items independently", () => {
+  const subscriptions = parseBackupDocument(JSON.stringify({ data: { subscriptions: [valid] } }));
+  const items = parseBackupDocument(JSON.stringify({ data: { items: [{ ...valid, id: "nested-item" }] } }));
+  assert.deepEqual(subscriptions.subscriptions, [valid]);
+  assert.equal(items.subscriptions[0].id, "nested-item");
+});
+
+test("backup import rejects invalid currency through the complete document parser", () => {
+  const invalidCurrency = { ...valid, currency: "XYZ" };
+  assert.throws(
+    () => parseBackupDocument(JSON.stringify({ data: { subscriptions: [invalidCurrency] } })),
+    /currency/i
+  );
+});
+
+test("multi-key backup import restores all previous values when a write fails", () => {
+  const values = new Map([
+    [STORAGE_KEY, JSON.stringify([valid])],
+    ["lopyra.budget.v1", JSON.stringify({ amount: 25, currency: "DZD" })],
+    ["lopyra.locale.v1", "ar"]
+  ]);
+  let failOnce = true;
+  const storage = {
+    getItem(key) { return values.has(key) ? values.get(key) : null; },
+    setItem(key, value) {
+      if (key === "lopyra.budget.v1" && failOnce) {
+        failOnce = false;
+        throw new Error("simulated quota failure");
+      }
+      values.set(key, String(value));
+    },
+    removeItem(key) { values.delete(key); }
+  };
+  const before = [...values.entries()];
+  assert.throws(() => writeStorageAtomically(storage, [
+    [STORAGE_KEY, JSON.stringify([{ ...valid, id: "new" }])],
+    ["lopyra.budget.v1", JSON.stringify({ amount: 100, currency: "EUR" })],
+    ["lopyra.locale.v1", "fr"]
+  ]), /simulated quota failure/);
+  assert.deepEqual([...values.entries()], before);
+});
+
+test("multi-key storage transaction validates all keys before writing", () => {
+  const storage = memoryStorage(JSON.stringify([valid]));
+  assert.throws(() => writeStorageAtomically(storage, [
+    [STORAGE_KEY, "[]"],
+    [STORAGE_KEY, "[]"]
+  ]), /duplicate keys/);
+  assert.deepEqual(loadSubscriptions(storage), [valid]);
+});
+
+
+test("multi-key rollback frees storage quota before restoring old values", () => {
+  const values = new Map([
+    [STORAGE_KEY, "s"],
+    ["lopyra.budget.v1", "b"],
+    ["lopyra.locale.v1", "ar"]
+  ]);
+  const maxCharacters = 20;
+  const storage = {
+    getItem(key) { return values.has(key) ? values.get(key) : null; },
+    setItem(key, value) {
+      const next = new Map(values);
+      next.set(key, String(value));
+      const total = [...next.values()].reduce((sum, item) => sum + item.length, 0);
+      if (total > maxCharacters) throw new Error("QuotaExceededError");
+      values.set(key, String(value));
+    },
+    removeItem(key) { values.delete(key); }
+  };
+  const before = [...values.entries()];
+  assert.throws(() => writeStorageAtomically(storage, [
+    [STORAGE_KEY, "123456789012345"],
+    ["lopyra.budget.v1", "1234567890"],
+    ["lopyra.locale.v1", "fr"]
+  ]), /QuotaExceededError/);
+  assert.deepEqual([...values.entries()], before);
+});
+
+function multiKeyStorage(initial = {}) {
+  const values = new Map(Object.entries(initial));
+  return {
+    getItem(key) { return values.has(key) ? values.get(key) : null; },
+    setItem(key, value) { values.set(key, String(value)); },
+    removeItem(key) { values.delete(key); },
+    entries() { return [...values.entries()].sort(([a], [b]) => a.localeCompare(b)); }
+  };
+}
+
+const currentBudget = { amount: 50, currency: "DZD" };
+const currentLocale = "en";
+
+test("budget normalization accepts the exported v1 shape and rejects unsafe values", () => {
+  assert.deepEqual(normalizeBackupBudget({ amount: 80, currency: "dzd" }), { amount: 80, currency: "DZD" });
+  assert.deepEqual(normalizeBackupBudget({ amount: "12.5", currency: "EUR" }), { amount: 12.5, currency: "EUR" });
+  for (const value of [
+    null, undefined, "80", 80, [], { amount: -1, currency: "DZD" },
+    { amount: "not-a-number", currency: "DZD" }, { amount: Infinity, currency: "DZD" },
+    { amount: 80 }, { amount: 80, currency: "XYZ" }
+  ]) {
+    assert.throws(() => normalizeBackupBudget(value));
+  }
+});
+
+test("locale normalization keeps only supported locales", () => {
+  for (const locale of SUPPORTED_LOCALES) assert.equal(normalizeBackupLocale(locale), locale);
+  assert.equal(normalizeBackupLocale("ar", "en"), "ar");
+  assert.equal(normalizeBackupLocale("xx", "en"), "en");
+  assert.equal(normalizeBackupLocale(42, "fr"), "fr");
+  assert.equal(normalizeBackupLocale(null), undefined);
+});
+
+test("every supported subscription wrapper parses to the same validated records", () => {
+  const wrappers = [
+    [valid],
+    { subscriptions: [valid] },
+    { items: [valid] },
+    { services: [valid] },
+    { data: [valid] },
+    { data: { subscriptions: [valid] } },
+    { data: { items: [valid] } },
+    { data: { services: [valid] } }
+  ];
+  for (const wrapper of wrappers) {
+    assert.deepEqual(parseBackupDocument(JSON.stringify(wrapper)).subscriptions, [valid]);
+  }
+});
+
+test("backup document validates a root or nested budget before any write", () => {
+  assert.deepEqual(parseBackupDocument(JSON.stringify({ subscriptions: [valid], budget: { amount: 10, currency: "eur" } })).budget,
+    { amount: 10, currency: "EUR" });
+  assert.deepEqual(parseBackupDocument(JSON.stringify({ data: { subscriptions: [valid], budget: { amount: 0, currency: "DZD" } } })).budget,
+    { amount: 0, currency: "DZD" });
+  for (const budget of [
+    null, [], "80", { amount: -1, currency: "DZD" },
+    { amount: 1, currency: "XYZ" }, { amount: "x", currency: "DZD" }
+  ]) {
+    assert.throws(() => parseBackupDocument(JSON.stringify({ subscriptions: [valid], budget })));
+  }
+});
+
+test("unsupported locale metadata is ignored while supported locale metadata is kept", () => {
+  assert.equal(parseBackupDocument(JSON.stringify({ subscriptions: [valid], locale: "xx" })).locale, undefined);
+  assert.equal(parseBackupDocument(JSON.stringify({ subscriptions: [valid], locale: "ar" })).locale, "ar");
+});
+
+test("backup document rejects duplicate ids across every wrapper", () => {
+  const duplicate = [valid, { ...valid, name: "Duplicate" }];
+  for (const wrapper of [duplicate, { items: duplicate }, { data: { services: duplicate } }]) {
+    assert.throws(() => parseBackupDocument(JSON.stringify(wrapper)), /duplicate subscription ids/);
+  }
+});
+
+test("exported v1 backup applies subscriptions, budget and locale atomically", () => {
+  const storage = multiKeyStorage({
+    [STORAGE_KEY]: JSON.stringify([{ ...valid, id: "old" }]),
+    [BUDGET_KEY]: JSON.stringify(currentBudget),
+    [LOCALE_KEY]: currentLocale
+  });
+  const envelope = JSON.stringify({
+    app: "Lopyra",
+    version: 1,
+    createdAt: "2026-12-08T00:00:00.000Z",
+    locale: "ar",
+    budget: { amount: 120, currency: "EUR" },
+    subscriptions: [valid]
+  });
+  const applied = importBackupDocument(storage, envelope, { currentBudget, currentLocale });
+  assert.deepEqual(applied.subscriptions, [valid]);
+  assert.deepEqual(applied.budget, { amount: 120, currency: "EUR" });
+  assert.equal(applied.locale, "ar");
+  assert.deepEqual(loadSubscriptions(storage), [valid]);
+  assert.deepEqual(JSON.parse(storage.getItem(BUDGET_KEY)), { amount: 120, currency: "EUR" });
+  assert.equal(storage.getItem(LOCALE_KEY), "ar");
+});
+
+test("a backup without a budget or locale keeps the current values", () => {
+  const storage = multiKeyStorage();
+  const applied = importBackupDocument(storage, JSON.stringify([valid]), { currentBudget, currentLocale: "fr" });
+  assert.deepEqual(applied.budget, currentBudget);
+  assert.equal(applied.locale, "fr");
+});
+
+test("an unsupported locale in a valid backup keeps the current locale", () => {
+  const storage = multiKeyStorage();
+  const applied = importBackupDocument(storage, JSON.stringify({ subscriptions: [valid], locale: "xx" }),
+    { currentBudget, currentLocale: "de" });
+  assert.equal(applied.locale, "de");
+});
+
+test("every rejected import leaves subscriptions, budget and locale unchanged", () => {
+  const initial = {
+    [STORAGE_KEY]: JSON.stringify([valid]),
+    [BUDGET_KEY]: JSON.stringify(currentBudget),
+    [LOCALE_KEY]: "ar"
+  };
+  const rejected = [
+    "{broken",
+    "",
+    "null",
+    JSON.stringify({ app: "Lopyra", version: 1 }),
+    JSON.stringify({ items: [{ ...valid, price: -1 }] }),
+    JSON.stringify({ subscriptions: [valid], budget: { amount: -5, currency: "DZD" } }),
+    JSON.stringify({ subscriptions: [valid], budget: { amount: 5, currency: "XYZ" } }),
+    JSON.stringify([valid, { ...valid, name: "Duplicate" }]),
+    JSON.stringify({ data: { subscriptions: [{ ...valid, date: "2027-02-29" }] } })
+  ];
+  for (const serialized of rejected) {
+    const storage = multiKeyStorage(initial);
+    const before = storage.entries();
+    assert.throws(() => importBackupDocument(storage, serialized, { currentBudget, currentLocale: "ar" }));
+    assert.deepEqual(storage.entries(), before, "rejected import mutated storage: " + serialized.slice(0, 40));
+  }
+});
+
+test("applyBackupDocument refuses a malformed parsed document before writing", () => {
+  const storage = multiKeyStorage({ [STORAGE_KEY]: JSON.stringify([valid]) });
+  const before = storage.entries();
+  assert.throws(() => applyBackupDocument(storage, { subscriptions: "nope" }, { currentBudget, currentLocale }));
+  assert.throws(() => applyBackupDocument(storage, null, { currentBudget, currentLocale }));
+  assert.deepEqual(storage.entries(), before);
 });

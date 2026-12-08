@@ -58,3 +58,45 @@ test("overdue renewal dates advance to the next future billing reminders", () =>
   assert.ok(reminders.every((notification) => notification.extra.date > "2027-02-12"));
   assert.equal(reminders[0].extra.date, "2027-03-10");
 });
+
+test("reminders cross a year boundary without losing the first January alert", () => {
+  const item = { ...base, date: "2027-01-02" };
+  const reminders = buildReminderNotifications([item], "en", new Date(2026, 11, 30, 8), { time: "09:00", frequency: 2 });
+  const january = reminders.filter((notification) => notification.extra.date === "2027-01-02");
+  assert.deepEqual(january.map((notification) => notification.extra.daysBefore), [1, 0]);
+  assert.equal(january[0].schedule.at.getFullYear(), 2027);
+  assert.equal(january[0].schedule.at.getMonth(), 0);
+});
+
+test("a monthly renewal on the 31st clamps to leap-day February", () => {
+  const item = { ...base, date: "2028-01-31" };
+  const reminders = buildReminderNotifications([item], "en", new Date(2028, 0, 31, 10), { time: "09:00", frequency: 1 });
+  assert.ok(reminders.some((notification) => notification.extra.date === "2028-02-29"));
+  assert.ok(reminders.every((notification) => notification.schedule.at > new Date(2028, 0, 31, 10)));
+});
+
+test("a reminder exactly at the current minute is not scheduled in the past", () => {
+  const now = new Date(2027, 0, 10, 9, 0, 0, 0);
+  const reminders = buildReminderNotifications([base], "en", now, { time: "09:00", frequency: 1 });
+  assert.ok(reminders.every((notification) => notification.schedule.at.getTime() > now.getTime()));
+  assert.ok(!reminders.some((notification) => notification.extra.date === "2027-01-10"));
+});
+
+test("a trial ending earlier today no longer emits trial alerts but renewals continue", () => {
+  const item = { ...base, trialEndDate: "2027-01-10" };
+  const reminders = buildReminderNotifications([item], "en", new Date(2027, 0, 10, 10), { time: "09:00", frequency: 2 });
+  assert.ok(!reminders.some((notification) => notification.extra.kind === "trial"));
+  assert.ok(reminders.some((notification) => notification.extra.kind === "renewal"));
+});
+
+test("weekly renewals schedule across a year boundary and remain unique", () => {
+  const item = { ...base, cycle: "week", date: "2026-12-28" };
+  const reminders = buildReminderNotifications([item], "en", new Date(2026, 11, 29, 8), { time: "09:00", frequency: 2 });
+  assert.ok(reminders.length > 0);
+  assert.ok(reminders.some((notification) => notification.extra.date.startsWith("2027-01")));
+  assert.equal(new Set(reminders.map((notification) => notification.id)).size, reminders.length);
+});
+
+test("an empty subscription list produces no notifications", () => {
+  assert.deepEqual(buildReminderNotifications([], "ar", new Date(2027, 0, 1, 8)), []);
+});

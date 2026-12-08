@@ -24,7 +24,7 @@ Lopyra is a lightweight, local-first subscription tracker. It helps people keep 
 
 ## Privacy
 
-Subscription data is stored in the browser's `localStorage` on the device. Optional Google sign-in links a basic Google identity (email and public profile) to this device only. It does not request Gmail, Drive, contacts, or Calendar access, and this local-first version does not send your subscriptions or Google ID token to a Lopyra backend. Google sign-in does not back up or synchronize your data; use the existing JSON export/import for backup. The app does not use analytics, trackers, remote fonts, or CDNs. Your subscriptions, categories, trial dates, budget, and displayed Google profile remain on this device. Android reminders are optional and require notification permission. Android 12+ may also ask for separate “Alarms & reminders” access so chosen times can be followed more reliably; if declined, notifications remain best-effort and may be delayed.
+Subscription data is stored in the browser's `localStorage` on the device. Optional Google sign-in links a basic Google identity (email, name and profile photo URL) to this device only. The profile photo is loaded from Google's image URL with `referrerpolicy="no-referrer"`; name, email and the photo URL are stored locally. It does not request Gmail, Drive, contacts, or Calendar access, and this local-first version does not send your subscriptions or Google ID token to a Lopyra backend. Google sign-in does not back up or synchronize your data; use the existing JSON export/import for backup. The app does not use analytics, trackers, remote fonts, or CDNs. Your subscriptions, categories, trial dates, budget, and displayed Google profile remain on this device. Android reminders are optional and require notification permission. Android 12+ may also ask for separate “Alarms & reminders” access so chosen times can be followed more reliably; if declined, notifications remain best-effort and may be delayed.
 
 ## Google sign-in setup (one time)
 
@@ -97,3 +97,8 @@ Then open `http://localhost:8000`.
 ## Brand identity
 
 The Android launcher name remains **Lopyra**. For a public store listing, use **Lopyra: Subscriptions & Bills** as the descriptive title. See [BRAND.md](BRAND.md) for the naming rationale, palette, icon safe zones and asset generation.
+
+
+## 1.0.84 release readiness
+
+The release is blocked by native P0 work and device evidence. See [the 1.0.84 release-gate decision](docs/1.0.84-release-gates.md). A passing unit test or CI run is not evidence of Google sign-in, WebView backup exclusion or a real 1.0.80 upgrade.

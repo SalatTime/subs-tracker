@@ -9,3 +9,7 @@ lopyra-signing-setup.json
 android/
 www/
 node_modules/
+
+# Python bytecode from local test runs.
+__pycache__/
+*.pyc

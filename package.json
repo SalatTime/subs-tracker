@@ -6,7 +6,8 @@
   "scripts": {
     "build:web": "node scripts/build-web.mjs",
     "build:icons": "node scripts/make-icons.mjs",
-    "test": "node --test"
+    "test": "node --test",
+    "postinstall": "patch-package"
   },
   "dependencies": {
     "@capacitor/android": "7.6.11",
@@ -19,6 +20,10 @@
     "@capacitor/assets": "4.0.0",
     "@capacitor/cli": "7.6.11",
     "sharp": "0.35.6",
-    "esbuild": "0.28.2"
+    "esbuild": "0.28.2",
+    "patch-package": "8.0.1"
+  },
+  "overrides": {
+    "tar": "8.1.0"
   }
 }

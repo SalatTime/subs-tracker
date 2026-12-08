@@ -1,4 +1,4 @@
-name: Android release APK
+name: Android release APK and AAB
 
 on:
   push:
@@ -13,16 +13,26 @@ permissions:
 
 jobs:
   build:
-    name: Build Lopyra signed release APK
+    name: Build Lopyra signed release APK and AAB
     runs-on: ubuntu-latest
     steps:
       - name: Check out source
         uses: actions/checkout@v4
 
+
       - name: Set up Node.js 24
         uses: actions/setup-node@v4
         with:
           node-version: 24
+
+      - name: Cache npm package downloads
+        uses: actions/cache@v4
+        with:
+          path: ~/.npm
+          # The committed package-lock.json pins the dependency graph; hash it before restoring the npm cache.
+          key: ${{ runner.os }}-npm-${{ github.event_name == 'pull_request' && 'pr' || 'release' }}-${{ hashFiles('package-lock.json') }}-${{ hashFiles('package.json') }}
+          restore-keys: |
+            ${{ runner.os }}-npm-${{ github.event_name == 'pull_request' && 'pr' || 'release' }}-
 
       - name: Set up Java 21
         uses: actions/setup-java@v4
@@ -45,7 +55,13 @@ jobs:
           "$SDKMANAGER" --install "platform-tools" "platforms;android-36" "build-tools;36.0.0"
 
       - name: Install npm dependencies
-        run: npm install
+        run: npm ci
+
+      - name: Enforce npm security audit (high and critical)
+        run: npm audit --package-lock-only --audit-level=high
+
+      - name: Verify installed capacitor-auth-manager native patch
+        run: node scripts/verify-auth-plugin-patch.mjs
 
       - name: Configure Google Sign-In Web client ID
         env:
@@ -70,8 +86,14 @@ jobs:
       - name: Sync Capacitor Android project
         run: npx cap sync android
 
+      - name: Verify pinned Capacitor MainActivity template
+        run: python3 scripts/check-android-mainactivity.py package.json android
+
       - name: Add user-approved exact-alarm manifest permission
         run: python3 scripts/patch-android-manifest.py android/app/src/main/AndroidManifest.xml
+
+      - name: Verify generated Android manifest backup policy
+        run: python3 scripts/patch-android-manifest.py --check android/app/src/main/AndroidManifest.xml
 
       - name: Apply Lopyra Android themed monochrome icon
         run: python3 scripts/patch-android-icons.py android/app/src/main/res
@@ -82,32 +104,121 @@ jobs:
       - name: Configure permanent release signing and version
         env:
           LOPYRA_SIGNING_JSON: ${{ secrets.LOPYRA_SIGNING_JSON }}
-          ANDROID_VERSION_CODE: ${{ github.run_number }}
+          # versionCode follows the repository workflow run number so QA and release
+          # builds stay monotonic. The hardening branch keeps the 1.0.84 display name.
+          LOPYRA_RUN_NUMBER: ${{ github.run_number }}
+          LOPYRA_RUN_ATTEMPT: ${{ github.run_attempt }}
+          LOPYRA_VERSION_NAME: ${{ github.ref == 'refs/heads/hardening/1.0.84-release-gates' && '1.0.84' || '' }}
         run: python3 scripts/prepare-android-release.py android/app/build.gradle
 
-      - name: Show release signing SHA-1 for Google OAuth
+      - name: Add release certificate SHA-1 to safe diagnostic metadata
         shell: bash
         run: |
-          set -o pipefail
-          keytool -list -v \
+          set -euo pipefail
+          SHA1="$(keytool -list -v \
             -keystore "$RUNNER_TEMP/lopyra-release-signing.jks" \
             -alias "$ANDROID_KEY_ALIAS" \
             -storepass "$ANDROID_KEYSTORE_PASSWORD" 2>/dev/null \
-            | awk -F': ' '/SHA1:/{print "Google OAuth release SHA-1: " $2; found=1} END {if (!found) exit 1}'
+            | awk -F': ' '/SHA1:/{print $2; found=1} END {if (!found) exit 1}')"
+          echo "Configured Google OAuth signing fingerprint: ${SHA1:0:8}…"
+          python3 scripts/patch-google-diagnostics.py android/app/src/main/assets/public/index.html "$SHA1"
+
+      - name: Cache Gradle dependencies
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+          key: ${{ runner.os }}-gradle-${{ github.event_name == 'pull_request' && 'pr' || 'release' }}-${{ hashFiles('**/*.gradle*') }}-${{ hashFiles('**/gradle-wrapper.properties') }}
 
       - name: Build signed release APK
         run: |
           cd android
           ./gradlew assembleRelease
 
-      - name: Verify release APK signature
+      - name: Verify release APK signature and print Upload Key comparison SHA-1
+        shell: bash
         run: |
-          "$ANDROID_HOME/build-tools/36.0.0/apksigner" verify --verbose --print-certs android/app/build/outputs/apk/release/app-release.apk
+          set -euo pipefail
+          APK="android/app/build/outputs/apk/release/app-release.apk"
+          APKSIGNER="$ANDROID_HOME/build-tools/36.0.0/apksigner"
+          REPORT="$("$APKSIGNER" verify --verbose --print-certs "$APK")"
+          printf '%s\n' "$REPORT"
+          SHA1="$(printf '%s\n' "$REPORT" | awk '/Signer #1 certificate SHA-1 digest:/{print toupper($NF); found=1} END {if (!found) exit 1}')"
+          if [[ ! "$SHA1" =~ ^[A-F0-9]{40}$ ]]; then
+            echo "::error::Could not extract a single valid APK signer SHA-1."
+            exit 1
+          fi
+          echo "CI APK signer SHA-1 (compare with Play Console Upload key certificate): $SHA1"
+          echo "LOPYRA_APK_SIGNER_SHA1=$SHA1" >> "$GITHUB_ENV"
+
+      - name: Build signed release AAB
+        run: |
+          cd android
+          ./gradlew bundleRelease
+
+      - name: Verify release AAB signature with jarsigner and keytool
+        shell: bash
+        run: |
+          set -euo pipefail
+          AAB="android/app/build/outputs/bundle/release/app-release.aab"
+          if [[ ! -f "$AAB" ]]; then
+            echo "::error::Signed release AAB was not produced."
+            exit 1
+          fi
+          JARSIGNER="$(command -v jarsigner || printf '%s' "$JAVA_HOME/bin/jarsigner")"
+          KEYTOOL="$(command -v keytool || printf '%s' "$JAVA_HOME/bin/keytool")"
+          set +e
+          JAR_REPORT="$("$JARSIGNER" -verify -verbose -certs "$AAB" 2>&1)"
+          JARSIGNER_STATUS=$?
+          set -e
+          printf '%s\n' "$JAR_REPORT" | tail -n 40
+          if [[ "$JARSIGNER_STATUS" -ne 0 ]]; then
+            echo "::error::jarsigner could not verify the release AAB."
+            exit 1
+          fi
+          if ! grep -q "jar verified." <<< "$JAR_REPORT"; then
+            echo "::error::jarsigner did not report a verified AAB signature."
+            exit 1
+          fi
+          if grep -qi "jar is unsigned" <<< "$JAR_REPORT"; then
+            echo "::error::Release AAB is unsigned."
+            exit 1
+          fi
+          CERT="$("$KEYTOOL" -printcert -jarfile "$AAB")"
+          printf '%s\n' "$CERT" | grep -E 'Owner:|SHA1:|SHA256:' || true
+          SHA1_COUNT="$(printf '%s\n' "$CERT" | grep -c '^[[:space:]]*SHA1:' || true)"
+          if [[ "$SHA1_COUNT" -ne 1 ]]; then
+            echo "::error::Expected exactly one AAB signer certificate SHA-1."
+            exit 1
+          fi
+          AAB_SHA1="$(printf '%s\n' "$CERT" | awk -F': ' '/^[[:space:]]*SHA1:/{gsub(/[ :]/,"",$2); print toupper($2); found=1} END {if (!found) exit 1}')"
+          if [[ ! "$AAB_SHA1" =~ ^[A-F0-9]{40}$ ]]; then
+            echo "::error::Could not extract a valid AAB signer SHA-1."
+            exit 1
+          fi
+          if [[ -z "${LOPYRA_APK_SIGNER_SHA1:-}" ]]; then
+            echo "::error::APK signer SHA-1 was not recorded; cannot compare signing identity."
+            exit 1
+          fi
+          if [[ "$AAB_SHA1" != "$LOPYRA_APK_SIGNER_SHA1" ]]; then
+            echo "::error::AAB signer SHA-1 does not match the APK signer SHA-1."
+            exit 1
+          fi
+          echo "AAB signer SHA-1 matches the APK signer SHA-1; both use the same upload key."
 
       - name: Upload signed release APK
         uses: actions/upload-artifact@v4
         with:
-          name: lopyra-release-apk
+          name: ${{ github.ref == 'refs/heads/hardening/1.0.84-release-gates' && 'lopyra-qa-update-1.0.84' || 'lopyra-release-apk' }}
           path: android/app/build/outputs/apk/release/app-release.apk
+          if-no-files-found: error
+          retention-days: 30
+
+      - name: Upload signed release AAB
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ github.ref == 'refs/heads/hardening/1.0.84-release-gates' && 'lopyra-qa-update-1.0.84-aab' || 'lopyra-release-aab' }}
+          path: android/app/build/outputs/bundle/release/app-release.aab
           if-no-files-found: error
           retention-days: 30
