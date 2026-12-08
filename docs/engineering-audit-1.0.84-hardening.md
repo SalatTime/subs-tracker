@@ -29,19 +29,21 @@ CI success is not device QA. No item below is DEVICE-VERIFIED or PLAY-VERIFIED.
 | Reproducible install | Root `package-lock.json` is committed; direct dependencies are exact; all four workflows use `npm ci` and verify the native patch. | UNIT-TESTED |
 | Google Play build | Release workflow now builds and uploads a signed AAB alongside the APK, verifies the AAB with `jarsigner`/`keytool`, and compares its signer SHA-1 with the APK signer. No Play upload. | CI-VERIFIED in run 48160965971 |
 | Versioning | Hardening now uses `github.run_number` for monotonic `versionCode` and a `1.0.84` display-name override. The release run produced `versionCode=10401`. Highest Play `versionCode` still must be confirmed. | UNIT-TESTED; CI-VERIFIED; PLAY-VERIFIED open |
-| PR7 visual | Spending Snapshot was reviewed by source only. No 360 px Arabic/English light/dark screenshot evidence was produced. | CODE-REVIEWED |
+| Provider links | Optional billing channel and HTTPS manage/cancel links are stored without claiming Lopyra can cancel a provider subscription. Legacy channel/link aliases remain readable. | CODE-REVIEWED; UNIT-TESTED; CI-VERIFIED in runs 48165988862, 48166162560, 48166080179 |
+| PR7 visual | Spending Snapshot was reviewed by source and with headless Chromium at 360 x 800 in English/Arabic, light/dark, empty/one-item states. This is browser-only, not device evidence. | CODE-REVIEWED; browser screenshots reviewed; DEVICE-VERIFIED open |
 | Design system | BRAND.md separates the indigo/plum icon gradient from Deep Teal/Mint/Warm Gold UI tokens; global CSS/theme-color still use the older Indigo/Lavender palette. PR7 scopes new tokens to the snapshot. Staged migration recommended. | CODE-REVIEWED |
 | Monetization | No billing, paywall, price, or market claim was added to shipped source. | CODE-REVIEWED |
 
 ## 1. PR stack and documentation reconciliation
 
 - PR #5 is the only draft based on `main`.
-- PR #6 and PR #7 both target `hardening/1.0.84-release-gates`. They are siblings, not a linear stack.
+- PR #6, PR #7 and PR #8 all target `hardening/1.0.84-release-gates`. They are siblings, not a linear stack.
+- PR #8 adds the billing channel and provider management links described in `docs/provider-management-links-1.0.84.md`. It is draft-only and does not touch signing, versioning or release workflows.
 - PR #6 owns the native `SignInRequestRegistry` and `abandonSignIn` method. PR #5 now calls that method only when the installed plugin exposes it; it does not guess a bridge name.
 - PR #6 must be reviewed and integrated before native cancellation can be treated as available in a shipped build.
 - PR #6 head `8eb6144` and PR #7 head `d6a4d13` both had green Core Tests and, for #6, a green Android auth-patch build at the time of this audit. Both are now behind the advanced hardening base (`fadb5d4`); review them against the new base before merge. No rebase or force-push was performed.
 - Workflow comments in `core-tests.yml`, `android.yml`, `android-auth-patch.yml`, and `android-release.yml` were corrected to describe the committed lockfile.
-- **Open manual step:** update the PR #5 body. The body still says there is no `package-lock.json` and no `npm ci`, which is no longer true.
+- The PR #5 body now states that root `package-lock.json` is committed and all four workflows use `npm ci`. A stale 2026-12-03 comment that said no lockfile was committed was corrected in a follow-up comment.
 
 ## 2. Google sign-in lifecycle
 
@@ -57,11 +59,23 @@ CI success is not device QA. No item below is DEVICE-VERIFIED or PLAY-VERIFIED.
 - `abandonNativeSignIn(plugin, requestId)` calls `plugin.abandonSignIn({ requestId })` only when that method exists. PR6 reads exactly `requestId`.
 - `auth-diagnostics.mjs` allow-lists the new stages and local codes; error messages are not copied into diagnostics.
 
+### Exactly-once audit
+
+| Path | JavaScript settlement | Native settlement | Evidence |
+| --- | --- | --- | --- |
+| Native success | `session.commitResult()` once; a second call returns false. | One ActivityResult -> one PluginCall resolve. | UNIT-TESTED; native path CODE-REVIEWED only |
+| Native cancellation/error | `signInWithGoogle` catch calls `session.finishNative()`, then `session.settle()` once. | One ActivityResult -> one PluginCall reject. | UNIT-TESTED; native path CODE-REVIEWED only |
+| Launch or preflight failure | Outer catch calls `session.settle()` once; no native result exists. | No request was accepted, or the request rejects once. | UNIT-TESTED |
+| Activity recreation/destruction | No JavaScript lifecycle observer. PR6 restores a quarantined request natively. | PR6 registry owns the stale result; this branch cannot verify it. | CODE-REVIEWED; DEVICE-VERIFIED open |
+| User abandonment | `session.abandon()` once; late success -> `commitResult()` false -> `GOOGLE_SIGN_IN_ABANDONED`; catch `settle()` is a no-op. | `abandonSignIn` requested only when the plugin exposes it. | UNIT-TESTED; native acceptance unconfirmed |
+
+**Recovery blocker:** without PR6's native `abandonSignIn`, the JavaScript attempt is abandoned but the native promise can stay pending. `activeSignInSession.isAwaitingNative()` then blocks a retry with `GOOGLE_SIGN_IN_BUSY` until the native promise settles or the app restarts. Clearing the JavaScript session by force would allow a second native request while the first ActivityResult may still arrive, which risks a stale callback or duplicate settlement. This branch therefore does not force-clear it.
+
+**Smallest correct follow-up (PR6):** make `abandonSignIn` reject the original PluginCall exactly once, remove the request from the registry, and resolve an explicit payload such as `{ accepted: boolean, quarantined: boolean }`. Then PR5 can report a confirmed cancellation, clear the active session only after that settlement, and allow a retry. Do not add a cosmetic `Promise.race` timeout as a substitute.
+
 ### Native result limitation
 
-PR6's `abandonSignIn` currently calls `call.resolve()` both when it accepted the abandonment and when the diagnostic ID no longer matched. The JavaScript bridge therefore cannot distinguish "cancelled" from "request not found". The code reports `native.requested`, not `native.cancelled`. The JavaScript session guard is the safety boundary for late results.
-
-**Smallest correct follow-up (PR6):** resolve an explicit payload such as `{ accepted: boolean, quarantined: boolean }` and let PR5 surface "cancellation requested but not confirmed" when `accepted` is false. Do not claim native cancellation until that payload exists.
+PR6's `abandonSignIn` currently calls `call.resolve()` both when it accepted the abandonment and when the diagnostic ID no longer matched. The JavaScript bridge therefore cannot distinguish "cancelled" from "request not found". The code reports `native.requested`, not `native.cancelled`. The JavaScript session guard is the safety boundary for late results; the PR6 follow-up above is required before claiming native cancellation.
 
 ### Restart and quarantine
 
@@ -134,18 +148,20 @@ No dependency was upgraded in this change.
 ## 8. PR7 visual validation and design-system drift
 
 - PR7 adds `src/ui/spending-snapshot.mjs`, copy, and snapshot styles. Source review found no billing or network calls.
-- No repository visual-regression harness exists, and no 360 px Arabic RTL / English / light / dark / empty / one-item screenshots were produced in this audit. Browser tooling is available, but the app requires a generated Android/web build and PR7 is a separate branch; no visual acceptance is claimed.
+- Headless Chromium at 360 x 800 was used against the built `www/` output. English light/dark, Arabic RTL light/dark, empty and one-item states were reviewed. The snapshot, subscription card and bottom navigation fit without horizontal scrolling.
+- This is browser-only evidence. It is not DEVICE-VERIFIED and does not replace a physical Android check for font fallback, system bars, keyboard overlap or touch targets.
+- A narrow-editor rule was added for the PR #8 form (`@media(max-width:380px){#editor .grid{grid-template-columns:1fr}`). It fixes truncated English category/cycle labels at 360 px and does not recolor or restyle unrelated components.
 - BRAND.md treats the icon indigo/plum gradient as separate from the interface Deep Teal/Mint/Warm Gold tokens. The global CSS root and `theme-color` still use the older Indigo/Lavender palette; PR7 scopes its tokens to the snapshot.
 - Recommendation: staged migration, not a global recolor in this hardening task. See `docs/design-system-drift-spending-snapshot.md`.
 
 ## 9. Manual gates still requiring the user
 
-1. PR #5 body refresh and review of #6/#7 after this branch advances.
+1. Review of PR #5, #6, #7 and #8 after this branch advances; PR #6 must be rebased/reviewed before native cancellation can be claimed.
 2. Physical Samsung A15 (or dedicated QA device) sign-in matrix, including process death with the chooser open.
-3. In-place upgrade 1.0.80 → 1.0.84 and JSON export/import restore.
+3. In-place upgrade 1.0.80 → 1.0.84 and JSON export/import restore, including legacy channel/link aliases.
 4. Reboot, force-stop, timezone/DST, permission-denied reminder delivery.
-5. Play Console highest `versionCode`, exact-alarm declaration/justification, and AAB/APK signer comparison.
-6. Final visual review of PR7 at 360 px in Arabic RTL and English, light and dark, empty and one-item.
+5. Play Console highest `versionCode`, exact-alarm declaration/justification, data-safety form, and AAB/APK signer comparison.
+6. Final visual review of PR7 and PR #8 at 360 px on a real device in Arabic RTL and English, light and dark, empty and one-item.
 7. Any Play upload, release publication, or production deployment.
 
 ## 10. Final commit and CI evidence
@@ -158,7 +174,15 @@ No dependency was upgraded in this change.
 - `6097d8c6ea19a4fa069ead1ea7e341ad2c69463e` — tolerate indented keytool SHA-1 output.
 - `c1b9f0610025c3a2b41f07953e1da9b99716f558` — normalize AAB and APK SHA-1 comparison to 40 hex characters.
 
-**Final code head:** `c1b9f0610025c3a2b41f07953e1da9b99716f558`. Documentation-only commits after this SHA do not change the tested code or the release artifact.
+**Hardening code head:** `c1b9f0610025c3a2b41f07953e1da9b99716f558`. Documentation-only commits after this SHA do not change the tested code or the release artifact.
+
+**PR #8 child branch code head:** `337c6b70747b0e4e206f94ba7c50f965e76b9e42` (`feature/provider-management-links`). It adds only the billing-channel and provider-management-link feature plus tests and the narrow-editor CSS rule. It does not change signing, versioning, release workflows or application ID.
+
+**CI on PR #8 code head (2026-12-08):**
+
+- [Core Tests push run 48165988862](https://github.com/SalatTime/subs-tracker/actions/runs/48165988862) — success.
+- [Core Tests PR run 48166162560](https://github.com/SalatTime/subs-tracker/actions/runs/48166162560) — success.
+- [Android auth-patch dispatch run 48166080179](https://github.com/SalatTime/subs-tracker/actions/runs/48166080179) — success; manifest/backup patch verified and debug APK compiled. No release key used.
 
 **CI on the final code head (2026-12-08):**
 
