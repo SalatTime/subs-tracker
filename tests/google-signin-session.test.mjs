@@ -99,3 +99,13 @@ test("a failed native abandon is reported without pretending cancellation succee
   assert.equal(result.requested, false);
   assert.equal(result.error, error);
 });
+
+test("JavaScript abandonment does not fabricate native settlement", () => {
+  const session = createSignInSession(ID);
+  assert.equal(session.isAwaitingNative(), true);
+  assert.equal(session.abandon(), true);
+  assert.equal(session.isAwaitingNative(), true);
+  assert.equal(session.commitResult(() => true), false);
+  session.finishNative();
+  assert.equal(session.isAwaitingNative(), false);
+});

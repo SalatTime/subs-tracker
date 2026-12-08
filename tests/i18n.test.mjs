@@ -44,3 +44,24 @@ test("privacy copy discloses local-only data and Google profile/avatar contact",
   assert.match(translate("backupDescription", "en"), /manual copy/);
   assert.match(translate("backupDescription", "en"), /does not upload/);
 });
+
+test("management link copy is complete and Arabic RTL labels are present", () => {
+  const keys = [
+    "channelLabel", "channelGooglePlay", "channelApple", "channelProvider", "channelCarrier", "channelUnknown",
+    "managementTitle", "managementManage", "managementCancel", "managementOpenHelp",
+    "managementChannelGooglePlay", "managementChannelApple", "managementChannelProvider",
+    "managementChannelCarrier", "managementChannelUnknown", "managementLoginNote",
+    "managementFallbackManual", "managementFallbackHelp", "managementCustomUnverified",
+    "managementStale", "managementPlayNote", "managementAppleNote", "managementCarrierNote",
+    "customLinkSummary", "manageUrlLabel", "cancelUrlLabel", "invalidLink"
+  ];
+  for (const locale of SUPPORTED_LOCALES) {
+    for (const key of keys) {
+      assert.equal(hasTranslation(key, locale), true, locale + " missing " + key);
+    }
+  }
+  assert.match(translate("managementManage", "ar"), /إدارة/);
+  assert.match(translate("managementCancel", "ar"), /إلغاء/);
+  assert.match(translate("managementLoginNote", "en"), /does not cancel/);
+  assert.match(translate("managementStale", "en"), /\{date\}/);
+});

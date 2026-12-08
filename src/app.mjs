@@ -7,6 +7,7 @@ import {
 } from "./storage/subscriptions.mjs";
 import { getDirection, getIntlLocale, resolveLocale, translate } from "./i18n/messages.mjs";
 import { SERVICE_SUGGESTIONS, searchServiceSuggestions } from "./domain/services.mjs";
+import { PURCHASE_CHANNELS, resolveManagementLinks, validateExternalUrl } from "./domain/service-links.mjs";
 import { summarizeSpending, getBudgetStatus } from "./domain/finance.mjs";
 import { buildSpendingSnapshotModel } from "./ui/spending-snapshot.mjs";
 import { getCalendarGrid, getEventsForMonth } from "./domain/calendar.mjs";
@@ -141,6 +142,13 @@ function applyLanguage() {
   "categoryLabel": "categoryLabel",
   "trialEndLabel": "trialEndLabel",
   "trialHelper": "trialHelper",
+  "channelLabel": "channelLabel",
+  "channelHelper": "managementChannelUnknown",
+  "managementTitle": "managementTitle",
+  "managementLoginNote": "managementLoginNote",
+  "customLinkSummary": "customLinkSummary",
+  "manageUrlLabel": "manageUrlLabel",
+  "cancelUrlLabel": "cancelUrlLabel",
   "analyticsTitle": "analyticsTitle",
   "budgetTitle": "budgetTitle",
   "budgetAmountLabel": "budgetAmount",
@@ -200,11 +208,16 @@ function applyLanguage() {
     const option = $("category").querySelector('option[value="' + category + '"]');
     if (option) option.textContent = translate(categoryKey(category), locale);
   }
+  for (const channel of PURCHASE_CHANNELS) {
+    const option = $("channel").querySelector('option[value="' + channel.id + '"]');
+    if (option) option.textContent = translate(channel.labelKey, locale);
+  }
   $("budgetAmount").setAttribute("aria-label", translate("budgetAmount", locale));
   $("budgetCurrency").setAttribute("aria-label", translate("budgetCurrency", locale));
   $("calendarPrev").setAttribute("aria-label", translate("calendarPrev", locale));
   $("calendarNext").setAttribute("aria-label", translate("calendarNext", locale));
   renderServiceSuggestions($("serviceSearch").value);
+  if ($("editor").open) renderManagementLinks();
   render();
   renderReminderStatus();
   renderGoogleAccount();
@@ -646,6 +659,59 @@ function render() {
   }
 }
 
+function managementChannelKey(channel) {
+  return ({
+    "google-play": "managementChannelGooglePlay",
+    "apple-app-store": "managementChannelApple",
+    "provider-website": "managementChannelProvider",
+    "carrier-third-party": "managementChannelCarrier",
+    unknown: "managementChannelUnknown"
+  })[channel] || "managementChannelUnknown";
+}
+
+function setManagementLink(element, link) {
+  if (!link?.url) {
+    element.hidden = true;
+    element.removeAttribute("href");
+    element.textContent = "";
+    return;
+  }
+  element.href = link.url;
+  element.textContent = translate(link.labelKey, locale);
+  element.hidden = false;
+}
+
+function renderManagementLinks() {
+  const panel = $("managementLinks");
+  panel.hidden = false;
+  const model = resolveManagementLinks({
+    serviceName: $("name").value.trim(),
+    channel: $("channel").value,
+    customManageUrl: $("manageUrl").value.trim(),
+    customCancelUrl: $("cancelUrl").value.trim()
+  });
+  $("managementChannelNote").textContent = translate(managementChannelKey(model.channel), locale);
+  setManagementLink($("manageLink"), model.primary);
+  setManagementLink($("cancelLink"), model.secondary);
+  setManagementLink($("helpLink"), model.fallback?.url
+    ? { url: model.fallback.url, labelKey: "managementOpenHelp" }
+    : null);
+  $("managementFallback").hidden = !model.fallback?.messageKey;
+  $("managementFallback").textContent = model.fallback?.messageKey
+    ? translate(model.fallback.messageKey, locale)
+    : "";
+  const stale = model.primary?.stale || model.secondary?.stale || model.fallback?.stale;
+  const lastVerified = model.primary?.lastVerified || model.secondary?.lastVerified || model.fallback?.lastVerified;
+  $("managementFreshness").hidden = !stale;
+  $("managementFreshness").textContent = stale
+    ? translate("managementStale", locale).replace("{date}", lastVerified || "")
+    : "";
+  $("managementCustomNote").hidden = !model.custom;
+  $("managementCustomNote").textContent = model.custom
+    ? translate("managementCustomUnverified", locale)
+    : "";
+}
+
 function openEditor(item) {
   editing = item?.id || null;
   selectedServiceId = null;
@@ -660,7 +726,11 @@ function openEditor(item) {
   $("date").value = item?.date || localDateValue();
   $("category").value = item ? effectiveCategory(item) : "other";
   $("trialEndDate").value = item?.trialEndDate || "";
+  $("channel").value = item?.channel || "unknown";
+  $("manageUrl").value = item?.manageUrl || "";
+  $("cancelUrl").value = item?.cancelUrl || "";
   $("editor").showModal();
+  renderManagementLinks();
 }
 
 $("add").addEventListener("click", () => openEditor());
@@ -713,11 +783,25 @@ $("language").addEventListener("change", () => {
 });
 
 $("cancel").addEventListener("click", () => $("editor").close());
+for (const id of ["name", "channel", "manageUrl", "cancelUrl"]) {
+  $(id).addEventListener("input", renderManagementLinks);
+  $(id).addEventListener("change", renderManagementLinks);
+}
 
 $("form").addEventListener("submit", async (event) => {
   event.preventDefault();
   if (storageReadError) {
     showNotice(translate("storageError", locale));
+    return;
+  }
+
+  let manageUrl = null;
+  let cancelUrl = null;
+  try {
+    if ($("manageUrl").value.trim()) manageUrl = validateExternalUrl($("manageUrl").value.trim()).url;
+    if ($("cancelUrl").value.trim()) cancelUrl = validateExternalUrl($("cancelUrl").value.trim()).url;
+  } catch {
+    showNotice(translate("invalidLink", locale));
     return;
   }
 
@@ -729,7 +813,10 @@ $("form").addEventListener("submit", async (event) => {
     cycle: $("cycle").value,
     date: $("date").value,
     category: $("category").value,
-    trialEndDate: $("trialEndDate").value || null
+    trialEndDate: $("trialEndDate").value || null,
+    channel: $("channel").value,
+    manageUrl,
+    cancelUrl
   };
   const nextItems = editing
     ? items.map((item) => item.id === editing ? record : item)
