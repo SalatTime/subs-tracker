@@ -83,6 +83,20 @@ test("previously scheduled notification ids are cancelled before rescheduling", 
   assert.equal(fake.calls.schedule.length, 1);
 });
 
+test("a schedule failure keeps the previous ids so the next sync can retry", async () => {
+  const fake = adapter({
+    async schedule() {
+      throw new Error("scheduler unavailable");
+    }
+  });
+  const storage = memoryStorage({ [REMINDER_NOTIFICATION_IDS_KEY]: JSON.stringify([11]) });
+  await assert.rejects(
+    synchronizeRemindersWithAdapter(fake, [subscription], "en", storage, { now: new Date(2027, 0, 1, 8) }),
+    /scheduler unavailable/
+  );
+  assert.equal(storage.getItem(REMINDER_NOTIFICATION_IDS_KEY), JSON.stringify([11]));
+});
+
 test("reminders disabled in settings are not scheduled", async () => {
   const fake = adapter();
   const result = await synchronizeRemindersWithAdapter(fake, [subscription], "en",

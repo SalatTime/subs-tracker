@@ -61,9 +61,10 @@ export function busySignInError() {
 
 /**
  * Asks the native plugin to abandon a request when the patched plugin exposes it.
- * The patch-package implementation rejects the original PluginCall exactly once and
- * cancels a pending Credential Manager request. Older plugin builds have no method,
- * so callers must treat `supported: false` as "no native cancellation available".
+ * PR6 adds a native `abandonSignIn` that rejects the original PluginCall exactly
+ * once and cancels a pending Credential Manager request. The PR5 patch does not
+ * expose that method, so callers must treat `supported: false` as "no native
+ * cancellation available".
  *
  * The current native method resolves with no payload both when it accepted the
  * abandonment and when the request id no longer matched. Therefore a resolved call

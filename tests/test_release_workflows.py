@@ -108,10 +108,9 @@ class AndroidReleaseArtifactTests(unittest.TestCase):
                 name,
             )
 
-    def test_hardening_release_uses_monotonic_run_number_with_display_name_override(self):
+    def test_release_uses_monotonic_run_number_with_pinned_display_name(self):
         self.assertIn("LOPYRA_RUN_NUMBER: ${{ github.run_number }}", self.release)
-        self.assertIn("LOPYRA_VERSION_NAME: ${{ github.ref == 'refs/heads/hardening/1.0.84-release-gates' && '1.0.84' || '' }}",
-                      self.release)
+        self.assertIn("LOPYRA_VERSION_NAME: '1.0.84'", self.release)
         self.assertNotIn("&& '84' ||", self.release)
 
     def test_only_the_release_workflow_generates_versions(self):
