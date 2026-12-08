@@ -58,6 +58,7 @@ CI success is not device QA. No item below is DEVICE-VERIFIED or PLAY-VERIFIED.
 - The user can cancel from the account panel or leave first-run onboarding. Both call the same abandon path.
 - `abandonNativeSignIn(plugin, requestId)` calls `plugin.abandonSignIn({ requestId })` only when that method exists. PR6 reads exactly `requestId`.
 - `auth-diagnostics.mjs` allow-lists the new stages and local codes; error messages are not copied into diagnostics.
+- Node tests cover the session guard, the watchdog, late results, and the fact that JavaScript abandonment does not fabricate native settlement. The native JUnit `LifecycleInterleavingTest` exists only in PR6; it cannot run on this branch because the PR5 patch has no `SignInRequestRegistry`.
 
 ### Exactly-once audit
 

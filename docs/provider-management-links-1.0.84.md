@@ -75,7 +75,7 @@ This is **not DEVICE-VERIFIED**. A real Android device still needs the same stat
 
 ## 6. Automated evidence
 
-- `npm test`: 148 Node tests pass.
+- `npm test`: 149 Node tests pass.
 - `python3 -m unittest discover -s tests -p 'test_*.py'`: 33 Python tests pass.
 - `npm audit --package-lock-only --audit-level=high`: 0 vulnerabilities.
 - Core Tests push [48165988862](https://github.com/SalatTime/subs-tracker/actions/runs/48165988862) on `337c6b7`: success.
