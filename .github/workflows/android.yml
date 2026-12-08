@@ -30,7 +30,7 @@ jobs:
         uses: actions/cache@v4
         with:
           path: ~/.npm
-          # The lockfile is generated in CI (not tracked); hash it before restoring npm cache.
+          # The committed package-lock.json pins the dependency graph; hash it before restoring the npm cache.
           key: ${{ runner.os }}-npm-${{ github.event_name == 'pull_request' && 'pr' || 'release' }}-${{ hashFiles('package-lock.json') }}-${{ hashFiles('package.json') }}
           restore-keys: |
             ${{ runner.os }}-npm-${{ github.event_name == 'pull_request' && 'pr' || 'release' }}-
@@ -91,6 +91,9 @@ jobs:
 
       - name: Add user-approved exact-alarm manifest permission
         run: python3 scripts/patch-android-manifest.py android/app/src/main/AndroidManifest.xml
+
+      - name: Verify generated Android manifest backup policy
+        run: python3 scripts/patch-android-manifest.py --check android/app/src/main/AndroidManifest.xml
 
       - name: Apply Lopyra Android themed monochrome icon
         run: python3 scripts/patch-android-icons.py android/app/src/main/res

@@ -25,7 +25,7 @@ jobs:
         uses: actions/cache@v4
         with:
           path: ~/.npm
-          # The lockfile is generated in CI (not tracked); hash it before restoring npm cache.
+          # The committed package-lock.json pins the dependency graph; hash it before restoring the npm cache.
           key: ${{ runner.os }}-npm-${{ github.event_name == 'pull_request' && 'pr' || 'release' }}-${{ hashFiles('package-lock.json') }}-${{ hashFiles('package.json') }}
           restore-keys: |
             ${{ runner.os }}-npm-${{ github.event_name == 'pull_request' && 'pr' || 'release' }}-
@@ -78,4 +78,4 @@ jobs:
         run: python3 -m py_compile scripts/check-android-mainactivity.py scripts/patch-google-diagnostics.py
 
       - name: Test Android release and diagnostic gates
-        run: python3 -m unittest tests/test_android_release.py tests/test_main_activity_template.py tests/test_google_diagnostics.py
+        run: python3 -m unittest tests/test_android_release.py tests/test_main_activity_template.py tests/test_google_diagnostics.py tests/test_release_workflows.py

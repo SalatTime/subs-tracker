@@ -52,3 +52,23 @@ test("native PluginCall settlement stages are allow-listed", () => {
     stage: "native-plugin-call-reject", correlation_id: correlationId
   }).stage, "native-plugin-call-reject");
 });
+
+test("app-level abandonment stages and local codes are allow-listed without leaking error text", () => {
+  const correlationId = "123e4567-e89b-42d3-a456-426614174000";
+  for (const stage of [
+    "sign-in-abandon-requested", "sign-in-abandoned", "sign-in-abandon-failed", "sign-in-abandon-unsupported",
+    "sign-in-late-result-ignored", "native-late-result-dropped", "native-sign-in-abandoned"
+  ]) {
+    assert.equal(sanitizeAuthDiagnosticEvent({ stage, correlation_id: correlationId }).stage, stage);
+  }
+  const event = sanitizeAuthDiagnosticEvent({
+    stage: "sign-in-failed",
+    correlation_id: correlationId,
+    error_code: "GOOGLE_SIGN_IN_ABANDONED",
+    error_name: "AuthAbandonedError",
+    message: "must not be copied"
+  });
+  assert.equal(event.error_code, "GOOGLE_SIGN_IN_ABANDONED");
+  assert.equal(event.error_name, "AuthAbandonedError");
+  assert.equal("message" in event, false);
+});

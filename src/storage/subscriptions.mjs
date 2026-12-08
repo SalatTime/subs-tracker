@@ -1,8 +1,11 @@
 import { assertValidCycle, assertValidPrice } from "../domain/billing.mjs";
 
 export const STORAGE_KEY = "lopyra.subscriptions.v1";
+export const BUDGET_KEY = "lopyra.budget.v1";
+export const LOCALE_KEY = "lopyra.locale.v1";
 export const MAX_BACKUP_BYTES = 2 * 1024 * 1024;
 export const SUPPORTED_CURRENCIES = Object.freeze(["USD", "EUR", "GBP", "DZD", "MAD", "TND", "CAD"]);
+export const SUPPORTED_LOCALES = Object.freeze(["en", "ar", "fr", "es", "de", "pt", "tr"]);
 export const SUBSCRIPTION_CATEGORIES = Object.freeze(["entertainment", "productivity", "cloud", "gaming", "social", "education", "health", "other"]);
 
 function isDateOnly(value) {
@@ -237,10 +240,30 @@ export function parseBackupSubscriptions(serialized) {
   return normalizeBackupValue(parseBackupJson(serialized));
 }
 
+export function normalizeBackupBudget(input) {
+  if (!input || typeof input !== "object" || Array.isArray(input)) {
+    throw new TypeError("Backup budget must be an object.");
+  }
+  const amount = Number(input.amount);
+  if (!Number.isFinite(amount) || amount < 0) {
+    throw new RangeError("Backup budget amount must be a non-negative finite number.");
+  }
+  const currency = typeof input.currency === "string" ? input.currency.toUpperCase() : "";
+  if (!SUPPORTED_CURRENCIES.includes(currency)) {
+    throw new RangeError("Backup budget currency is not supported.");
+  }
+  return { amount, currency };
+}
+
+export function normalizeBackupLocale(value, fallback = undefined) {
+  return typeof value === "string" && SUPPORTED_LOCALES.includes(value) ? value : fallback;
+}
+
 /**
  * Parses both current and legacy backup envelopes.
- * The subscription schema remains strict; app/version metadata is intentionally optional
- * because older supported exports did not always include those fields.
+ * The subscription schema and an included budget are validated here, before any
+ * caller can start writing storage. App/version metadata remains optional because
+ * older supported exports did not always include those fields.
  */
 export function parseBackupDocument(serialized) {
   const value = parseBackupJson(serialized);
@@ -254,12 +277,39 @@ export function parseBackupDocument(serialized) {
   const hasNestedBudget = Object.prototype.hasOwnProperty.call(nested, "budget");
   const hasRootLocale = Object.prototype.hasOwnProperty.call(metadata, "locale");
   const hasNestedLocale = Object.prototype.hasOwnProperty.call(nested, "locale");
+  const hasBudget = hasRootBudget || hasNestedBudget;
+  const rawLocale = hasRootLocale ? metadata.locale : nested.locale;
   return {
     subscriptions: normalizeBackupValue(value),
-    hasBudget: hasRootBudget || hasNestedBudget,
-    budget: hasRootBudget ? metadata.budget : nested.budget,
-    locale: hasRootLocale ? metadata.locale : nested.locale
+    hasBudget,
+    budget: hasBudget ? normalizeBackupBudget(hasRootBudget ? metadata.budget : nested.budget) : undefined,
+    locale: normalizeBackupLocale(rawLocale)
   };
+}
+
+/**
+ * Applies a document that has already been fully parsed and validated.
+ * Callers can confirm with the user between parsing and this write; a rejected
+ * document never reaches this function, so it cannot mutate existing data.
+ */
+export function applyBackupDocument(storage, document, { currentBudget, currentLocale } = {}) {
+  if (!document || typeof document !== "object" || !Array.isArray(document.subscriptions)) {
+    throw new TypeError("A parsed backup document is required.");
+  }
+  const importedBudget = document.hasBudget
+    ? normalizeBackupBudget(document.budget)
+    : normalizeBackupBudget(currentBudget);
+  const importedLocale = normalizeBackupLocale(document.locale, normalizeBackupLocale(currentLocale, "en"));
+  writeStorageAtomically(storage, [
+    [STORAGE_KEY, JSON.stringify(document.subscriptions)],
+    [BUDGET_KEY, JSON.stringify(importedBudget)],
+    [LOCALE_KEY, importedLocale]
+  ]);
+  return { subscriptions: document.subscriptions, budget: importedBudget, locale: importedLocale };
+}
+
+export function importBackupDocument(storage, serialized, options = {}) {
+  return applyBackupDocument(storage, parseBackupDocument(serialized), options);
 }
 
 export function importSubscriptions(storage, serialized) {

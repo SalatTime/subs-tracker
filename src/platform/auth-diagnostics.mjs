@@ -2,14 +2,21 @@ const SAFE_STAGES = new Set([
   "manager-import-start", "prepare-start", "prepare-complete", "prepare-failed",
   "js-preflight", "js-preflight-failed", "sign-in-start", "sign-in-timeout-possible-hang",
   "js-promise-resolve", "js-promise-reject", "profile-saved", "sign-in-failed",
+  "sign-in-abandon-requested", "sign-in-abandoned", "sign-in-abandon-failed",
+  "sign-in-abandon-unsupported", "sign-in-late-result-ignored",
   "native-sign-in-start", "native-link-start", "native-activity-launch-requested",
   "native-activity-launch-failed", "native-result-received",
   "native-plugin-call-resolve", "native-plugin-call-reject",
+  "native-late-result-dropped", "native-sign-in-abandoned",
+  "native-sign-in-quarantine-released", "native-sign-in-quarantine-retained",
   "sign-out-start", "sign-out-complete", "sign-out-failed"
 ]);
 const SAFE_CORRELATION = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 const SAFE_AUTH_CODE = /^auth\/[a-z][a-z0-9-]{0,63}$/;
-const SAFE_LOCAL_CODES = new Set(["AUTH_PREFLIGHT_FAILED", "GOOGLE_SIGN_IN_LOCALLY_DISABLED"]);
+const SAFE_LOCAL_CODES = new Set([
+  "AUTH_PREFLIGHT_FAILED", "GOOGLE_SIGN_IN_LOCALLY_DISABLED",
+  "GOOGLE_SIGN_IN_ABANDONED", "GOOGLE_SIGN_IN_BUSY"
+]);
 const MAX_EVENTS = 60;
 export const AUTH_SIGN_IN_TIMEOUT_MS = 60000;
 const AUTH_PLUGIN_VERSION = "3.2.2";

@@ -30,7 +30,7 @@ def write_github_env(name: str, value: str) -> None:
         handle.write(f"{name}={value}\n")
 
 
-def calculate_versioning(run_number_raw: str, run_attempt_raw: str):
+def calculate_versioning(run_number_raw: str, run_attempt_raw: str, version_name_override: str = ""):
     try:
         run_number = int(run_number_raw)
         run_attempt = int(run_attempt_raw)
@@ -41,7 +41,13 @@ def calculate_versioning(run_number_raw: str, run_attempt_raw: str):
     version_code = run_number * 100 + run_attempt
     if version_code < 1 or version_code > 2_100_000_000:
         fail("Computed versionCode is outside Android's supported range.")
-    return version_code, f"1.0.{run_number}", run_number, run_attempt
+    if version_name_override:
+        if not re.fullmatch(r"\d+\.\d+\.\d+", version_name_override):
+            fail("LOPYRA_VERSION_NAME must be a three-part numeric version such as 1.0.84.")
+        version_name = version_name_override
+    else:
+        version_name = f"1.0.{run_number}"
+    return version_code, version_name, run_number, run_attempt
 
 
 def main() -> None:
@@ -101,8 +107,9 @@ def main() -> None:
     gradle = gradle_path.read_text(encoding="utf-8")
     run_number_raw = os.environ.get("LOPYRA_RUN_NUMBER", "")
     run_attempt_raw = os.environ.get("LOPYRA_RUN_ATTEMPT", "")
+    version_name_override = os.environ.get("LOPYRA_VERSION_NAME", "").strip()
     version_code, version_name, run_number, run_attempt = calculate_versioning(
-        run_number_raw, run_attempt_raw
+        run_number_raw, run_attempt_raw, version_name_override
     )
 
     code_matches = list(re.finditer(r"(?m)^([ \t]*)versionCode[ \t]+\d+[ \t]*$", gradle))

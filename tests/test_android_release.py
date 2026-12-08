@@ -50,6 +50,21 @@ class PrepareAndroidReleaseTests(unittest.TestCase):
         with self.assertRaises(SystemExit):
             MODULE.calculate_versioning("42", "100")
 
+    def test_version_name_override_keeps_run_number_version_code_monotonic(self):
+        self.assertEqual(
+            MODULE.calculate_versioning("101", "1", "1.0.84"),
+            (10101, "1.0.84", 101, 1)
+        )
+        self.assertGreater(
+            MODULE.calculate_versioning("101", "1", "1.0.84")[0],
+            MODULE.calculate_versioning("100", "1", "1.0.84")[0]
+        )
+
+    def test_invalid_version_name_override_is_rejected(self):
+        for value in ("1.0", "v1.0.84", "1.0.84-beta", "1.0.84\n2.0.0"):
+            with self.assertRaises(SystemExit):
+                MODULE.calculate_versioning("101", "1", value)
+
     def test_patches_version_and_adds_persistent_release_signing(self):
         with tempfile.TemporaryDirectory() as temp:
             temp_path = Path(temp)
@@ -174,6 +189,74 @@ class PatchAndroidManifestTests(unittest.TestCase):
             )
             MANIFEST_MODULE.patch_manifest(manifest)
             self.assertIn('android:allowBackup="false"', manifest.read_text(encoding="utf-8"))
+
+
+class VerifyAndroidManifestTests(unittest.TestCase):
+    def _patched_manifest(self, temp):
+        manifest = Path(temp) / "AndroidManifest.xml"
+        manifest.write_text(
+            """<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <application android:label="@string/app_name">
+    </application>
+</manifest>
+""",
+            encoding="utf-8",
+        )
+        MANIFEST_MODULE.patch_manifest(manifest)
+        MANIFEST_MODULE.verify_manifest(manifest)
+        return manifest
+
+    def test_verify_accepts_the_generated_policy(self):
+        with tempfile.TemporaryDirectory() as temp:
+            manifest = self._patched_manifest(temp)
+            before = manifest.read_text(encoding="utf-8")
+            MANIFEST_MODULE.verify_manifest(manifest)
+            self.assertEqual(manifest.read_text(encoding="utf-8"), before)
+
+    def test_verify_rejects_allow_backup_true(self):
+        with tempfile.TemporaryDirectory() as temp:
+            manifest = self._patched_manifest(temp)
+            manifest.write_text(
+                manifest.read_text(encoding="utf-8").replace(
+                    'android:allowBackup="false"', 'android:allowBackup="true"'
+                ),
+                encoding="utf-8",
+            )
+            with self.assertRaises(ValueError):
+                MANIFEST_MODULE.verify_manifest(manifest)
+
+    def test_verify_rejects_missing_or_reduced_backup_rules(self):
+        with tempfile.TemporaryDirectory() as temp:
+            manifest = self._patched_manifest(temp)
+            modern_rules = manifest.parent / "res" / "xml" / "lopyra_data_extraction_rules.xml"
+            modern_rules.write_text(
+                """<?xml version="1.0" encoding="utf-8"?>
+<data-extraction-rules>
+    <cloud-backup>
+        <exclude domain="root" path="." />
+    </cloud-backup>
+    <device-transfer>
+        <exclude domain="root" path="." />
+    </device-transfer>
+</data-extraction-rules>
+""",
+                encoding="utf-8",
+            )
+            with self.assertRaises(ValueError):
+                MANIFEST_MODULE.verify_manifest(manifest)
+
+    def test_verify_rejects_missing_exact_alarm_permission(self):
+        with tempfile.TemporaryDirectory() as temp:
+            manifest = self._patched_manifest(temp)
+            manifest.write_text(
+                manifest.read_text(encoding="utf-8").replace(
+                    '<uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" />',
+                    ""
+                ),
+                encoding="utf-8",
+            )
+            with self.assertRaises(ValueError):
+                MANIFEST_MODULE.verify_manifest(manifest)
 
 
 if __name__ == "__main__":

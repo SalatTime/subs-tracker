@@ -5,13 +5,18 @@ import {
   getAuthDiagnosticEvents, inspectGoogleAuthPreflight, isGoogleSignInLocallyEnabled,
   setGoogleSignInLocallyEnabled
 } from "./auth-diagnostics.mjs";
+import {
+  abandonNativeSignIn, abandonedSignInError, busySignInError, createSignInSession
+} from "./google-signin-session.mjs";
 export { normalizeGoogleProfile } from "./google-profile.mjs";
+export { GOOGLE_SIGN_IN_ABANDONED, GOOGLE_SIGN_IN_BUSY } from "./google-signin-session.mjs";
 
 export const GOOGLE_PROFILE_KEY = "lopyra.google.profile.v1";
 const META = 'meta[name="lopyra-google-web-client-id"]';
 const CLIENT_ID = /^\d+-[A-Za-z0-9_-]+\.apps\.googleusercontent\.com$/;
 let configuredClientId = "";
 let authManagerPromise = null;
+let activeSignInSession = null;
 
 function authDiagnostic(stage, correlationId, error = null, elapsedMs = undefined) {
   try {
@@ -109,6 +114,24 @@ async function authManager(correlationId, loadedModule = null, operationStartedA
   return authManagerPromise;
 }
 
+async function requestNativeSignInAbandon(correlationId, nativePluginOverride = null) {
+  let nativePlugin = nativePluginOverride;
+  if (!nativePlugin) {
+    try {
+      const module = await import("capacitor-auth-manager");
+      nativePlugin = module.CapacitorAuthManager;
+    } catch {}
+  }
+  const native = await abandonNativeSignIn(nativePlugin, correlationId);
+  authDiagnostic(
+    !native.supported ? "sign-in-abandon-unsupported"
+      : native.requested ? "sign-in-abandoned" : "sign-in-abandon-failed",
+    correlationId,
+    native.error || null
+  );
+  return native;
+}
+
 export async function signInWithGoogle(storage = localStorage) {
   const correlationId = createAuthCorrelationId();
   const operationStartedAt = Date.now();
@@ -118,16 +141,25 @@ export async function signInWithGoogle(storage = localStorage) {
     authDiagnostic("js-preflight-failed", correlationId, disabled);
     throw disabled;
   }
+  if (activeSignInSession && activeSignInSession.isAwaitingNative()) {
+    const busy = busySignInError();
+    authDiagnostic("js-preflight-failed", correlationId, busy);
+    throw busy;
+  }
 
-  let settled = false;
+  const session = createSignInSession(correlationId);
+  activeSignInSession = session;
   // Start before module import and provider preparation so the complete operation is bounded.
-  // The watchdog never races/cancels the native request or pretends its PluginCall has settled.
+  // The watchdog abandons the JavaScript attempt and asks the patched native plugin to
+  // cancel; it never fabricates a native PluginCall settlement.
   const timeout = setTimeout(() => {
-    if (settled) return;
+    if (!session.isPending()) return;
+    session.abandon();
     authDiagnostic("sign-in-timeout-possible-hang", correlationId, null, Date.now() - operationStartedAt);
     setGoogleSignInLocallyEnabled(false, storage);
+    void requestNativeSignInAbandon(correlationId).catch(() => {});
     try {
-      window.dispatchEvent(new CustomEvent("lopyra:google-signin-disabled", {
+      globalThis.window?.dispatchEvent(new CustomEvent("lopyra:google-signin-disabled", {
         detail: { correlation_id: correlationId }
       }));
     } catch {}
@@ -173,24 +205,69 @@ export async function signInWithGoogle(storage = localStorage) {
         options: { diagnosticCorrelationId: correlationId }
       });
     } catch (error) {
-      settled = true;
+      session.finishNative();
+      if (session.isAbandoned()) {
+        authDiagnostic("sign-in-abandoned", correlationId, error, Date.now() - operationStartedAt);
+        throw abandonedSignInError();
+      }
+      session.settle();
       authDiagnostic("js-promise-reject", correlationId, error, Date.now() - operationStartedAt);
       throw error;
     }
-    settled = true;
+    session.finishNative();
+    // A late native success must not overwrite an abandoned attempt or a locally
+    // disabled sign-in. This is the app-level guard the 60-second watchdog relies on.
+    if (!session.commitResult(() => isGoogleSignInLocallyEnabled(storage))) {
+      authDiagnostic("sign-in-late-result-ignored", correlationId, null, Date.now() - operationStartedAt);
+      throw abandonedSignInError();
+    }
     authDiagnostic("js-promise-resolve", correlationId, null, Date.now() - operationStartedAt);
     const profile = normalizeGoogleProfile(result);
     storage.setItem(GOOGLE_PROFILE_KEY, JSON.stringify(profile));
     authDiagnostic("profile-saved", correlationId, null, Date.now() - operationStartedAt);
     return profile;
   } catch (error) {
-    settled = true;
+    session.settle();
     authDiagnostic("sign-in-failed", correlationId, error, Date.now() - operationStartedAt);
     throw error;
   } finally {
+    session.finishNative();
     clearTimeout(timeout);
+    if (activeSignInSession === session) activeSignInSession = null;
   }
 }
+
+export function isGoogleSignInPending() {
+  return Boolean(activeSignInSession && activeSignInSession.isAwaitingNative());
+}
+
+/**
+ * App-level recovery for an in-flight sign-in. It always abandons the JavaScript
+ * attempt so a late native success cannot save a profile. When the installed native
+ * patch exposes `abandonSignIn`, it also asks the original PluginCall to be rejected
+ * and a pending Credential Manager request to be cancelled. Without that native
+ * method the JavaScript attempt is abandoned and a retry stays blocked until the
+ * native promise settles; that limitation is recorded by the
+ * `sign-in-abandon-unsupported` diagnostic.
+ * The native method currently has no acceptance payload, so `native.requested` means
+ * the call was sent, not that cancellation was confirmed. The native request is
+ * dispatched without blocking the onboarding UI; the JavaScript session is already
+ * abandoned before it starts.
+ */
+export function abandonGoogleSignIn(nativePluginOverride = null) {
+  const session = activeSignInSession;
+  if (!session || !session.isAwaitingNative()) {
+    return { abandoned: false, native: { supported: false, requested: false } };
+  }
+  const abandoned = session.abandon();
+  if (!abandoned && !session.isAbandoned()) {
+    return { abandoned: false, native: { supported: false, requested: false } };
+  }
+  authDiagnostic("sign-in-abandon-requested", session.correlationId);
+  void requestNativeSignInAbandon(session.correlationId, nativePluginOverride).catch(() => {});
+  return { abandoned: true, native: { requested: true, confirmed: false } };
+}
+
 export async function signOutWithGoogle(storage = localStorage) {
   const correlationId = createAuthCorrelationId();
   try {

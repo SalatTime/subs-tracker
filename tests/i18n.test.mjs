@@ -30,3 +30,17 @@ test("locale-aware currency formatting is defined", () => {
   assert.equal(getIntlLocale("fr"), "fr-DZ");
   assert.equal(getIntlLocale("de"), "de-DE");
 });
+
+test("privacy copy discloses local-only data and Google profile/avatar contact", () => {
+  for (const locale of SUPPORTED_LOCALES) {
+    for (const key of ["welcomePrivacy", "googleAccountDescription", "backupDescription"]) {
+      assert.equal(hasTranslation(key, locale), true, locale + " missing " + key);
+    }
+  }
+  assert.match(translate("welcomePrivacy", "en"), /Google/);
+  assert.match(translate("welcomePrivacy", "en"), /not synced to the cloud/);
+  assert.match(translate("googleAccountDescription", "en"), /profile photo/);
+  assert.match(translate("googleAccountDescription", "en"), /not uploaded/);
+  assert.match(translate("backupDescription", "en"), /manual copy/);
+  assert.match(translate("backupDescription", "en"), /does not upload/);
+});

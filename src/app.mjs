@@ -2,7 +2,8 @@ import { monthlyEquivalent } from "./domain/billing.mjs";
 import { shouldShowWelcome } from "./domain/onboarding.mjs";
 import { daysUntilDate } from "./domain/dates.mjs";
 import {
-  STORAGE_KEY, loadSubscriptions, saveSubscriptions, parseBackupDocument, writeStorageAtomically
+  BUDGET_KEY, LOCALE_KEY, loadSubscriptions, saveSubscriptions,
+  parseBackupDocument, applyBackupDocument
 } from "./storage/subscriptions.mjs";
 import { getDirection, getIntlLocale, resolveLocale, translate } from "./i18n/messages.mjs";
 import { SERVICE_SUGGESTIONS, searchServiceSuggestions } from "./domain/services.mjs";
@@ -15,14 +16,13 @@ import {
 } from "./platform/notification-manager.mjs";
 import {
   getGoogleProfile, isGoogleSignInConfigured, isGoogleSignInSupported, isGoogleSignInEnabled,
-  createGoogleAuthDiagnosticReport, signInWithGoogle, signOutWithGoogle
+  createGoogleAuthDiagnosticReport, signInWithGoogle, signOutWithGoogle, abandonGoogleSignIn
 } from "./platform/google-auth.mjs";
 
 const $ = (id) => document.getElementById(id);
-const LOCALE_KEY = "lopyra.locale.v1";
-const BUDGET_KEY = "lopyra.budget.v1";
 const WELCOME_KEY = "lopyra.welcome.completed.v1";
 let googleSignInInFlight = false;
+let googleSignInAbandoned = false;
 let locale = "en";
 let items = [];
 let storageReadError = false;
@@ -158,6 +158,7 @@ function applyLanguage() {
   "googleAccountDescription": "googleAccountDescription",
   "googleSignIn": "googleSignIn",
   "googleSignOut": "googleSignOut",
+  "googleCancelSignIn": "googleSignInCancel",
   "googleCopyDiagnosticReport": "googleCopyReport",
   "welcomeEyebrow": "welcomeEyebrow",
   "welcomeTitle": "welcomeTitle",
@@ -245,6 +246,8 @@ function renderGoogleAccount(statusMessage = null) {
   const reportAvailable = Boolean(statusMessage) ||
     (isGoogleSignInConfigured() && !isGoogleSignInEnabled());
   $("googleCopyDiagnosticReport").hidden = !reportAvailable;
+  const cancel = $("googleCancelSignIn");
+  if (cancel) cancel.hidden = !googleSignInInFlight;
 }
 
 function completeFirstRunWelcome() {
@@ -288,22 +291,35 @@ async function connectGoogleAccount(button, statusNode, fromWelcome = false) {
   }
   if (googleSignInInFlight) return;
 
+  googleSignInAbandoned = false;
   googleSignInInFlight = true;
   $("googleCopyDiagnosticReport").hidden = true;
   button.disabled = true;
-  if (fromWelcome) $("welcomeContinueWithoutAccount").disabled = true;
+  // The user must always be able to leave onboarding. Continue without an account
+  // abandons the JavaScript attempt; with the native patch it also rejects/cancels it.
+  if (fromWelcome) $("welcomeContinueWithoutAccount").disabled = false;
+  $("googleCancelSignIn").hidden = false;
   statusNode.textContent = translate("googleSigningIn", locale);
 
   try {
     // The native provider owns the ActivityResult callback and resolves this
     // promise with the selected account or a real Google authentication error.
     await signInWithGoogle(localStorage);
+    if (googleSignInAbandoned) return;
     renderGoogleAccount(translate("googleConnected", locale));
     if (fromWelcome) {
       completeFirstRunWelcome();
       $("welcomeDialog").close();
     }
   } catch (error) {
+    if (googleSignInAbandoned) {
+      statusNode.textContent = translate("googleSignInAbandoned", locale);
+      if (fromWelcome) {
+        completeFirstRunWelcome();
+        $("welcomeDialog").close();
+      }
+      return;
+    }
     const reason = String(error?.code || error?.message || error);
     const message = translate(
       /cancel/i.test(reason) ? "googleSignInCancelled" : "googleSignInError",
@@ -315,8 +331,22 @@ async function connectGoogleAccount(button, statusNode, fromWelcome = false) {
   } finally {
     googleSignInInFlight = false;
     button.disabled = !isGoogleSignInEnabled();
+    $("googleCancelSignIn").hidden = true;
     if (fromWelcome) $("welcomeContinueWithoutAccount").disabled = false;
   }
+}
+
+async function abandonInFlightGoogleSignIn() {
+  if (!googleSignInInFlight) return { abandoned: false };
+  googleSignInAbandoned = true;
+  const result = await abandonGoogleSignIn();
+  // Do not leave onboarding disabled while a native request is quarantined.
+  googleSignInInFlight = false;
+  $("googleCancelSignIn").hidden = true;
+  $("googleSignIn").disabled = !isGoogleSignInEnabled();
+  $("welcomeGoogleSignIn").disabled = !isGoogleSignInEnabled();
+  $("welcomeContinueWithoutAccount").disabled = false;
+  return result;
 }
 
 function renderServiceSuggestions(query = "") {
@@ -718,26 +748,16 @@ $("importBackupFile").addEventListener("change", async (event) => {
     // envelope fields. Older backups may be a bare array or use legacy wrapper keys.
     const backup = parseBackupDocument(serialized);
     const imported = backup.subscriptions;
-    const importedBudget = backup.hasBudget
-      ? { amount: Number(backup.budget?.amount), currency: backup.budget?.currency }
-      : budget;
-    if (backup.hasBudget && (!backup.budget || typeof backup.budget !== "object" ||
-        !Number.isFinite(importedBudget.amount) || importedBudget.amount < 0 ||
-        !["DZD", "EUR", "USD", "GBP", "MAD", "TND", "CAD"].includes(importedBudget.currency))) {
-      throw new TypeError("Invalid backup budget.");
-    }
-    const importedLocale = ["en", "ar", "fr", "es", "de", "pt", "tr"].includes(backup.locale)
-      ? backup.locale : locale;
     if (!window.confirm(translate("backupConfirm", locale) + " (" + imported.length + ")")) return;
-    // All records and settings are validated before the storage transaction begins.
-    writeStorageAtomically(localStorage, [
-      [STORAGE_KEY, JSON.stringify(imported)],
-      [BUDGET_KEY, JSON.stringify(importedBudget)],
-      [LOCALE_KEY, importedLocale]
-    ]);
-    items = imported;
-    budget = importedBudget;
-    locale = importedLocale;
+    // All records, budget and locale values were validated by parseBackupDocument
+    // before this confirmation, so a rejected file cannot mutate existing data.
+    const applied = applyBackupDocument(localStorage, backup, {
+      currentBudget: budget,
+      currentLocale: locale
+    });
+    items = applied.subscriptions;
+    budget = applied.budget;
+    locale = applied.locale;
     $("budgetAmount").value = budget.amount || "";
     $("budgetCurrency").value = budget.currency;
     applyLanguage();
@@ -776,8 +796,14 @@ $("googleSignIn").addEventListener("click", () => {
   connectGoogleAccount($("googleSignIn"), $("googleAccountStatus"));
 });
 
+$("googleCancelSignIn").addEventListener("click", async () => {
+  await abandonInFlightGoogleSignIn();
+  $("googleAccountStatus").textContent = translate("googleSignInAbandoned", locale);
+});
+
 window.addEventListener("lopyra:google-signin-disabled", () => {
   const message = translate("googleSignInDisabled", locale);
+  googleSignInAbandoned = true;
   renderGoogleAccount(message);
   $("googleCopyDiagnosticReport").hidden = false;
   // A hung request must not trap the user in first-run onboarding.
@@ -813,13 +839,15 @@ $("welcomeGoogleSignIn").addEventListener("click", () => {
   connectGoogleAccount($("welcomeGoogleSignIn"), $("welcomeStatus"), true);
 });
 
-$("welcomeContinueWithoutAccount").addEventListener("click", () => {
+$("welcomeContinueWithoutAccount").addEventListener("click", async () => {
+  await abandonInFlightGoogleSignIn();
   completeFirstRunWelcome();
   $("welcomeDialog").close();
 });
 
 $("welcomeDialog").addEventListener("cancel", () => {
   // Android Back or Escape means "continue without connecting an account".
+  if (googleSignInInFlight) abandonInFlightGoogleSignIn();
   completeFirstRunWelcome();
 });
 
