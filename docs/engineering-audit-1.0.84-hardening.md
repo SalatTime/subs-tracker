@@ -28,7 +28,7 @@ CI success is not device QA. No item below is DEVICE-VERIFIED or PLAY-VERIFIED.
 | Reminders | Exact-alarm permission is optional; denied access still schedules through the pinned plugin's inexact fallback. Permission ordering and adapter behaviour are tested. Reboot/force-stop/OEM delivery remain device-only. | UNIT-TESTED |
 | Reproducible install | Root `package-lock.json` is committed; direct dependencies are exact; all four workflows use `npm ci` and verify the native patch. | UNIT-TESTED |
 | Google Play build | Release workflow now builds and uploads a signed AAB alongside the APK, verifies the AAB with `jarsigner`/`keytool`, and compares its signer SHA-1 with the APK signer. No Play upload. | CI-VERIFIED in run 48160965971 |
-| Versioning | Hardening now uses `github.run_number` for monotonic `versionCode` and a `1.0.84` display-name override. The release run produced `versionCode=10401`. Highest Play `versionCode` still must be confirmed. | UNIT-TESTED; CI-VERIFIED; PLAY-VERIFIED open |
+| Versioning | The integration candidate reads `release-version.json`; `1.0.84` maps to `versionCode=1008401`. The workflow rejects a code outside the version's 100-code block and no longer derives `versionCode` from `github.run_number`. Highest Play `versionCode` still must be confirmed. | UNIT-TESTED; PLAY-VERIFIED open |
 | Provider links | Optional billing channel and HTTPS manage/cancel links are stored without claiming Lopyra can cancel a provider subscription. Legacy channel/link aliases remain readable. PR #8 also pins the display name. | CODE-REVIEWED; UNIT-TESTED; CI-VERIFIED in runs 48177480280, 48177492474 |
 | PR7 visual | Spending Snapshot was reviewed by source and with headless Chromium at 360 px in English/Arabic, light/dark, empty/one-item states. All seven locales have the snapshot copy. This is browser-only, not device evidence. A local merge-forward test of PR7 onto PR5 was clean; PR7 and PR8 together conflict only in `index.html` CSS insertion. | CODE-REVIEWED; browser screenshots reviewed; DEVICE-VERIFIED open |
 | Design system | BRAND.md separates the indigo/plum icon gradient from Deep Teal/Mint/Warm Gold UI tokens; global CSS/theme-color still use the older Indigo/Lavender palette. PR7 scopes new tokens to the snapshot. Staged migration recommended. | CODE-REVIEWED |
@@ -143,11 +143,11 @@ No dependency was upgraded in this change.
 - It now also runs `./gradlew bundleRelease`, verifies the AAB with `jarsigner -verify` and `keytool -printcert -jarfile`, and compares the AAB signer SHA-1 with the APK signer SHA-1.
 - Both artifacts are uploaded as workflow artifacts. Nothing is uploaded to Play.
 - The existing keystore secret path is unchanged; no secret is printed.
-- Hardening now uses `github.run_number` for `versionCode` and `LOPYRA_VERSION_NAME=1.0.84` for the display name. This avoids the previous `84xx` artifact being lower than a main release built from run number `100xx`.
+- **Historical PR #5 behavior:** it used `github.run_number` for `versionCode` and a branch-conditional `LOPYRA_VERSION_NAME`. The integration branch replaces both with the committed `release-version.json` source described in section 13.
 
-**Open Play gate:** confirm the highest `versionCode` already present in Play Console. The run-number scheme is monotonic for this workflow, but Play is the authority.
+**Open Play gate:** confirm the highest `versionCode` already present in Play Console. The committed semantic scheme cannot be compared with Play without owner-supplied Console evidence; Play remains the authority.
 
-**Version-name gate (code fixed):** `android-release.yml` now pins `LOPYRA_VERSION_NAME=1.0.84` for every ref, so a push to `main` or a `v*` tag no longer falls back to `1.0.<run_number>`. The value must be updated deliberately for the next release. The artifact-level check remains open until a real Play upload.
+**Version source (code fixed on integration branch):** `android-release.yml` reads `release-version.json` for every ref. `prepare-android-release.py` rejects a `versionCode` outside the `versionName` block, so a missing or stale override cannot produce `1.0.<run_number>` or a lower code. Bump the file deliberately for the next release. The artifact-level check remains open until a real Play upload.
 
 ## 8. PR7 visual validation and design-system drift
 
@@ -180,7 +180,7 @@ No dependency was upgraded in this change.
 
 **Hardening code head:** `c1b9f0610025c3a2b41f07953e1da9b99716f558`. Documentation-only commits after this SHA do not change the tested code or the release artifact.
 
-**PR #8 child branch code head:** `092f938ec5f02c8d32aab68702f1d0d6ebf88af2` (`feature/provider-management-links`). It adds the billing-channel and provider-management-link feature, tests, the narrow-editor CSS rule, and a `LOPYRA_VERSION_NAME: '1.0.84'` pin in `android-release.yml`. It does not change application ID, signing identity, `versionCode`, or upload to Play. The display-name pin must be updated deliberately for the next release.
+**PR #8 child branch code head:** `092f938ec5f02c8d32aab68702f1d0d6ebf88af2` (`feature/provider-management-links`). It adds the billing-channel and provider-management-link feature, tests, the narrow-editor CSS rule, and a `LOPYRA_VERSION_NAME: '1.0.84'` pin in `android-release.yml`. It does not change application ID, signing identity, `versionCode`, or upload to Play. The integration branch supersedes that display-name pin with `release-version.json`, which controls both values.
 
 **CI on PR #8 code head `092f938` (2026-12-08):**
 
@@ -198,7 +198,7 @@ No dependency was upgraded in this change.
 
 **Release artifact evidence from run 48160965971:**
 
-- `versionCode=10401`, `versionName=1.0.84`, `run_number=104`, `run_attempt=1`.
+- Historical run-number scheme: `versionCode=10401`, `versionName=1.0.84`, `run_number=104`, `run_attempt=1`. Superseded by `release-version.json` on the integration branch (`versionCode=1008401`).
 - APK artifact `lopyra-qa-update-1.0.84`, 4,457,658 bytes.
 - AAB artifact `lopyra-qa-update-1.0.84-aab`, 4,497,492 bytes.
 - APK and AAB signer SHA-1 both `ED8FB6942918DD455A77239E299CE386F75A92F3`.
@@ -259,8 +259,8 @@ A `Promise.race` timeout was **not** added: it would only abandon the JavaScript
 ### 11.3 Release workflow and versionCode
 
 - `android-release.yml` has `permissions: contents: read` and only uses `actions/upload-artifact`. There is no Play upload, GitHub Release, external publish or deploy step. CODE-REVIEWED.
-- Release run 104 succeeded with `versionCode=10401`, `versionName=1.0.84`, `run_number=104`, `run_attempt=1`. `jarsigner` verified the AAB, `keytool` reported one signer, and the APK/AAB signer SHA-1 matched. CI-VERIFIED.
-- The formula `run_number * 100 + run_attempt` is monotonic for this workflow because GitHub run numbers do not decrease. It is not proof against the highest `versionCode` already in Play. No Play Console access was used, so PLAY-VERIFIED remains open and no guarantee is claimed.
+- Release run 104 succeeded with `versionCode=10401`, `versionName=1.0.84`, `run_number=104`, `run_attempt=1`. `jarsigner` verified the AAB, `keytool` reported one signer, and the APK/AAB signer SHA-1 matched. CI-VERIFIED. This is historical evidence for the superseded run-number scheme.
+- **Historical risk:** the `run_number * 100 + run_attempt` formula depended on one workflow's counter and could reset or fall below an externally produced code. The integration branch replaces it with a committed semantic block and rejects mismatches. Neither scheme proves the highest Play `versionCode`; no Play Console access was used, so PLAY-VERIFIED remains open and no guarantee is claimed.
 - The release workflow uses the existing `LOPYRA_SIGNING_JSON` secret and writes the keystore only to `RUNNER_TEMP`. No signing material was read, printed or changed during this audit.
 
 ### 11.4 Backup, privacy and reminder test additions
@@ -279,7 +279,7 @@ A `Promise.race` timeout was **not** added: it would only abandon the JavaScript
 | PR #7 locale coverage | UNIT-TESTED; CI-VERIFIED on `1296507` |
 | PR #7 360 px visual | CODE-REVIEWED + browser screenshots; DEVICE-VERIFIED open |
 | Release workflow no-publish | CODE-REVIEWED; CI-VERIFIED by run 104 |
-| versionCode vs Play | CI-VERIFIED for the workflow; PLAY-VERIFIED open |
+| versionCode vs Play | UNIT-TESTED for the committed version block; PLAY-VERIFIED open |
 | Backup policy user impact | CODE-REVIEWED; UNIT-TESTED; DEVICE-VERIFIED open |
 | Privacy recursive scan / no-network | UNIT-TESTED |
 | Reminder scheduler failure | UNIT-TESTED; delivery DEVICE-VERIFIED open |
@@ -325,7 +325,7 @@ Reachability checks were attempted from the CI environment. Google Play, Netflix
 
 ### 12.5 Release-workflow scope correction
 
-PR #8 changes `LOPYRA_VERSION_NAME` from a branch-conditional value to a literal `'1.0.84'`. This is a release-workflow change. It does not alter `applicationId`, signing identity, the keystore secret or `versionCode`. The literal must be updated deliberately for the next release; otherwise a later run would publish the wrong display name. PR #5 alone keeps the conditional override, so a release dispatched from `main` or a tag falls back to `1.0.<run_number>`; dispatch 1.0.84 only from the hardening branch, or merge the PR #8 pin first. This is a code-review finding, not a Play-verified release.
+PR #8 changed `LOPYRA_VERSION_NAME` from a branch-conditional value to a literal `'1.0.84'`. This is a release-workflow change. It did not alter `applicationId`, signing identity, the keystore secret or `versionCode`. The integration branch replaces that pin with `release-version.json`, which is the single source for both `versionName` and `versionCode`; the generator rejects any code outside the version's 100-code block. This is a code-review finding, not a Play-verified release.
 
 ### 12.6 Remaining blockers
 
@@ -334,7 +334,18 @@ PR #8 changes `LOPYRA_VERSION_NAME` from a branch-conditional value to a literal
 - Android backup/D2D exclusion inspection on the built artifact.
 - Reminder delivery after reboot, force-stop, permission denial and DST/timezone change.
 - Play Console highest `versionCode`, upload-key certificate match, exact-alarm declaration and data-safety form.
-- Release dispatch must use the hardening branch or the PR #8 versionName pin; a `main`/tag dispatch without it falls back to `1.0.<run_number>`.
+- Release dispatch may use any ref; `release-version.json` controls both values. Play Console highest `versionCode` is still unknown and must be compared before upload.
 - Final 360 px Arabic RTL and English visual review on a real device.
 - Review and CI of the merged PR #6/#7/#8 result; PR #7/#8 `index.html` conflict resolution.
 
+
+## 13. Integration candidate version source — 2026-12-08
+
+The integration branch replaces PR #5's `github.run_number`-derived `versionCode` and branch-conditional direct override with a committed, validated source.
+
+- `release-version.json` contains `versionName=1.0.84` and `versionCode=1008401`.
+- `scripts/prepare-android-release.py` rejects a `versionCode` outside `1008401..1008499` for `1.0.84`. The same rule applies to every future version: the code must stay inside the version's 100-code block, so `1.0.85` cannot be built with a code below `1008501`, and a workflow run-number reset cannot lower the code.
+- `android-release.yml` passes only `LOPYRA_RELEASE_VERSION_FILE` and the signing secret to the generator. It no longer passes `LOPYRA_RUN_NUMBER`, `LOPYRA_RUN_ATTEMPT` or `LOPYRA_VERSION_NAME`.
+- The observed historical CI codes were `100` (main run 100) and `10401` (hardening run 104). The candidate code `1008401` is higher than both.
+- **Play gate remains open:** no Play Console access was available, so the highest code already registered for `com.salattime.lopyra` is unknown. This document does not claim that `1008401` is above the Play value; the owner must confirm that before any upload.
+- The application ID, signing identity, keystore and Play upload path are unchanged.

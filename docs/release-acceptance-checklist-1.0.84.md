@@ -30,9 +30,9 @@ Evidence key: **CR** code-reviewed · **UT** unit-tested · **CI** CI-verified o
 - [x] **CI** PR #8 code head `092f938`: Core Tests push [48177480280](https://github.com/SalatTime/subs-tracker/actions/runs/48177480280) and PR [48177492474](https://github.com/SalatTime/subs-tracker/actions/runs/48177492474) passed.
 - [x] **CI** PR #8 docs/test head `629f589`: Core Tests push [48182147186](https://github.com/SalatTime/subs-tracker/actions/runs/48182147186) and PR [48182156559](https://github.com/SalatTime/subs-tracker/actions/runs/48182156559) passed.
 - [x] **CI** PR #8 earlier feature-code head `337c6b7`: Core Tests push [48165988862](https://github.com/SalatTime/subs-tracker/actions/runs/48165988862), PR [48166162560](https://github.com/SalatTime/subs-tracker/actions/runs/48166162560), and Android auth-patch [48166080179](https://github.com/SalatTime/subs-tracker/actions/runs/48166080179) passed; manifest/backup patch verified and debug APK compiled with no release key.
-- [x] **CR** PR #8 changes schema/UI/i18n/tests, one narrow-editor CSS rule, and the `LOPYRA_VERSION_NAME: '1.0.84'` release pin. It does not change applicationId, signing identity, `versionCode`, or data keys.
+- [x] **CR** PR #8 changes schema/UI/i18n/tests, one narrow-editor CSS rule, and the `LOPYRA_VERSION_NAME: '1.0.84'` release pin. It does not change applicationId, signing identity, `versionCode`, or data keys. The integration branch supersedes this pin with `release-version.json`.
 - [ ] **CR** The PR #8 display-name pin is a literal; it must be updated deliberately for the next release. Review before any future release workflow run.
-- [ ] **CR** PR #5's `1.0.84` override is branch-conditional. A release dispatched from `main` or a tag without PR #8 falls back to `1.0.<run_number>`. Dispatch 1.0.84 only from `hardening/1.0.84-release-gates`, or merge the PR #8 literal pin first.
+- [x] **CR** The integration branch resolves PR #5's branch-conditional override. `release-version.json` is the single source for `versionName=1.0.84` and `versionCode=1008401`; the generator rejects any code outside the version's 100-code block.
 
 ## B. Sign-in lifecycle — device gates
 
@@ -90,8 +90,8 @@ Use a dedicated QA Google account and synthetic data.
 
 ## F. Google Play — console gates
 
-- [ ] **PV** Highest existing `versionCode` confirmed; the new AAB `versionCode` is strictly greater. CI produced `versionCode=10401`; Play remains the authority.
-- [x] **CI** Signed artifact reports `versionName=1.0.84` and `versionCode=10401` in release run 104. [Run 48160965971](https://github.com/SalatTime/subs-tracker/actions/runs/48160965971).
+- [ ] **PV** Highest existing `versionCode` confirmed by the owner; Play remains the authority. The integration candidate uses `versionCode=1008401`, above the observed CI codes.
+- [ ] **CI** Integration candidate build must report `versionName=1.0.84` and `versionCode=1008401`. Historical run 104 reported `10401` under the superseded run-number scheme. [Run 48160965971](https://github.com/SalatTime/subs-tracker/actions/runs/48160965971).
 - [ ] **PV** Confirm the uploaded AAB reports `versionName=1.0.84` after Play processing. CI artifact evidence is not Play evidence.
 - [ ] **PV** AAB signer certificate matches the Play upload key.
 - [ ] **PV** Exact-alarm (`SCHEDULE_EXACT_ALARM`) declaration and store justification reviewed against current Play policy; app remains usable if denied.

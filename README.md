@@ -68,7 +68,7 @@ The release workflow reads the secret file `LOPYRA_SIGNING_JSON_SECRET.json`, de
 2. Choose **Android release APK** and click **Run workflow** on `main`, or push a version tag such as `v1.0.1`.
 3. Download the `lopyra-release-apk` artifact from the successful run. It contains `app-release.apk`.
 
-The workflow assigns a monotonically increasing Android `versionCode` from its run number. Keep the application ID `com.salattime.lopyra` and never replace the signing keystore: both are required for in-place updates.
+The workflow reads `release-version.json` and validates that `versionCode` belongs to the `versionName` semantic block. Bump both values deliberately for each release; do not derive `versionCode` from workflow run numbers. Keep the application ID `com.salattime.lopyra` and never replace the signing keystore: both are required for in-place updates.
 
 #### Existing customers currently using an old debug APK
 

@@ -82,7 +82,7 @@ This is **not DEVICE-VERIFIED**. A real Android device still needs the same stat
 - `npm audit --package-lock-only --audit-level=high`: 0 vulnerabilities.
 - Core Tests push [48177480280](https://github.com/SalatTime/subs-tracker/actions/runs/48177480280) on `092f938`: success.
 - Core Tests PR [48177492474](https://github.com/SalatTime/subs-tracker/actions/runs/48177492474) on `092f938`: success.
-- The same head pins `LOPYRA_VERSION_NAME: '1.0.84'` in `android-release.yml`. This changes the display-name override, not applicationId, signing identity or `versionCode`. Update it deliberately for the next release.
+- PR #8 added a `LOPYRA_VERSION_NAME: '1.0.84'` display-name pin. The integration branch supersedes it with `release-version.json`, which controls both `versionName` and `versionCode` without changing applicationId or signing identity.
 - Earlier feature-code run on `337c6b7`: Core Tests push [48165988862](https://github.com/SalatTime/subs-tracker/actions/runs/48165988862), PR [48166162560](https://github.com/SalatTime/subs-tracker/actions/runs/48166162560), and Android auth-patch [48166080179](https://github.com/SalatTime/subs-tracker/actions/runs/48166080179): all success. The auth-patch run applied and verified the manifest/backup patch and compiled a debug APK with no release key.
 
 New tests:
