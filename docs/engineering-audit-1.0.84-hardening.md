@@ -39,6 +39,7 @@ CI success is not device QA. No item below is DEVICE-VERIFIED or PLAY-VERIFIED.
 - PR #6 and PR #7 both target `hardening/1.0.84-release-gates`. They are siblings, not a linear stack.
 - PR #6 owns the native `SignInRequestRegistry` and `abandonSignIn` method. PR #5 now calls that method only when the installed plugin exposes it; it does not guess a bridge name.
 - PR #6 must be reviewed and integrated before native cancellation can be treated as available in a shipped build.
+- PR #6 head `8eb6144` and PR #7 head `d6a4d13` both had green Core Tests and, for #6, a green Android auth-patch build at the time of this audit. Both are now behind the advanced hardening base (`fadb5d4`); review them against the new base before merge. No rebase or force-push was performed.
 - Workflow comments in `core-tests.yml`, `android.yml`, `android-auth-patch.yml`, and `android-release.yml` were corrected to describe the committed lockfile.
 - **Open manual step:** update the PR #5 body. The body still says there is no `package-lock.json` and no `npm ci`, which is no longer true.
 
