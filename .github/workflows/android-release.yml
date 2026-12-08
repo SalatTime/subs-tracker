@@ -187,12 +187,12 @@ jobs:
           fi
           CERT="$("$KEYTOOL" -printcert -jarfile "$AAB")"
           printf '%s\n' "$CERT" | grep -E 'Owner:|SHA1:|SHA256:' || true
-          SHA1_COUNT="$(printf '%s\n' "$CERT" | grep -c '^SHA1:' || true)"
+          SHA1_COUNT="$(printf '%s\n' "$CERT" | grep -c '^[[:space:]]*SHA1:' || true)"
           if [[ "$SHA1_COUNT" -ne 1 ]]; then
             echo "::error::Expected exactly one AAB signer certificate SHA-1."
             exit 1
           fi
-          AAB_SHA1="$(printf '%s\n' "$CERT" | awk -F': ' '/^SHA1:/{gsub(/ /,"",$2); print toupper($2); found=1} END {if (!found) exit 1}')"
+          AAB_SHA1="$(printf '%s\n' "$CERT" | awk -F': ' '/^[[:space:]]*SHA1:/{gsub(/ /,"",$2); print toupper($2); found=1} END {if (!found) exit 1}')"
           if [[ ! "$AAB_SHA1" =~ ^([A-F0-9]{2}:){19}[A-F0-9]{2}$ ]]; then
             echo "::error::Could not extract a valid AAB signer SHA-1."
             exit 1
