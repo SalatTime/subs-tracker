@@ -295,7 +295,7 @@ This section records the checks run after the follow-up audit. It does not repla
 | #5 | `hardening/1.0.84-release-gates` | `3be8181c2d38fed3befe43503913fa83b2422cb9` | Core Tests PR 48163511046, push 48163494278; Android auth-patch PR 48163511136, push 48163494191 — all success |
 | #6 | `hardening/auth-native-registry` | `fb9f30d4a54f917f98c2b614e9ba916b6d25c9d2` | Core Tests 48179971893; Android auth-patch 48179971817 — success |
 | #7 | `feature/ui-spending-snapshot` | `12965079f086600ffc3d76eb790f928ba92ce591` | Core Tests PR 48178804026, push 48178793760 — success |
-| #8 | `feature/provider-management-links` | `092f938ec5f02c8d32aab68702f1d0d6ebf88af2` | Core Tests PR 48177492474, push 48177480280 — success |
+| #8 | `feature/provider-management-links` | code `092f938ec5f02c8d32aab68702f1d0d6ebf88af2`; evidence commit `9b4664d` | code head: Core Tests PR 48177492474, push 48177480280; evidence commit: PR 48181809511, push 48181800722 — success |
 
 All four PRs remain open drafts. PR #5 remains based on `main`; #6, #7 and #8 target `hardening/1.0.84-release-gates`. No merge, force-push, release, Play upload or deployment was performed.
 
