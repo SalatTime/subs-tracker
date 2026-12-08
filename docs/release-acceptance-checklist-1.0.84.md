@@ -85,6 +85,7 @@ Use a dedicated QA Google account and synthetic data.
 ## F. Google Play — console gates
 
 - [ ] **PV** Highest existing `versionCode` confirmed; the new AAB `versionCode` is strictly greater.
+- [ ] **PV** Release ref sets the intended `versionName`. `android-release.yml` only pins `1.0.84` on the hardening branch; from `main`/tags the script falls back to `1.0.<run_number>`.
 - [ ] **PV** AAB signer certificate matches the Play upload key.
 - [ ] **PV** Exact-alarm (`SCHEDULE_EXACT_ALARM`) declaration and store justification reviewed against current Play policy; app remains usable if denied.
 - [ ] **PV** Data safety form matches local-only storage, manual export, and Google sign-in/profile/avatar contact.

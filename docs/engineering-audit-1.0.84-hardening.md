@@ -36,12 +36,13 @@ CI success is not device QA. No item below is DEVICE-VERIFIED or PLAY-VERIFIED.
 
 ## 1. PR stack and documentation reconciliation
 
+- `origin/main` at audit refresh is `c84357d` ("Explicitly exclude Lopyra data from cloud and device-transfer backups"). It already sets `allowBackup=false` and the two XML rule files, but it has no generated-manifest `--check` verifier and no AAB build. PR #5 adds both without changing the signing identity.
 - PR #5 is the only draft based on `main`.
 - PR #6, PR #7 and PR #8 all target `hardening/1.0.84-release-gates`. They are siblings, not a linear stack.
 - PR #8 adds the billing channel and provider management links described in `docs/provider-management-links-1.0.84.md`. It is draft-only and does not touch signing, versioning or release workflows.
 - PR #6 owns the native `SignInRequestRegistry` and `abandonSignIn` method. PR #5 now calls that method only when the installed plugin exposes it; it does not guess a bridge name.
 - PR #6 must be reviewed and integrated before native cancellation can be treated as available in a shipped build.
-- PR #6 head `8eb6144` and PR #7 head `d6a4d13` both had green Core Tests and, for #6, a green Android auth-patch build at the time of this audit. Both are now behind the advanced hardening base (`fadb5d4`); review them against the new base before merge. No rebase or force-push was performed.
+- PR #6 head `8eb6144` and PR #7 head `d6a4d13` both had green Core Tests and, for #6, a green Android auth-patch build at the time of this audit. Both are now behind the advanced hardening base (`3be8181`); review them against the new base before merge. PR #7 also overlaps PR #8 in `index.html`, `src/app.mjs` and `src/i18n/messages.mjs`, so one must be rebased after the other. No rebase or force-push was performed.
 - Workflow comments in `core-tests.yml`, `android.yml`, `android-auth-patch.yml`, and `android-release.yml` were corrected to describe the committed lockfile.
 - The PR #5 body now states that root `package-lock.json` is committed and all four workflows use `npm ci`. A stale 2026-12-03 comment that said no lockfile was committed was corrected in a follow-up comment.
 
@@ -145,6 +146,8 @@ No dependency was upgraded in this change.
 - Hardening now uses `github.run_number` for `versionCode` and `LOPYRA_VERSION_NAME=1.0.84` for the display name. This avoids the previous `84xx` artifact being lower than a main release built from run number `100xx`.
 
 **Open Play gate:** confirm the highest `versionCode` already present in Play Console. The run-number scheme is monotonic for this workflow, but Play is the authority.
+
+**Open version-name gate:** `android-release.yml` sets `LOPYRA_VERSION_NAME=1.0.84` only when the ref is `hardening/1.0.84-release-gates`. A dispatch or tag build from `main` leaves it empty, and `prepare-android-release.py` falls back to `1.0.<run_number>`. Before a real release from `main` or a tag, set the intended display name explicitly or change the workflow. This audit did not guess or change that value.
 
 ## 8. PR7 visual validation and design-system drift
 
