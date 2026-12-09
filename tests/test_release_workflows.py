@@ -85,10 +85,20 @@ class AndroidReleaseArtifactTests(unittest.TestCase):
     def test_aab_verification_runs_after_bundle_release(self):
         self.assertLess(self.release.index("bundleRelease"), self.release.index("jar verified."))
 
+    def test_release_verifies_apk_version_metadata(self):
+        self.assertIn("Verify release APK version metadata", self.release)
+        self.assertIn("aapt2", self.release)
+        self.assertIn('json.load(open("release-version.json"))["versionCode"]', self.release)
+        self.assertIn('json.load(open("release-version.json"))["versionName"]', self.release)
+        self.assertLess(self.release.index("assembleRelease"), self.release.index("Verify release APK version metadata"))
+        self.assertLess(self.release.index("Verify release APK version metadata"), self.release.index("bundleRelease"))
+
     def test_release_uploads_both_artifacts(self):
         self.assertIn("Upload signed release APK", self.release)
         self.assertIn("Upload signed release AAB", self.release)
-        self.assertIn("lopyra-release-aab", self.release)
+        self.assertIn("LOPYRA_ARTIFACT_PREFIX: ${{ (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/v')) && 'lopyra-release' || 'lopyra-qa-candidate' }}", self.release)
+        self.assertIn("name: ${{ env.LOPYRA_ARTIFACT_PREFIX }}-apk", self.release)
+        self.assertIn("name: ${{ env.LOPYRA_ARTIFACT_PREFIX }}-aab", self.release)
 
     def test_release_workflow_does_not_upload_to_play(self):
         for forbidden in ("google-play", "publishBundle", "supply", "r0adkll", "fastlane"):
@@ -108,11 +118,14 @@ class AndroidReleaseArtifactTests(unittest.TestCase):
                 name,
             )
 
-    def test_hardening_release_uses_monotonic_run_number_with_display_name_override(self):
-        self.assertIn("LOPYRA_RUN_NUMBER: ${{ github.run_number }}", self.release)
-        self.assertIn("LOPYRA_VERSION_NAME: ${{ github.ref == 'refs/heads/hardening/1.0.84-release-gates' && '1.0.84' || '' }}",
-                      self.release)
-        self.assertNotIn("&& '84' ||", self.release)
+    def test_release_uses_committed_version_source(self):
+        self.assertIn("LOPYRA_RELEASE_VERSION_FILE: release-version.json", self.release)
+        self.assertNotIn("LOPYRA_RUN_NUMBER", self.release)
+        self.assertNotIn("LOPYRA_RUN_ATTEMPT", self.release)
+        self.assertNotIn("LOPYRA_VERSION_NAME", self.release)
+        self.assertNotIn("github.run_number", self.release)
+        version = json.loads((ROOT / "release-version.json").read_text(encoding="utf-8"))
+        self.assertEqual(version, {"versionName": "1.0.84", "versionCode": 1008401})
 
     def test_only_the_release_workflow_generates_versions(self):
         producers = [

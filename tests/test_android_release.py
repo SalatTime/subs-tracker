@@ -29,41 +29,44 @@ class PrepareAndroidReleaseTests(unittest.TestCase):
             workflow_text = workflow_path.read_text(encoding="utf-8")
             # A syntax-only py_compile reference is not a producer; count the actual execution command.
             if "run: python3 scripts/prepare-android-release.py android/app/build.gradle" in workflow_text:
-                self.assertIn("LOPYRA_RUN_NUMBER:", workflow_text)
-                self.assertIn("LOPYRA_RUN_ATTEMPT:", workflow_text)
+                self.assertIn("LOPYRA_RELEASE_VERSION_FILE:", workflow_text)
+                self.assertNotIn("LOPYRA_RUN_NUMBER:", workflow_text)
+                self.assertNotIn("LOPYRA_RUN_ATTEMPT:", workflow_text)
+                self.assertNotIn("LOPYRA_VERSION_NAME:", workflow_text)
                 producers.append(workflow_path.as_posix())
 
         self.assertEqual(
             producers,
             [".github/workflows/android-release.yml"],
-            "Only the single Android release workflow may execute the version generator. "
-            "A second producer would have an independent run_number counter and could collide.",
+            "Only the single Android release workflow may execute the version generator.",
         )
 
-    def test_run_attempt_prevents_version_code_collision(self):
-        self.assertEqual(MODULE.calculate_versioning("42", "1"), (4201, "1.0.42", 42, 1))
-        self.assertEqual(MODULE.calculate_versioning("42", "2"), (4202, "1.0.42", 42, 2))
-        self.assertNotEqual(
-            MODULE.calculate_versioning("42", "1")[0],
-            MODULE.calculate_versioning("42", "2")[0]
-        )
-        with self.assertRaises(SystemExit):
-            MODULE.calculate_versioning("42", "100")
+    def test_version_code_is_consistent_with_semantic_version(self):
+        self.assertEqual(MODULE.calculate_versioning("1.0.84", "1008401"), (1008401, "1.0.84"))
+        self.assertEqual(MODULE.calculate_versioning("1.0.84", "1008402"), (1008402, "1.0.84"))
+        codes = [
+            MODULE.calculate_versioning(version, code)[0]
+            for version, code in (("1.0.84", "1008401"), ("1.0.85", "1008501"), ("1.1.0", "1010001"), ("2.0.0", "2000001"))
+        ]
+        self.assertEqual(codes, sorted(set(codes)))
+        self.assertGreater(codes[0], 10401, "New versionCode must exceed the observed run-number QA code")
 
-    def test_version_name_override_keeps_run_number_version_code_monotonic(self):
-        self.assertEqual(
-            MODULE.calculate_versioning("101", "1", "1.0.84"),
-            (10101, "1.0.84", 101, 1)
-        )
-        self.assertGreater(
-            MODULE.calculate_versioning("101", "1", "1.0.84")[0],
-            MODULE.calculate_versioning("100", "1", "1.0.84")[0]
-        )
-
-    def test_invalid_version_name_override_is_rejected(self):
-        for value in ("1.0", "v1.0.84", "1.0.84-beta", "1.0.84\n2.0.0"):
+    def test_version_code_must_stay_within_its_version_block(self):
+        for version, code in (
+            ("1.0.84", "1008400"),
+            ("1.0.84", "1008500"),
+            ("1.0.84", "10401"),
+            ("1.0.84", "1008501"),
+            ("1.0.84", "999999"),
+            ("1.0.84", "2100000001"),
+        ):
             with self.assertRaises(SystemExit):
-                MODULE.calculate_versioning("101", "1", value)
+                MODULE.calculate_versioning(version, code)
+
+    def test_invalid_version_name_is_rejected(self):
+        for value in ("1.0", "v1.0.84", "1.0.84-beta", "1.0.100", "0.9.99", "1.100.0", "1.0.84\n2.0.0"):
+            with self.assertRaises(SystemExit):
+                MODULE.calculate_versioning(value, "1008401")
 
     def test_patches_version_and_adds_persistent_release_signing(self):
         with tempfile.TemporaryDirectory() as temp:
@@ -95,11 +98,12 @@ android {
                 "keyAlias": "lopyra-release",
                 "keyPassword": "key-pass",
             }
+            version_file = temp_path / "release-version.json"
+            version_file.write_text('{"versionName": "1.0.84", "versionCode": 1008401}\n', encoding="utf-8")
 
             env = {
                 "LOPYRA_SIGNING_JSON": json.dumps(secret),
-                "LOPYRA_RUN_NUMBER": "42",
-                "LOPYRA_RUN_ATTEMPT": "1",
+                "LOPYRA_RELEASE_VERSION_FILE": str(version_file),
                 "RUNNER_TEMP": str(temp_path),
                 "GITHUB_ENV": str(env_file),
             }
@@ -113,8 +117,8 @@ android {
                 MODULE.main()
 
             patched = gradle_path.read_text(encoding="utf-8")
-            self.assertIn("versionCode 4201", patched)
-            self.assertIn('versionName "1.0.42"', patched)
+            self.assertIn("versionCode 1008401", patched)
+            self.assertIn('versionName "1.0.84"', patched)
             self.assertIn("signingConfigs {", patched)
             self.assertIn("signingConfig signingConfigs.release", patched)
             self.assertIn('applicationId "com.salattime.lopyra"', patched)
@@ -141,6 +145,32 @@ android {
         ):
             with self.assertRaises(SystemExit):
                 MODULE.main()
+
+
+class ReleaseVersionFileTests(unittest.TestCase):
+    def test_committed_release_version_is_the_1_0_84_candidate(self):
+        document = json.loads(Path("release-version.json").read_text(encoding="utf-8"))
+        self.assertEqual(document, {"versionName": "1.0.84", "versionCode": 1008401})
+        self.assertEqual(MODULE.load_release_version("release-version.json"), ("1.0.84", "1008401"))
+
+    def test_version_file_rejects_missing_or_invalid_documents(self):
+        with tempfile.TemporaryDirectory() as temp:
+            temp_path = Path(temp)
+            with self.assertRaises(SystemExit):
+                MODULE.load_release_version(str(temp_path / "missing.json"))
+            for content in (
+                "{",
+                "[]",
+                '{"versionName": 1, "versionCode": 1008401}',
+                '{"versionName": "1.0.84"}',
+                '{"versionName": "1.0.84", "versionCode": "1008401"}',
+                '{"versionName": "1.0.84", "versionCode": true}',
+                '{"versionName": "1.0.84", "versionCode": 10401}',
+            ):
+                path = temp_path / "release-version.json"
+                path.write_text(content, encoding="utf-8")
+                with self.assertRaises(SystemExit):
+                    MODULE.load_release_version(str(path))
 
 
 class PatchAndroidManifestTests(unittest.TestCase):

@@ -6,7 +6,7 @@ The native diagnostics patch is committed in this folder:
 - Package pin: capacitor-auth-manager 3.2.2
 - Upstream source commit: 2ea4a99f1e0f16257068d5faa90de7ffb9f691a1
 - Upstream annotated tag object: 8cc0f49d27e48906fcd53cab5c9adaf4352ee947
-- Patched Java file: android/src/main/java/com/aoneahsan/capacitor_auth_manager/CapacitorAuthManagerPlugin.java
+- Patched Java sources: `CapacitorAuthManagerPlugin.java`, `ActivityLauncher.java`, `CapacitorAuthManager.java`, `ProviderFactory.java`, `GoogleAuthProvider.java`, `GoogleCredentialManagerSignIn.java`, `GoogleLegacySignIn.java`, `SignInRequestRegistry.java`, plus JUnit tests and the plugin's `build.gradle` test dependencies.
 
 ## Apply and verify
 
@@ -39,6 +39,7 @@ Core Tests and Android release CI run the verifier directly after npm install. T
 - Carries that request ID from signIn through Activity launch, @ActivityCallback result delivery and final PluginCall settlement.
 - Emits native-result-received with the Android result code.
 - Emits native-plugin-call-resolve or native-plugin-call-reject at the actual settlement point.
+- Adds a process-lifetime sign-in request registry so `abandonSignIn` can quarantine an in-flight native request without letting a stale Activity result settle a later attempt.
 - Logs fixed stage names and allow-listed outcome/auth codes only; no email, account name, tokens, raw Intent, OAuth client ID or raw exception message.
 - Uses Logcat tag LopyraAuthNative. It intentionally does not write a persistent log file; the QA operator collects logs using adb logcat.
 

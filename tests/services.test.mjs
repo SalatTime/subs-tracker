@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { SERVICE_SUGGESTIONS, searchServiceSuggestions } from "../src/domain/services.mjs";
+import { SERVICE_SUGGESTIONS, searchServiceSuggestions, serviceForName, effectiveCategory } from "../src/domain/services.mjs";
 
 test("popular service suggestions include the requested social and video services", () => {
   const names = SERVICE_SUGGESTIONS.map((service) => service.name);
@@ -27,4 +27,17 @@ test("service suggestions can be searched by name and common aliases", () => {
 
 test("empty service search returns the full suggestions list", () => {
   assert.equal(searchServiceSuggestions("").length, SERVICE_SUGGESTIONS.length);
+});
+
+test("service names resolve case-insensitively and unknown names stay unknown", () => {
+  assert.equal(serviceForName("netflix").id, "netflix");
+  assert.equal(serviceForName("NETFLIX").id, "netflix");
+  assert.equal(serviceForName("Unlisted service"), null);
+});
+
+test("effective category keeps explicit choices and fills in known service defaults", () => {
+  assert.equal(effectiveCategory({ name: "Netflix", category: "other" }), "entertainment");
+  assert.equal(effectiveCategory({ name: "Netflix" }), "entertainment");
+  assert.equal(effectiveCategory({ name: "Netflix", category: "health" }), "health");
+  assert.equal(effectiveCategory({ name: "Unlisted", category: "other" }), "other");
 });

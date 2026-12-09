@@ -2,12 +2,14 @@ import { monthlyEquivalent } from "./domain/billing.mjs";
 import { shouldShowWelcome } from "./domain/onboarding.mjs";
 import { daysUntilDate } from "./domain/dates.mjs";
 import {
-  BUDGET_KEY, LOCALE_KEY, loadSubscriptions, saveSubscriptions,
+  BUDGET_KEY, LOCALE_KEY, loadSubscriptions, saveSubscriptions, deleteSubscription,
   parseBackupDocument, applyBackupDocument
 } from "./storage/subscriptions.mjs";
 import { getDirection, getIntlLocale, resolveLocale, translate } from "./i18n/messages.mjs";
-import { SERVICE_SUGGESTIONS, searchServiceSuggestions } from "./domain/services.mjs";
+import { SERVICE_SUGGESTIONS, searchServiceSuggestions, serviceForName, effectiveCategory } from "./domain/services.mjs";
+import { PURCHASE_CHANNELS, resolveManagementLinks, validateExternalUrl } from "./domain/service-links.mjs";
 import { summarizeSpending, getBudgetStatus } from "./domain/finance.mjs";
+import { buildSpendingSnapshotModel } from "./ui/spending-snapshot.mjs";
 import { getCalendarGrid, getEventsForMonth } from "./domain/calendar.mjs";
 import {
   areRemindersEnabled, checkExactAlarmPermission, disableReminders, enableReminders,
@@ -80,17 +82,6 @@ function categoryKey(category) {
   return "category" + category.charAt(0).toUpperCase() + category.slice(1);
 }
 
-function serviceForName(name) {
-  return SERVICE_SUGGESTIONS.find((service) =>
-    service.name.toLocaleLowerCase("en") === String(name).toLocaleLowerCase("en")
-  );
-}
-
-function effectiveCategory(item) {
-  if (item.category && item.category !== "other") return item.category;
-  return serviceForName(item.name)?.category || "other";
-}
-
 function readBudget() {
   try {
     const value = JSON.parse(localStorage.getItem(BUDGET_KEY) || "null");
@@ -140,6 +131,13 @@ function applyLanguage() {
   "categoryLabel": "categoryLabel",
   "trialEndLabel": "trialEndLabel",
   "trialHelper": "trialHelper",
+  "channelLabel": "channelLabel",
+  "channelHelper": "managementChannelUnknown",
+  "managementTitle": "managementTitle",
+  "managementLoginNote": "managementLoginNote",
+  "customLinkSummary": "customLinkSummary",
+  "manageUrlLabel": "manageUrlLabel",
+  "cancelUrlLabel": "cancelUrlLabel",
   "analyticsTitle": "analyticsTitle",
   "budgetTitle": "budgetTitle",
   "budgetAmountLabel": "budgetAmount",
@@ -171,7 +169,8 @@ function applyLanguage() {
   "exportBackup": "backupExport",
   "chooseBackup": "backupImport",
   "cancel": "cancel",
-  "saveButton": "save"
+  "saveButton": "save",
+  "deleteSubscription": "deleteSubscription"
 };
   for (const [id, key] of Object.entries(textFields)) {
     const element = $(id);
@@ -199,11 +198,16 @@ function applyLanguage() {
     const option = $("category").querySelector('option[value="' + category + '"]');
     if (option) option.textContent = translate(categoryKey(category), locale);
   }
+  for (const channel of PURCHASE_CHANNELS) {
+    const option = $("channel").querySelector('option[value="' + channel.id + '"]');
+    if (option) option.textContent = translate(channel.labelKey, locale);
+  }
   $("budgetAmount").setAttribute("aria-label", translate("budgetAmount", locale));
   $("budgetCurrency").setAttribute("aria-label", translate("budgetCurrency", locale));
   $("calendarPrev").setAttribute("aria-label", translate("calendarPrev", locale));
   $("calendarNext").setAttribute("aria-label", translate("calendarNext", locale));
   renderServiceSuggestions($("serviceSearch").value);
+  if ($("editor").open) renderManagementLinks();
   render();
   renderReminderStatus();
   renderGoogleAccount();
@@ -211,6 +215,12 @@ function applyLanguage() {
 
 function showNotice(message) {
   const notice = $("notice");
+  notice.textContent = message;
+  notice.hidden = !message;
+}
+
+function showFormNotice(message) {
+  const notice = $("formNotice");
   notice.textContent = message;
   notice.hidden = !message;
 }
@@ -359,7 +369,7 @@ function renderServiceSuggestions(query = "") {
       '" aria-pressed="' + String(selected) + '">' +
       '<span class="service-icon" style="--service-color:' + service.color +
       ";--service-icon-color:" + iconColor + '" aria-hidden="true">' +
-      escapeHtml(service.icon) + '</span><span class="service-name">' +
+      escapeHtml(service.icon) + '</span><span class="service-name" dir="auto">' +
       escapeHtml(service.name) + "</span></button>";
   }).join("");
   const noResults = query.trim() && matches.length === 0
@@ -370,7 +380,7 @@ function renderServiceSuggestions(query = "") {
     (customSelected ? " selected" : "") +
     '" type="button" data-service-custom aria-pressed="' + String(customSelected) + '">' +
     '<span class="service-icon custom-icon" aria-hidden="true">＋</span>' +
-    '<span class="service-name">' + escapeHtml(translate("serviceCustom", locale)) +
+    '<span class="service-name" dir="auto">' + escapeHtml(translate("serviceCustom", locale)) +
     "</span></button>";
   $("serviceOptions").innerHTML = cards + noResults + custom;
 }
@@ -384,6 +394,7 @@ function renderSpendingInsights() {
   if (!budgetStatus.configured) {
     $("budgetFeedback").textContent = translate("budgetNotSet", locale);
     progress.hidden = true;
+    progress.setAttribute("aria-valuenow", "0");
     fill.style.width = "0%";
     fill.classList.remove("over");
   } else {
@@ -395,6 +406,7 @@ function renderSpendingInsights() {
     $("budgetFeedback").textContent = translate("budgetSpent", locale) + ": " + spentText +
       " / " + totalText + " · " + remainder;
     progress.hidden = false;
+    progress.setAttribute("aria-valuenow", Math.min(100, budgetStatus.percentage).toFixed(1));
     fill.style.width = Math.min(100, budgetStatus.percentage).toFixed(1) + "%";
     fill.classList.toggle("over", budgetStatus.overBudget);
   }
@@ -412,6 +424,66 @@ function renderSpendingInsights() {
           " · " + escapeHtml(money(group.total, group.currency)) + "</div>" + rows;
       }).join("")
     : '<p class="muted-copy">' + escapeHtml(translate("empty", locale)) + "</p>";
+}
+
+
+function renderSpendingSnapshot() {
+  const model = buildSpendingSnapshotModel(summarizeSpending(items));
+  $("snapshotTitle").textContent = translate("spendingSnapshotTitle", locale);
+  $("snapshotDescription").textContent = translate("spendingSnapshotDescription", locale);
+  $("snapshotBudgetLabel").textContent = translate("spendingSnapshotBudget", locale);
+
+  $("snapshotContent").innerHTML = model.empty
+    ? '<p class="snapshot-empty">' + escapeHtml(translate("spendingSnapshotEmpty", locale)) + "</p>"
+    : model.groups.map((group) => {
+        const categories = group.categories.map((entry) => {
+          const percentage = Math.min(100, Math.max(0, entry.share * 100));
+          return '<div class="snapshot-category" role="listitem">' +
+            '<div class="snapshot-category-head"><strong>' +
+            escapeHtml(translate(categoryKey(entry.category), locale)) +
+            '</strong><span class="snapshot-category-amount">' +
+            escapeHtml(money(entry.amount, group.currency)) +
+            '</span></div><div class="snapshot-category-track" aria-hidden="true">' +
+            '<span class="snapshot-fill" style="--snapshot-share:' + percentage.toFixed(1) + '%"></span>' +
+            '</div></div>';
+        }).join("");
+        return '<section class="snapshot-currency" aria-label="' + escapeHtml(group.currency) + '">' +
+          '<div class="snapshot-currency-heading"><span class="snapshot-currency-code">' +
+          escapeHtml(group.currency) + '</span><strong class="snapshot-total">' +
+          escapeHtml(money(group.total, group.currency)) + '</strong></div>' +
+          '<p class="snapshot-group-label">' + escapeHtml(translate("spendingSnapshotCategories", locale)) + '</p>' +
+          '<div class="snapshot-categories" role="list" aria-label="' +
+          escapeHtml(translate("spendingSnapshotChartLabel", locale) + " · " + group.currency) + '">' +
+          categories + '</div></section>';
+      }).join("");
+
+  const status = getBudgetStatus(items, budget);
+  const feedback = $("snapshotBudgetFeedback");
+  const progress = $("snapshotBudgetProgress");
+  const fill = $("snapshotBudgetProgressFill");
+  if (!status.configured) {
+    feedback.textContent = translate("budgetNotSet", locale);
+    progress.hidden = true;
+    progress.setAttribute("aria-valuenow", "0");
+    progress.setAttribute("aria-label", "");
+    fill.style.width = "0%";
+    fill.classList.remove("over");
+    return;
+  }
+
+  const spentText = money(status.spent, status.currency);
+  const totalText = money(status.budget, status.currency);
+  const remainder = status.overBudget
+    ? translate("budgetExceeded", locale) + " · " + money(Math.abs(status.remaining), status.currency)
+    : money(status.remaining, status.currency) + " " + translate("budgetAvailable", locale);
+  feedback.textContent = translate("budgetSpent", locale) + ": " + spentText +
+    " / " + totalText + " · " + remainder;
+  const percentage = Math.min(100, status.percentage);
+  progress.hidden = false;
+  progress.setAttribute("aria-valuenow", percentage.toFixed(1));
+  progress.setAttribute("aria-label", translate("budgetSpent", locale) + ": " + spentText + " / " + totalText);
+  fill.style.width = percentage.toFixed(1) + "%";
+  fill.classList.toggle("over", status.overBudget);
 }
 
 function renderCalendar() {
@@ -511,7 +583,7 @@ function renderUpcoming() {
     const cycle = translate(item.cycle === "week" ? "weekly" : item.cycle === "year" ? "yearly" : "monthly", locale);
     return '<button class="upcoming-item" type="button" data-upcoming-id="' + escapeHtml(item.id) + '">' +
       '<span class="avatar"' + avatarStyle + '>' + escapeHtml(icon) + '</span>' +
-      '<span class="upcoming-main"><b>' + escapeHtml(item.name) + '</b><small>' +
+      '<span class="upcoming-main"><b dir="auto">' + escapeHtml(item.name) + '</b><small>' +
       escapeHtml(cycle) + ' · ' + escapeHtml(formatDate(item.date, { month: "short", day: "numeric" })) + '</small></span>' +
       '<span class="upcoming-side"><b>' + escapeHtml(money(item.price, item.currency)) +
       '</b><small><span class="due-pill ' + (remaining < 0 ? "overdue" : remaining <= 3 ? "soon" : "") + '">' +
@@ -566,7 +638,7 @@ function render() {
           : "";
         return '<button class="item" data-id="' + escapeHtml(item.id) + '"><span class="avatar"' + avatarStyle + ">" +
           escapeHtml(serviceIcon ? serviceIcon.icon : item.name.trim().charAt(0).toUpperCase()) +
-          '</span><span class="details"><b>' + escapeHtml(item.name) + "</b><small>" +
+          '</span><span class="details"><b dir="auto">' + escapeHtml(item.name) + "</b><small>" +
           escapeHtml(money(item.price, item.currency)) + " / " + escapeHtml(cycleText) +
           " · " + escapeHtml(translate(categoryKey(effectiveCategory(item)), locale)) +
           "</small>" + trial + '</span><span class="due ' + (remaining <= 3 ? "soon" : "") + '">' +
@@ -576,6 +648,7 @@ function render() {
     : '<p class="empty">' + escapeHtml(translate("empty", locale)) + "</p>";
 
   renderUpcoming();
+  renderSpendingSnapshot();
   renderSpendingInsights();
   renderCalendar();
 
@@ -584,10 +657,65 @@ function render() {
   }
 }
 
+function managementChannelKey(channel) {
+  return ({
+    "google-play": "managementChannelGooglePlay",
+    "apple-app-store": "managementChannelApple",
+    "provider-website": "managementChannelProvider",
+    "carrier-third-party": "managementChannelCarrier",
+    unknown: "managementChannelUnknown"
+  })[channel] || "managementChannelUnknown";
+}
+
+function setManagementLink(element, link) {
+  if (!link?.url) {
+    element.hidden = true;
+    element.removeAttribute("href");
+    element.textContent = "";
+    return;
+  }
+  element.href = link.url;
+  element.textContent = translate(link.labelKey, locale);
+  element.hidden = false;
+}
+
+function renderManagementLinks() {
+  const panel = $("managementLinks");
+  panel.hidden = false;
+  const model = resolveManagementLinks({
+    serviceName: $("name").value.trim(),
+    channel: $("channel").value,
+    customManageUrl: $("manageUrl").value.trim(),
+    customCancelUrl: $("cancelUrl").value.trim()
+  });
+  $("managementChannelNote").textContent = translate(managementChannelKey(model.channel), locale);
+  setManagementLink($("manageLink"), model.primary);
+  setManagementLink($("cancelLink"), model.secondary);
+  setManagementLink($("helpLink"), model.fallback?.url
+    ? { url: model.fallback.url, labelKey: "managementOpenHelp" }
+    : null);
+  $("managementFallback").hidden = !model.fallback?.messageKey;
+  $("managementFallback").textContent = model.fallback?.messageKey
+    ? translate(model.fallback.messageKey, locale)
+    : "";
+  const stale = model.primary?.stale || model.secondary?.stale || model.fallback?.stale;
+  const lastVerified = model.primary?.lastVerified || model.secondary?.lastVerified || model.fallback?.lastVerified;
+  $("managementFreshness").hidden = !stale;
+  $("managementFreshness").textContent = stale
+    ? translate("managementStale", locale).replace("{date}", lastVerified || "")
+    : "";
+  $("managementCustomNote").hidden = !model.custom;
+  $("managementCustomNote").textContent = model.custom
+    ? translate("managementCustomUnverified", locale)
+    : "";
+}
+
 function openEditor(item) {
   editing = item?.id || null;
   selectedServiceId = null;
+  showFormNotice("");
   $("servicePicker").hidden = Boolean(item);
+  $("deleteSubscription").hidden = !editing;
   $("serviceSearch").value = "";
   renderServiceSuggestions("");
   $("formTitle").textContent = translate(editing ? "editTitle" : "addTitle", locale);
@@ -598,7 +726,11 @@ function openEditor(item) {
   $("date").value = item?.date || localDateValue();
   $("category").value = item ? effectiveCategory(item) : "other";
   $("trialEndDate").value = item?.trialEndDate || "";
+  $("channel").value = item?.channel || "unknown";
+  $("manageUrl").value = item?.manageUrl || "";
+  $("cancelUrl").value = item?.cancelUrl || "";
   $("editor").showModal();
+  renderManagementLinks();
 }
 
 $("add").addEventListener("click", () => openEditor());
@@ -623,6 +755,7 @@ $("serviceOptions").addEventListener("click", (event) => {
     $("name").value = "";
     $("serviceSearch").value = "";
     renderServiceSuggestions("");
+    renderManagementLinks();
     $("name").focus();
     return;
   }
@@ -632,6 +765,7 @@ $("serviceOptions").addEventListener("click", (event) => {
   $("name").value = service.name;
   if (service.category) $("category").value = service.category;
   renderServiceSuggestions($("serviceSearch").value);
+  renderManagementLinks();
   $("name").focus();
 });
 
@@ -652,10 +786,44 @@ $("language").addEventListener("change", () => {
 
 $("cancel").addEventListener("click", () => $("editor").close());
 
+$("deleteSubscription").addEventListener("click", () => {
+  if (editing === null) return;
+  const item = items.find((candidate) => candidate.id === editing);
+  if (!item) return;
+  if (!window.confirm(translate("deleteConfirm", locale).replace("{name}", () => item.name))) return;
+  try {
+    const result = deleteSubscription(localStorage, editing);
+    items = result.subscriptions;
+    editing = null;
+    $("editor").close();
+    render();
+    showNotice(translate("deleteSuccess", locale));
+    if (areRemindersEnabled(localStorage)) {
+      synchronizeReminders(items, locale).then(renderReminderStatus).catch(() => {});
+    }
+  } catch {
+    showFormNotice(translate("deleteError", locale));
+  }
+});
+for (const id of ["name", "channel", "manageUrl", "cancelUrl"]) {
+  $(id).addEventListener("input", renderManagementLinks);
+  $(id).addEventListener("change", renderManagementLinks);
+}
+
 $("form").addEventListener("submit", async (event) => {
   event.preventDefault();
   if (storageReadError) {
-    showNotice(translate("storageError", locale));
+    showFormNotice(translate("storageError", locale));
+    return;
+  }
+
+  let manageUrl = null;
+  let cancelUrl = null;
+  try {
+    if ($("manageUrl").value.trim()) manageUrl = validateExternalUrl($("manageUrl").value.trim()).url;
+    if ($("cancelUrl").value.trim()) cancelUrl = validateExternalUrl($("cancelUrl").value.trim()).url;
+  } catch {
+    showFormNotice(translate("invalidLink", locale));
     return;
   }
 
@@ -667,7 +835,10 @@ $("form").addEventListener("submit", async (event) => {
     cycle: $("cycle").value,
     date: $("date").value,
     category: $("category").value,
-    trialEndDate: $("trialEndDate").value || null
+    trialEndDate: $("trialEndDate").value || null,
+    channel: $("channel").value,
+    manageUrl,
+    cancelUrl
   };
   const nextItems = editing
     ? items.map((item) => item.id === editing ? record : item)
@@ -676,13 +847,14 @@ $("form").addEventListener("submit", async (event) => {
   try {
     items = saveSubscriptions(localStorage, nextItems);
     showNotice("");
+    showFormNotice("");
     $("editor").close();
     render();
     if (areRemindersEnabled(localStorage)) {
       synchronizeReminders(items, locale).then(renderReminderStatus).catch(() => {});
     }
   } catch {
-    showNotice(translate("saveError", locale));
+    showFormNotice(translate("saveError", locale));
   }
 });
 
@@ -702,11 +874,13 @@ $("saveBudget").addEventListener("click", () => {
     showNotice(translate("saveError", locale));
     return;
   }
-  budget = { amount, currency };
+  const nextBudget = { amount, currency };
   try {
-    localStorage.setItem(BUDGET_KEY, JSON.stringify(budget));
+    localStorage.setItem(BUDGET_KEY, JSON.stringify(nextBudget));
+    budget = nextBudget;
     showNotice("");
     renderSpendingInsights();
+    renderSpendingSnapshot();
   } catch {
     showNotice(translate("saveError", locale));
   }

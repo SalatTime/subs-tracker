@@ -15,6 +15,8 @@ jobs:
   build:
     name: Build Lopyra signed release APK and AAB
     runs-on: ubuntu-latest
+    env:
+      LOPYRA_ARTIFACT_PREFIX: ${{ (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/v')) && 'lopyra-release' || 'lopyra-qa-candidate' }}
     steps:
       - name: Check out source
         uses: actions/checkout@v4
@@ -104,11 +106,10 @@ jobs:
       - name: Configure permanent release signing and version
         env:
           LOPYRA_SIGNING_JSON: ${{ secrets.LOPYRA_SIGNING_JSON }}
-          # versionCode follows the repository workflow run number so QA and release
-          # builds stay monotonic. The hardening branch keeps the 1.0.84 display name.
-          LOPYRA_RUN_NUMBER: ${{ github.run_number }}
-          LOPYRA_RUN_ATTEMPT: ${{ github.run_attempt }}
-          LOPYRA_VERSION_NAME: ${{ github.ref == 'refs/heads/hardening/1.0.84-release-gates' && '1.0.84' || '' }}
+          # release-version.json is the only release version source. It is validated
+          # against the semantic version so workflow run-number resets cannot lower
+          # versionCode.
+          LOPYRA_RELEASE_VERSION_FILE: release-version.json
         run: python3 scripts/prepare-android-release.py android/app/build.gradle
 
       - name: Add release certificate SHA-1 to safe diagnostic metadata
@@ -135,6 +136,22 @@ jobs:
         run: |
           cd android
           ./gradlew assembleRelease
+
+      - name: Verify release APK version metadata
+        shell: bash
+        run: |
+          set -euo pipefail
+          APK="android/app/build/outputs/apk/release/app-release.apk"
+          AAPT="$(find "$ANDROID_HOME/build-tools" -type f -name aapt2 | sort -V | tail -1)"
+          EXPECTED_CODE="$(python3 -c 'import json; print(json.load(open("release-version.json"))["versionCode"])')"
+          EXPECTED_NAME="$(python3 -c 'import json; print(json.load(open("release-version.json"))["versionName"])')"
+          BADGING="$("$AAPT" dump badging "$APK")"
+          if ! grep -q "versionCode='$EXPECTED_CODE'" <<< "$BADGING" || ! grep -q "versionName='$EXPECTED_NAME'" <<< "$BADGING"; then
+            echo "::error::Release APK does not contain expected versionCode=$EXPECTED_CODE and versionName=$EXPECTED_NAME."
+            printf '%s\n' "$BADGING" | grep '^package:'
+            exit 1
+          fi
+          echo "Verified release APK versionCode=$EXPECTED_CODE and versionName=$EXPECTED_NAME."
 
       - name: Verify release APK signature and print Upload Key comparison SHA-1
         shell: bash
@@ -210,7 +227,7 @@ jobs:
       - name: Upload signed release APK
         uses: actions/upload-artifact@v4
         with:
-          name: ${{ github.ref == 'refs/heads/hardening/1.0.84-release-gates' && 'lopyra-qa-update-1.0.84' || 'lopyra-release-apk' }}
+          name: ${{ env.LOPYRA_ARTIFACT_PREFIX }}-apk
           path: android/app/build/outputs/apk/release/app-release.apk
           if-no-files-found: error
           retention-days: 30
@@ -218,7 +235,7 @@ jobs:
       - name: Upload signed release AAB
         uses: actions/upload-artifact@v4
         with:
-          name: ${{ github.ref == 'refs/heads/hardening/1.0.84-release-gates' && 'lopyra-qa-update-1.0.84-aab' || 'lopyra-release-aab' }}
+          name: ${{ env.LOPYRA_ARTIFACT_PREFIX }}-aab
           path: android/app/build/outputs/bundle/release/app-release.aab
           if-no-files-found: error
           retention-days: 30

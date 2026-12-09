@@ -30,24 +30,49 @@ def write_github_env(name: str, value: str) -> None:
         handle.write(f"{name}={value}\n")
 
 
-def calculate_versioning(run_number_raw: str, run_attempt_raw: str, version_name_override: str = ""):
+def parse_version_name(version_name: str) -> tuple[int, int, int]:
+    match = re.fullmatch(r"(\d+)\.(\d+)\.(\d+)", version_name or "")
+    if not match:
+        fail("release-version.json versionName must be a three-part numeric version such as 1.0.84.")
+    major, minor, patch = (int(part) for part in match.groups())
+    if major < 1 or minor > 99 or patch > 99:
+        fail("Release versions require major >= 1 and minor/patch below 100.")
+    return major, minor, patch
+
+
+def calculate_versioning(version_name: str, version_code_raw: str):
+    major, minor, patch = parse_version_name(version_name)
     try:
-        run_number = int(run_number_raw)
-        run_attempt = int(run_attempt_raw)
-    except ValueError:
-        fail("LOPYRA_RUN_NUMBER and LOPYRA_RUN_ATTEMPT must be integers.")
-    if run_number < 1 or run_attempt < 1 or run_attempt > 99:
-        fail("LOPYRA_RUN_NUMBER must be positive and LOPYRA_RUN_ATTEMPT must be between 1 and 99.")
-    version_code = run_number * 100 + run_attempt
-    if version_code < 1 or version_code > 2_100_000_000:
+        version_code = int(version_code_raw)
+    except (TypeError, ValueError):
+        fail("release-version.json versionCode must be an integer.")
+    base_code = major * 1_000_000 + minor * 10_000 + patch * 100
+    if version_code <= base_code or version_code > base_code + 99:
+        fail(
+            f"versionCode {version_code} must be between {base_code + 1} and {base_code + 99} "
+            f"for versionName {version_name}."
+        )
+    if version_code > 2_100_000_000:
         fail("Computed versionCode is outside Android's supported range.")
-    if version_name_override:
-        if not re.fullmatch(r"\d+\.\d+\.\d+", version_name_override):
-            fail("LOPYRA_VERSION_NAME must be a three-part numeric version such as 1.0.84.")
-        version_name = version_name_override
-    else:
-        version_name = f"1.0.{run_number}"
-    return version_code, version_name, run_number, run_attempt
+    return version_code, version_name
+
+
+def load_release_version(path: str) -> tuple[str, str]:
+    version_path = Path(path)
+    if not version_path.is_file():
+        fail(f"Release version file not found: {path}")
+    try:
+        document = json.loads(version_path.read_text(encoding="utf-8"))
+    except (json.JSONDecodeError, OSError) as error:
+        fail(f"Release version file is not valid JSON: {error}")
+    if not isinstance(document, dict) or not isinstance(document.get("versionName"), str):
+        fail("release-version.json must contain a string versionName.")
+    if not isinstance(document.get("versionCode"), int) or isinstance(document.get("versionCode"), bool):
+        fail("release-version.json must contain an integer versionCode.")
+    version_name = document["versionName"]
+    version_code = str(document["versionCode"])
+    calculate_versioning(version_name, version_code)
+    return version_name, version_code
 
 
 def main() -> None:
@@ -105,12 +130,10 @@ def main() -> None:
         fail(f"Android Gradle file not found: {gradle_path}")
 
     gradle = gradle_path.read_text(encoding="utf-8")
-    run_number_raw = os.environ.get("LOPYRA_RUN_NUMBER", "")
-    run_attempt_raw = os.environ.get("LOPYRA_RUN_ATTEMPT", "")
-    version_name_override = os.environ.get("LOPYRA_VERSION_NAME", "").strip()
-    version_code, version_name, run_number, run_attempt = calculate_versioning(
-        run_number_raw, run_attempt_raw, version_name_override
+    version_name, version_code_raw = load_release_version(
+        os.environ.get("LOPYRA_RELEASE_VERSION_FILE", "release-version.json")
     )
+    version_code, version_name = calculate_versioning(version_name, version_code_raw)
 
     code_matches = list(re.finditer(r"(?m)^([ \t]*)versionCode[ \t]+\d+[ \t]*$", gradle))
     name_matches = list(re.finditer(r'(?m)^([ \t]*)versionName[ \t]+"[^"]*"[ \t]*$', gradle))
@@ -176,7 +199,7 @@ def main() -> None:
 
     print(
         f"Configured persistent Lopyra signing; versionCode={version_code}, "
-        f"versionName={version_name}, run_number={run_number}, run_attempt={run_attempt}."
+        f"versionName={version_name}."
     )
 
 

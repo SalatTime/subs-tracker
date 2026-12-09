@@ -18,6 +18,7 @@ import {
   normalizeBackupBudget,
   normalizeBackupLocale,
   saveSubscriptions,
+  deleteSubscription,
   validateSubscription
 } from "../src/storage/subscriptions.mjs";
 
@@ -29,7 +30,10 @@ const valid = {
   cycle: "month",
   date: "2027-01-31",
   category: "other",
-  trialEndDate: null
+  trialEndDate: null,
+  channel: "unknown",
+  manageUrl: null,
+  cancelUrl: null
 };
 
 function memoryStorage(initial = null) {
@@ -134,7 +138,8 @@ test("backup import accepts legacy wrapper and field aliases", () => {
       amount: "12.50",
       currencyCode: "dzd",
       billingCycle: "monthly",
-      renewalDate: "2027-02-15T00:00:00.000Z"
+      renewalDate: "2027-02-15T00:00:00.000Z",
+      trialExpiryDate: "2027-02-10T00:00:00.000Z"
     }]
   };
   assert.deepEqual(parseBackupSubscriptions(JSON.stringify(legacy)), [{
@@ -145,8 +150,18 @@ test("backup import accepts legacy wrapper and field aliases", () => {
     cycle: "month",
     date: "2027-02-15",
     category: "other",
-    trialEndDate: null
+    trialEndDate: "2027-02-10",
+    channel: "unknown",
+    manageUrl: null,
+    cancelUrl: null
   }]);
+});
+
+test("legacy numeric trial timestamps normalize to date-only", () => {
+  const imported = parseBackupSubscriptions(JSON.stringify({
+    items: [{ ...valid, trialEndDate: Date.UTC(2027, 1, 10) }]
+  }));
+  assert.equal(imported[0].trialEndDate, "2027-02-10");
 });
 
 test("backup import accepts legacy services array and generates missing ids", () => {
@@ -382,6 +397,7 @@ test("locale normalization keeps only supported locales", () => {
   for (const locale of SUPPORTED_LOCALES) assert.equal(normalizeBackupLocale(locale), locale);
   assert.equal(normalizeBackupLocale("ar", "en"), "ar");
   assert.equal(normalizeBackupLocale("xx", "en"), "en");
+  assert.equal(normalizeBackupLocale("tr", "en"), "en");
   assert.equal(normalizeBackupLocale(42, "fr"), "fr");
   assert.equal(normalizeBackupLocale(null), undefined);
 });
@@ -418,6 +434,19 @@ test("backup document validates a root or nested budget before any write", () =>
 test("unsupported locale metadata is ignored while supported locale metadata is kept", () => {
   assert.equal(parseBackupDocument(JSON.stringify({ subscriptions: [valid], locale: "xx" })).locale, undefined);
   assert.equal(parseBackupDocument(JSON.stringify({ subscriptions: [valid], locale: "ar" })).locale, "ar");
+});
+
+test("unsupported envelope metadata is ignored when a subscription list exists", () => {
+  const parsed = parseBackupDocument(JSON.stringify({
+    app: "Another tracker",
+    version: 99,
+    exportedAt: "not-a-date",
+    extra: { ignored: true },
+    subscriptions: [valid]
+  }));
+  assert.deepEqual(parsed.subscriptions, [valid]);
+  assert.equal(parsed.budget, undefined);
+  assert.equal(parsed.locale, undefined);
 });
 
 test("backup document rejects duplicate ids across every wrapper", () => {
@@ -479,7 +508,10 @@ test("every rejected import leaves subscriptions, budget and locale unchanged", 
     JSON.stringify({ subscriptions: [valid], budget: { amount: -5, currency: "DZD" } }),
     JSON.stringify({ subscriptions: [valid], budget: { amount: 5, currency: "XYZ" } }),
     JSON.stringify([valid, { ...valid, name: "Duplicate" }]),
-    JSON.stringify({ data: { subscriptions: [{ ...valid, date: "2027-02-29" }] } })
+    JSON.stringify({ data: { subscriptions: [{ ...valid, date: "2027-02-29" }] } }),
+    JSON.stringify({ subscriptions: [{ ...valid, manageUrl: "http://billing.example.com/manage" }] }),
+    JSON.stringify({ subscriptions: [{ ...valid, cancelUrl: "javascript:alert(1)" }] }),
+    JSON.stringify({ subscriptions: [valid], padding: "x".repeat(MAX_BACKUP_BYTES) })
   ];
   for (const serialized of rejected) {
     const storage = multiKeyStorage(initial);
@@ -495,4 +527,104 @@ test("applyBackupDocument refuses a malformed parsed document before writing", (
   assert.throws(() => applyBackupDocument(storage, { subscriptions: "nope" }, { currentBudget, currentLocale }));
   assert.throws(() => applyBackupDocument(storage, null, { currentBudget, currentLocale }));
   assert.deepEqual(storage.entries(), before);
+});
+
+test("subscription schema defaults purchase channel and custom links without losing old backups", () => {
+  const migrated = validateSubscription({ ...valid, channel: undefined, manageUrl: undefined, cancelUrl: undefined });
+  assert.equal(migrated.channel, "unknown");
+  assert.equal(migrated.manageUrl, null);
+  assert.equal(migrated.cancelUrl, null);
+  assert.deepEqual(parseBackupSubscriptions(JSON.stringify([valid])), [valid]);
+});
+
+test("subscription schema normalizes purchase channel aliases", () => {
+  assert.equal(validateSubscription({ ...valid, channel: "Google Play" }).channel, "google-play");
+  assert.equal(validateSubscription({ ...valid, channel: "ios" }).channel, "apple-app-store");
+  assert.equal(validateSubscription({ ...valid, channel: "provider website" }).channel, "provider-website");
+  assert.equal(validateSubscription({ ...valid, channel: "telecom" }).channel, "carrier-third-party");
+  assert.equal(validateSubscription({ ...valid, channel: "unexpected" }).channel, "unknown");
+});
+
+test("subscription schema accepts HTTPS custom links and rejects unsafe links", () => {
+  const stored = validateSubscription({
+    ...valid,
+    channel: "provider-website",
+    manageUrl: "https://billing.example.com/manage",
+    cancelUrl: "https://billing.example.com/cancel"
+  });
+  assert.equal(stored.manageUrl, "https://billing.example.com/manage");
+  assert.equal(stored.cancelUrl, "https://billing.example.com/cancel");
+
+  for (const value of [
+    "http://billing.example.com/manage",
+    "javascript:alert(1)",
+    "data:text/html,hello",
+    "https://user:pass@billing.example.com/manage",
+    "https://localhost/manage",
+    "https://127.0.0.1/manage"
+  ]) {
+    assert.throws(() => validateSubscription({ ...valid, manageUrl: value }), undefined, value);
+  }
+});
+
+test("legacy backups map billing channel and custom link aliases", () => {
+  const imported = parseBackupSubscriptions(JSON.stringify({
+    services: [{
+      title: "Streaming",
+      cost: 10,
+      currency: "USD",
+      frequency: "monthly",
+      nextPaymentDate: "2027-04-01",
+      billingChannel: "Google Play",
+      managementUrl: "https://billing.example.com/manage",
+      cancellationUrl: "https://billing.example.com/cancel"
+    }]
+  }));
+  assert.equal(imported[0].channel, "google-play");
+  assert.equal(imported[0].manageUrl, "https://billing.example.com/manage");
+  assert.equal(imported[0].cancelUrl, "https://billing.example.com/cancel");
+});
+
+test("v1 export round-trips channel and custom links", () => {
+  const record = {
+    ...valid,
+    channel: "provider-website",
+    manageUrl: "https://billing.example.com/manage",
+    cancelUrl: "https://billing.example.com/cancel"
+  };
+  const document = parseBackupDocument(JSON.stringify({
+    app: "Lopyra",
+    version: 1,
+    subscriptions: [record],
+    budget: currentBudget,
+    locale: "en"
+  }));
+  assert.deepEqual(document.subscriptions, [record]);
+  assert.equal(document.subscriptions[0].channel, "provider-website");
+});
+
+test("deleteSubscription removes the matching record and persists the rest", () => {
+  const keep = { ...valid, id: "keep", name: "Keep" };
+  const drop = { ...valid, id: "drop", name: "Drop" };
+  const storage = memoryStorage(JSON.stringify([keep, drop]));
+  const result = deleteSubscription(storage, "drop");
+  assert.equal(result.removed, true);
+  assert.deepEqual(result.subscriptions.map((item) => item.id), ["keep"]);
+  assert.deepEqual(loadSubscriptions(storage).map((item) => item.id), ["keep"]);
+});
+
+test("deleteSubscription on an unknown id leaves stored data unchanged", () => {
+  const storage = memoryStorage(JSON.stringify([valid]));
+  const result = deleteSubscription(storage, "missing");
+  assert.equal(result.removed, false);
+  assert.deepEqual(result.subscriptions, [valid]);
+  assert.deepEqual(loadSubscriptions(storage), [valid]);
+});
+
+test("deleteSubscription requires a non-empty id and usable storage", () => {
+  const storage = memoryStorage(JSON.stringify([valid]));
+  assert.throws(() => deleteSubscription(storage, ""), TypeError);
+  assert.throws(() => deleteSubscription(storage, "   "), TypeError);
+  assert.throws(() => deleteSubscription(storage, 42), TypeError);
+  assert.throws(() => deleteSubscription(null, "sub-1"), TypeError);
 });
