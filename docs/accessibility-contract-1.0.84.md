@@ -60,8 +60,8 @@ The built app (`npm run build:web`) was served locally and rendered in a headles
 - dashboard Orbit hero with four live service chips and the monthly total;
 - Renewal Radar: 30-day horizon, urgency dots, Today/+7/+30 scale, overdue/soon pills, trial-ending flag;
 - subscription list cards, bottom navigation, and the add/edit dialog with its teal focus ring;
-- light and dark themes at desktop and 360 px;
-- Arabic RTL: header, nav, hero chips, stats, radar scale and dots all mirror; the hero total stays on one line after `white-space:nowrap` and a smaller clamp.
+- light and dark themes at desktop and 360 px, including the dark radar and dark dialog;
+- Arabic RTL: header, nav, hero chips, stats, radar scale and dots all mirror; the hero total stays on one line after `white-space:nowrap` and a smaller clamp; the add/edit dialog, renewal calendar and spending insights also mirror correctly.
 
 The 360 px and forced-dark pages were throwaway harnesses under `www/` (git-ignored) and are not committed. Screenshots are conversation evidence, not repository files.
 
