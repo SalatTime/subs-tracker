@@ -1,12 +1,14 @@
 # AndroidHarness independent audit pack — Lopyra 1.0.84 candidate
 
-This is a self-contained, **read-only** assignment for a local AndroidHarness/Kilo agent. It is produced by the OpenHands implementation agent for the user to run locally. **It has not been run by AndroidHarness yet; no AndroidHarness result is claimed.**
+This is a self-contained assignment for a local AndroidHarness/Kilo worker. It is produced by the OpenHands implementation agent for the user to run locally. **It has not been run by AndroidHarness yet; no AndroidHarness result is claimed.** The governing mandate is [Issue #11](https://github.com/SalatTime/subs-tracker/issues/11).
 
 ## 0. Hard boundaries (read first)
 
+OpenHands is the active writer on `integration/lopyra-1.0.84-candidate`. **For the dedicated QA work item [Issue #13](https://github.com/SalatTime/subs-tracker/issues/13) this run is READ-ONLY**: use a separate clone/worktree, do not edit, commit or push to this repository, and return a report. Broader Issue #11 permits AndroidHarness to implement an explicitly disjoint component in its own isolated clone and feature branch, but only as a separate follow-up after this read-only report is reviewed. Never share the worktree or write the candidate branch or the same files concurrently. Integration happens only after tests and diff review.
+
 Do **not**:
 
-- edit, create, delete or reformat any file in the shared workspace, or change git state (`commit`, `push`, `merge`, `rebase`, `reset`, `checkout -b`);
+- edit, create, delete or reformat any file in **this shared workspace or on the candidate branch**, or change **this** repository's git state (`commit`, `push`, `merge`, `rebase`, `reset`, `checkout -b`). Issue #13 is read-only: do not commit or push anywhere in this repository;
 - touch secrets, keystores, signing files, `.env`, tokens, Play Console or Google Cloud;
 - install paid tooling, spend money, or trigger billing;
 - upload, publish, deploy, sign a customer release, or install over the owner's primary device;
@@ -19,8 +21,9 @@ Allowed: read files, run the local read-only test/build commands below, and prod
 
 - Repository: `SalatTime/subs-tracker`
 - Branch: `integration/lopyra-1.0.84-candidate`
-- Commit to audit: record it yourself with `git rev-parse HEAD`. Current head at handoff is `8b37ee0a59fe9dd9eabb786ddd19415a502ec85e` (descendant of baseline `7da2c7f3550c2c654abbd79f65eb55d48f883f6f`, adds the locale-scope correction in `docs/engineering-audit-1.0.84-hardening.md` §15). Verify it; PR metadata and long PR bodies can lag.
+- Commit to audit: pin to one exact SHA with `git rev-parse HEAD` at audit start. At handoff the last code commit is `8b37ee0a59fe9dd9eabb786ddd19415a502ec85e` (CI green; descendant of baseline `7da2c7f3550c2c654abbd79f65eb55d48f883f6f`, adds the locale-scope correction in `docs/engineering-audit-1.0.84-hardening.md` §15). Later commits on the branch are documentation-only; verify the actual head rather than trusting PR metadata or long PR bodies.
 - Draft PR: [#9](https://github.com/SalatTime/subs-tracker/pull/9) (do not merge).
+- Dedicated QA work item: [Issue #13](https://github.com/SalatTime/subs-tracker/issues/13) (READ-ONLY; post the report there or return it to the owner).
 
 **Device status you must not mistake for your own result:** the owner reports the physical-device matrix (Google Sign-In, process-death/recovery, backup/restore, reminders, 1.0.80 → 1.0.84 upgrade) **passes** on the target phone as of 2026-12-09 ([PR #9 comment](https://github.com/SalatTime/subs-tracker/pull/9#issuecomment-7535690419)). That is OWNER-REPORTED, not CI and not your audit. Do not use the owner's primary phone. If you have a dedicated QA device/emulator, §4 asks you to independently re-check; otherwise report those items as "owner-reported, not independently re-verified".
 

@@ -4,6 +4,8 @@ Status: **release blocked on device and Play Console evidence.** This roadmap is
 
 Evidence key: **CR** code-reviewed · **UT** unit-tested · **CI** CI-verified on the exact head SHA · **DV** device-verified · **PV** Play-verified.
 
+**Source of truth:** [Issue #11 — Canonical Autonomous Engineering Workflow](https://github.com/SalatTime/subs-tracker/issues/11). Where this document and Issue #11 differ, Issue #11 wins; update this document to match.
+
 ## Verified starting point
 
 - Branch: `integration/lopyra-1.0.84-candidate`, base `hardening/1.0.84-release-gates`.
@@ -22,6 +24,7 @@ Evidence key: **CR** code-reviewed · **UT** unit-tested · **CI** CI-verified o
 | Core tests on `8b37ee0` (push) | CI | success | [48318255057](https://github.com/SalatTime/subs-tracker/actions/runs/48318255057) |
 | Android native auth patch + debug compile on `8b37ee0` | CI | success | [48318269964](https://github.com/SalatTime/subs-tracker/actions/runs/48318269964) |
 | Physical-device matrix (sign-in, process death, backup/restore, reminders, upgrade) | OWNER-REPORTED | PASS (no artifacts attached) | [PR #9 comment](https://github.com/SalatTime/subs-tracker/pull/9#issuecomment-7535690419) |
+| Independent AndroidHarness read-only QA | DELEGATED | awaiting report (OpenHands does not run it) | [Issue #13](https://github.com/SalatTime/subs-tracker/issues/13) |
 | Highest Play `versionCode` | PV | OPEN — owner must confirm | — |
 | Play upload-key certificate match | PV | OPEN — owner must confirm | — |
 
@@ -90,7 +93,7 @@ Connectors are used for evidence, review and design reference only. **No connect
 | --- | --- | --- | --- |
 | GitHub | Repo read, PR #9, issues, exact-SHA Actions, review threads, artifacts | Evidence ledger and CI | ALLOWED: read, comment on PR #9, update Draft PR; **no merge to `main`** |
 | OpenHands | This agent | Implementation on the candidate branch | ALLOWED: **sole writer**; no overlapping edit agents on this branch |
-| AndroidHarness / Kilo | User-operated local agent; no connector here | Independent read-only QA/audit | HANDOFF ONLY: `docs/androidharness-audit-pack-1.0.84.md`; never command remotely or share the tree |
+| AndroidHarness / Kilo | User-operated local worker; not a connector here | Separate clone/branch implementation of a disjoint component, or read-only QA | ALLOWED per Issue #11: isolated clone/branch with **disjoint file ownership**; never share the worktree or write the candidate branch/files concurrently; return a report or isolated patch/branch for review |
 | Figma | Identity connected; team seat **View**; `code_layers_enabled` true (not proof of write) | Read-only design reference if a file is accessible | NO writes, NO new files, **NO paid Figma AI image generation** |
 | Canva | No Lopyra design and no Brand Kit found | None now | NO-GO: do not invent assets or call metered generation/export |
 | Higgsfield | Free plan, 10 credits, trial pending; narrow unrelated free generators | None needed for a subscription tracker | NO-GO: do not start trial or spend credits |
@@ -107,15 +110,18 @@ Connectors are used for evidence, review and design reference only. **No connect
 
 ## Parallel work lanes
 
-Lanes B–E may run in parallel only where state is independent. Lane A is the single code writer.
+Aligned to [Issue #11](https://github.com/SalatTime/subs-tracker/issues/11). Parallelize independent read-only audits and independent CI; parallel code changes only in separate clones/branches with disjoint file ownership. One writer per branch.
 
-- **Lane A — OpenHands implementation (this agent):** sole writer on `integration/lopyra-1.0.84-candidate`. Inspect gates, make safe bounded fixes, update tests/docs, commit and push, keep PR #9 Draft. No merge, deploy, publish or Play upload.
-- **Lane B — AndroidHarness QA (user-run):** read-only audit pack with the exact SHA, commands and device questions. The user runs it separately and returns a report or isolated patch; it never edits this tree concurrently.
-- **Lane C — GitHub CI (independent):** Core tests (PR + push), Python/security/workflow guards and the Android auth-patch debug build run in parallel on the exact PR SHA. Record run URLs and artifact IDs here. CI is machine evidence; it is not device QA.
-- **Lane D — Visual/media (reference only):** inspect current UI screenshots and repo assets. No accessible Figma edit permission and no Canva Lopyra brand kit were found, so existing design/code stays the source of truth. If assets are ever needed, bundle them locally under `www/assets` with source/license notes, optimized formats, accessible text alternatives, and zero remote font/CDN/image requests.
-- **Lane E — Architecture review:** confirm local-first storage, no analytics/trackers/telemetry, no third-party backend, and no avoidable network requests. Report any conflict before proposing cloud changes.
+1. **Implementation — OpenHands (this agent):** active writer on `integration/lopyra-1.0.84-candidate` until it reports a checkpoint. Safe bounded fixes, tests, docs, commits, Draft PR #9. No merge, deploy, publish or Play upload.
+2. **Independent implementation/QA — AndroidHarness/Kilo (user-run):** separate clone and branch. The current assignment is the READ-ONLY audit in [Issue #13](https://github.com/SalatTime/subs-tracker/issues/13) (pin it to one exact SHA). Issue #11 also permits it to implement an explicitly disjoint component on its own isolated branch, but only as a follow-up after the read-only report is reviewed. Never edit the same files or branch concurrently. Return a report/isolated patch/branch for review before integration.
+3. **Automated CI — GitHub Actions:** independent Core tests (PR + push), Python/security/workflow guards and Android auth-patch debug build run in parallel against the exact SHA. Store run URLs and artifact IDs in PR #9 / Issue #11.
+4. **UI/design audit — Figma/Product Design:** inspect actual screens for hierarchy, responsiveness, Arabic RTL, accessibility and consistency. No redesign by assumption; no Figma writes without verified edit access.
+5. **Brand/media assets — Canva/Higgsfield/ImageGen:** only when a concrete app asset is needed, a $0 generation/export path is verified, and the source/license is recorded. Bundle optimized assets locally in `www/assets`; never hotlink generated/hosted media, remote fonts, CDNs or third-party image endpoints. If no no-cost entitlement is verified, skip generation.
+6. **Offline/privacy audit:** independently inspect outbound requests, SDKs, trackers, analytics, persistent identifiers and runtime dependence on remote infrastructure. Any network dependence is a blocker to document and remove unless it is an already-authorized user-triggered function.
+7. **Backend/hosting integrations:** Cloudflare, Appwrite, Neon, Vercel and Render stay out of the runtime architecture unless a documented product requirement changes and the owner explicitly approves the privacy, online-dependence and cost implications.
 
-Coordination rules: one writer per branch; no new agents editing Lane A's branch; GitHub is the shared evidence ledger; owner-reported results and machine evidence are logged in separate rows.
+Coordination rules: one writer per branch; no shared worktree or simultaneous edits to the same files; GitHub is the shared evidence ledger; every report states SHA, paths, exact commands, output and unresolved risks; owner-reported results and machine evidence are logged in separate rows.
+
 
 ## Out of scope for 1.0.84
 
