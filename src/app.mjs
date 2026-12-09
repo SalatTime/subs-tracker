@@ -607,6 +607,25 @@ function setActiveView(view) {
   window.scrollTo({ top: 0, behavior: "smooth" });
 }
 
+function renderFinancialOrbit() {
+  const host = $("orbitItems");
+  if (!host) return;
+  host.replaceChildren();
+  const visible = [...items].sort((a, b) => a.date.localeCompare(b.date)).slice(0, 4);
+  for (const item of visible) {
+    const node = document.createElement("div");
+    node.className = "orbit-node";
+    const copy = document.createElement("span");
+    const name = document.createElement("b");
+    name.textContent = item.name;
+    name.dir = "auto";
+    const amount = document.createElement("small");
+    amount.textContent = money(item.price, item.currency);
+    copy.append(name, amount);
+    node.append(copy);
+    host.append(node);
+  }
+}
 function render() {
   const totals = new Map();
   for (const item of items) {
@@ -651,6 +670,7 @@ function render() {
       }).join("")
     : '<p class="empty">' + escapeHtml(translate("empty", locale)) + "</p>";
 
+  renderFinancialOrbit();
   renderUpcoming();
   renderSpendingSnapshot();
   renderSpendingInsights();
