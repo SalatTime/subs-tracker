@@ -39,3 +39,15 @@ export function searchServiceSuggestions(query = "") {
     (service.aliases || []).some((alias) => alias.toLocaleLowerCase("en").includes(needle))
   );
 }
+
+export function serviceForName(name) {
+  const normalized = String(name).toLocaleLowerCase("en");
+  return SERVICE_SUGGESTIONS.find((service) =>
+    service.name.toLocaleLowerCase("en") === normalized
+  ) || null;
+}
+
+export function effectiveCategory(item) {
+  if (item?.category && item.category !== "other") return item.category;
+  return serviceForName(item?.name)?.category || "other";
+}

@@ -43,6 +43,22 @@ test("management links render for a new subscription, not only while editing", (
   assert.match(app, /addEventListener\("input", renderManagementLinks\)/);
 });
 
+test("choosing a service or custom entry refreshes the management panel", () => {
+  assert.match(app, /selectedServiceId = service\.id;[\s\S]*?\$?\("name"\)\.value = service\.name;[\s\S]*?renderManagementLinks\(\)/);
+  assert.match(app, /data-service-custom[\s\S]*?renderManagementLinks\(\)/);
+});
+
+test("editor validation and save errors are shown inside the open dialog", () => {
+  const notice = html.match(/<p[^>]*id="formNotice"[^>]*>/);
+  assert.ok(notice, "formNotice element is missing");
+  assert.match(notice[0], /role="alert"/);
+  assert.match(notice[0], /hidden/);
+  assert.match(app, /function showFormNotice\(/);
+  assert.match(app, /showFormNotice\(translate\("invalidLink", locale\)\)/);
+  assert.match(app, /showFormNotice\(translate\("saveError", locale\)\)/);
+  assert.match(app, /showFormNotice\(""\)/);
+});
+
 test("directory source contains only HTTPS URLs and no Play package/SKU override", () => {
   assert.doesNotMatch(directory, /http:\/\//);
   assert.doesNotMatch(directory, /[?&](package|sku)=/);

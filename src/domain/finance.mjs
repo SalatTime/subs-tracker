@@ -1,4 +1,5 @@
 import { monthlyEquivalent } from "./billing.mjs";
+import { effectiveCategory } from "./services.mjs";
 
 export const FINANCE_CATEGORIES = Object.freeze([
   "entertainment", "productivity", "cloud", "gaming",
@@ -13,7 +14,8 @@ export function summarizeSpending(subscriptions) {
       currencies.set(item.currency, { currency: item.currency, total: 0, categories: new Map() });
     }
     const group = currencies.get(item.currency);
-    const category = FINANCE_CATEGORIES.includes(item.category) ? item.category : "other";
+    const resolvedCategory = effectiveCategory(item);
+    const category = FINANCE_CATEGORIES.includes(resolvedCategory) ? resolvedCategory : "other";
     group.total += amount;
     group.categories.set(category, (group.categories.get(category) || 0) + amount);
   }
