@@ -378,3 +378,23 @@ Deferred, with reasons:
 - Native auth patch: [run 48191077167](https://github.com/SalatTime/subs-tracker/actions/runs/48191077167) — success.
 - The release log reports `versionCode=1008401`, `versionName=1.0.84`, the generated manifest backup-policy check, an APK badging check, and matching APK/AAB signer SHA-1 `ED8FB6942918DD455A77239E299CE386F75A92F3`.
 - Draft integration PR: [#9](https://github.com/SalatTime/subs-tracker/pull/9), targeting `hardening/1.0.84-release-gates`. No merge was performed.
+
+## 15. Locale scope correction — Turkish removed (2026-12-09)
+
+The owner workflow mandate (issue #11) and the current task both specify exactly six user-facing locales: `en, ar, fr, es, de, pt`. The codebase previously shipped Turkish (`tr`) as an unintended seventh locale. It is now removed from user-facing scope.
+
+Changes on `integration/lopyra-1.0.84-candidate`:
+
+- `src/i18n/messages.mjs`: `SUPPORTED_LOCALES` is now the six agreed locales; the `tr` message block and its `getIntlLocale` mapping were removed. `MESSAGE_KEYS` is unchanged at 157 keys, and every remaining locale still contains every key.
+- `src/storage/subscriptions.mjs`: `SUPPORTED_LOCALES` now matches the six-locale set, so an imported backup carrying `locale: "tr"` keeps the current locale instead of applying Turkish.
+- `index.html`: the `Türkçe` language option was removed.
+- `README.md` and the provider-management/acceptance docs now state six languages.
+- `tests/i18n.test.mjs` asserts the six-locale set and that `tr-TR` resolves to English with English fallback copy. `tests/storage.test.mjs` asserts `normalizeBackupLocale("tr", "en") === "en"`.
+
+Compatibility and data-safety notes:
+
+- This is a UI-scope change only. Subscription records, budget and storage keys are untouched; no user data is deleted.
+- A device that previously stored `lopyra.locale.v1 = "tr"` now resolves to English on load. Arabic RTL and the other five locales are unaffected.
+- Local evidence in this environment: `npm test` 159 passing (2 failures are only the missing-`node_modules` `@capacitor/*` imports, which pass in CI), `python3 -m unittest` 36 passing. CI on the exact resulting head is required before this is treated as release evidence.
+
+Status: CODE-REVIEWED; UNIT-TESTED locally; CI pending on the new head. Not DEVICE-VERIFIED.

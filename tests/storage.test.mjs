@@ -396,6 +396,7 @@ test("locale normalization keeps only supported locales", () => {
   for (const locale of SUPPORTED_LOCALES) assert.equal(normalizeBackupLocale(locale), locale);
   assert.equal(normalizeBackupLocale("ar", "en"), "ar");
   assert.equal(normalizeBackupLocale("xx", "en"), "en");
+  assert.equal(normalizeBackupLocale("tr", "en"), "en");
   assert.equal(normalizeBackupLocale(42, "fr"), "fr");
   assert.equal(normalizeBackupLocale(null), undefined);
 });

@@ -17,7 +17,7 @@ Lopyra is a lightweight, local-first subscription tracker. It helps people keep 
 - Spending insights by category and currency, with an optional monthly budget.
 - Multiple currencies.
 - Responsive mobile-first interface.
-- Seven interface languages: English, Arabic (RTL), French, Spanish, German, Portuguese and Turkish.
+- Six interface languages: English, Arabic (RTL), French, Spanish, German and Portuguese.
 - Automatic language detection, manual language selection and localized dates and currency formatting.
 - Light and dark appearance based on device preference.
 - PWA manifest and service-worker app-shell caching.

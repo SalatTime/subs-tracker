@@ -4,8 +4,8 @@ import {
   SUPPORTED_LOCALES, MESSAGE_KEYS, hasTranslation, resolveLocale, translate, getDirection, getIntlLocale
 } from "../src/i18n/messages.mjs";
 
-test("seven locales resolve regional variants", () => {
-  assert.deepEqual(SUPPORTED_LOCALES, ["en", "ar", "fr", "es", "de", "pt", "tr"]);
+test("six locales resolve regional variants", () => {
+  assert.deepEqual(SUPPORTED_LOCALES, ["en", "ar", "fr", "es", "de", "pt"]);
   assert.equal(resolveLocale("fr-DZ"), "fr");
   assert.equal(resolveLocale("pt-BR"), "pt");
   assert.equal(resolveLocale("xx-ZZ"), "en");
@@ -20,9 +20,15 @@ test("every interface string is present in every supported language", () => {
   }
 });
 
+test("Turkish is not a user-facing locale and falls back to English", () => {
+  assert.equal(SUPPORTED_LOCALES.includes("tr"), false);
+  assert.equal(resolveLocale("tr-TR"), "en");
+  assert.equal(translate("tagline", "tr"), translate("tagline", "en"));
+});
+
 test("Arabic remains RTL and other languages remain LTR", () => {
   assert.equal(getDirection("ar"), "rtl");
-  for (const locale of ["en", "fr", "es", "de", "pt", "tr"]) assert.equal(getDirection(locale), "ltr");
+  for (const locale of ["en", "fr", "es", "de", "pt"]) assert.equal(getDirection(locale), "ltr");
 });
 
 test("locale-aware currency formatting is defined", () => {

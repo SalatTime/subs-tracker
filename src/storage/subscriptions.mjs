@@ -6,7 +6,7 @@ export const BUDGET_KEY = "lopyra.budget.v1";
 export const LOCALE_KEY = "lopyra.locale.v1";
 export const MAX_BACKUP_BYTES = 2 * 1024 * 1024;
 export const SUPPORTED_CURRENCIES = Object.freeze(["USD", "EUR", "GBP", "DZD", "MAD", "TND", "CAD"]);
-export const SUPPORTED_LOCALES = Object.freeze(["en", "ar", "fr", "es", "de", "pt", "tr"]);
+export const SUPPORTED_LOCALES = Object.freeze(["en", "ar", "fr", "es", "de", "pt"]);
 export const SUBSCRIPTION_CATEGORIES = Object.freeze(["entertainment", "productivity", "cloud", "gaming", "social", "education", "health", "other"]);
 
 function isDateOnly(value) {
