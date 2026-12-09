@@ -27,3 +27,14 @@ test("budget status detects an exceeded limit and an unset budget", () => {
   assert.equal(getBudgetStatus(subscriptions, { amount: 10, currency: "DZD" }).overBudget, true);
   assert.equal(getBudgetStatus(subscriptions, null).configured, false);
 });
+
+test("insights use the same known-service category fallback as the subscription list", () => {
+  const summary = summarizeSpending([
+    { name: "Netflix", price: 10, cycle: "month", currency: "USD", category: "other" },
+    { name: "Unlisted service", price: 5, cycle: "month", currency: "USD", category: "other" }
+  ]);
+  assert.deepEqual(summary[0].categories.map(({ category, amount }) => ({ category, amount })), [
+    { category: "entertainment", amount: 10 },
+    { category: "other", amount: 5 }
+  ]);
+});

@@ -2,11 +2,11 @@ import { monthlyEquivalent } from "./domain/billing.mjs";
 import { shouldShowWelcome } from "./domain/onboarding.mjs";
 import { daysUntilDate } from "./domain/dates.mjs";
 import {
-  BUDGET_KEY, LOCALE_KEY, loadSubscriptions, saveSubscriptions,
+  BUDGET_KEY, LOCALE_KEY, loadSubscriptions, saveSubscriptions, deleteSubscription,
   parseBackupDocument, applyBackupDocument
 } from "./storage/subscriptions.mjs";
 import { getDirection, getIntlLocale, resolveLocale, translate } from "./i18n/messages.mjs";
-import { SERVICE_SUGGESTIONS, searchServiceSuggestions } from "./domain/services.mjs";
+import { SERVICE_SUGGESTIONS, searchServiceSuggestions, serviceForName, effectiveCategory } from "./domain/services.mjs";
 import { PURCHASE_CHANNELS, resolveManagementLinks, validateExternalUrl } from "./domain/service-links.mjs";
 import { summarizeSpending, getBudgetStatus } from "./domain/finance.mjs";
 import { buildSpendingSnapshotModel } from "./ui/spending-snapshot.mjs";
@@ -80,17 +80,6 @@ function escapeHtml(value) {
 
 function categoryKey(category) {
   return "category" + category.charAt(0).toUpperCase() + category.slice(1);
-}
-
-function serviceForName(name) {
-  return SERVICE_SUGGESTIONS.find((service) =>
-    service.name.toLocaleLowerCase("en") === String(name).toLocaleLowerCase("en")
-  );
-}
-
-function effectiveCategory(item) {
-  if (item.category && item.category !== "other") return item.category;
-  return serviceForName(item.name)?.category || "other";
 }
 
 function readBudget() {
@@ -180,7 +169,8 @@ function applyLanguage() {
   "exportBackup": "backupExport",
   "chooseBackup": "backupImport",
   "cancel": "cancel",
-  "saveButton": "save"
+  "saveButton": "save",
+  "deleteSubscription": "deleteSubscription"
 };
   for (const [id, key] of Object.entries(textFields)) {
     const element = $(id);
@@ -225,6 +215,12 @@ function applyLanguage() {
 
 function showNotice(message) {
   const notice = $("notice");
+  notice.textContent = message;
+  notice.hidden = !message;
+}
+
+function showFormNotice(message) {
+  const notice = $("formNotice");
   notice.textContent = message;
   notice.hidden = !message;
 }
@@ -737,7 +733,9 @@ function renderManagementLinks() {
 function openEditor(item) {
   editing = item?.id || null;
   selectedServiceId = null;
+  showFormNotice("");
   $("servicePicker").hidden = Boolean(item);
+  $("deleteSubscription").hidden = !editing;
   $("serviceSearch").value = "";
   renderServiceSuggestions("");
   $("formTitle").textContent = translate(editing ? "editTitle" : "addTitle", locale);
@@ -777,6 +775,7 @@ $("serviceOptions").addEventListener("click", (event) => {
     $("name").value = "";
     $("serviceSearch").value = "";
     renderServiceSuggestions("");
+    renderManagementLinks();
     $("name").focus();
     return;
   }
@@ -786,6 +785,7 @@ $("serviceOptions").addEventListener("click", (event) => {
   $("name").value = service.name;
   if (service.category) $("category").value = service.category;
   renderServiceSuggestions($("serviceSearch").value);
+  renderManagementLinks();
   $("name").focus();
 });
 
@@ -805,6 +805,26 @@ $("language").addEventListener("change", () => {
 });
 
 $("cancel").addEventListener("click", () => $("editor").close());
+
+$("deleteSubscription").addEventListener("click", () => {
+  if (editing === null) return;
+  const item = items.find((candidate) => candidate.id === editing);
+  if (!item) return;
+  if (!window.confirm(translate("deleteConfirm", locale).replace("{name}", () => item.name))) return;
+  try {
+    const result = deleteSubscription(localStorage, editing);
+    items = result.subscriptions;
+    editing = null;
+    $("editor").close();
+    render();
+    showNotice(translate("deleteSuccess", locale));
+    if (areRemindersEnabled(localStorage)) {
+      synchronizeReminders(items, locale).then(renderReminderStatus).catch(() => {});
+    }
+  } catch {
+    showFormNotice(translate("deleteError", locale));
+  }
+});
 for (const id of ["name", "channel", "manageUrl", "cancelUrl"]) {
   $(id).addEventListener("input", renderManagementLinks);
   $(id).addEventListener("change", renderManagementLinks);
@@ -813,7 +833,7 @@ for (const id of ["name", "channel", "manageUrl", "cancelUrl"]) {
 $("form").addEventListener("submit", async (event) => {
   event.preventDefault();
   if (storageReadError) {
-    showNotice(translate("storageError", locale));
+    showFormNotice(translate("storageError", locale));
     return;
   }
 
@@ -823,7 +843,7 @@ $("form").addEventListener("submit", async (event) => {
     if ($("manageUrl").value.trim()) manageUrl = validateExternalUrl($("manageUrl").value.trim()).url;
     if ($("cancelUrl").value.trim()) cancelUrl = validateExternalUrl($("cancelUrl").value.trim()).url;
   } catch {
-    showNotice(translate("invalidLink", locale));
+    showFormNotice(translate("invalidLink", locale));
     return;
   }
 
@@ -847,13 +867,14 @@ $("form").addEventListener("submit", async (event) => {
   try {
     items = saveSubscriptions(localStorage, nextItems);
     showNotice("");
+    showFormNotice("");
     $("editor").close();
     render();
     if (areRemindersEnabled(localStorage)) {
       synchronizeReminders(items, locale).then(renderReminderStatus).catch(() => {});
     }
   } catch {
-    showNotice(translate("saveError", locale));
+    showFormNotice(translate("saveError", locale));
   }
 });
 
@@ -873,11 +894,13 @@ $("saveBudget").addEventListener("click", () => {
     showNotice(translate("saveError", locale));
     return;
   }
-  budget = { amount, currency };
+  const nextBudget = { amount, currency };
   try {
-    localStorage.setItem(BUDGET_KEY, JSON.stringify(budget));
+    localStorage.setItem(BUDGET_KEY, JSON.stringify(nextBudget));
+    budget = nextBudget;
     showNotice("");
     renderSpendingInsights();
+    renderSpendingSnapshot();
   } catch {
     showNotice(translate("saveError", locale));
   }

@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { addDays, getBillingOccurrence, getCalendarGrid, getEventsForMonth } from "../src/domain/calendar.mjs";
+import { addDays, getBillingOccurrence, getCalendarGrid, getEventsForMonth, getFirstOccurrenceOnOrAfter } from "../src/domain/calendar.mjs";
 
 test("monthly recurrence preserves the original day across short months", () => {
   assert.equal(getBillingOccurrence("2027-01-31", "month", 1), "2027-02-28");
@@ -29,4 +29,27 @@ test("calendar displays a trial event instead of duplicating the same-day first 
     date: "2027-01-31", category: "entertainment", trialEndDate: "2027-02-28"
   }], 2027, 1);
   assert.deepEqual(events.map((event) => [event.date, event.kind]), [["2027-02-28", "trial"]]);
+});
+
+test("old recurring start dates project only the requested month instead of throwing", () => {
+  const oldWeekly = {
+    id: "old-weekly", name: "Legacy weekly", price: 5, currency: "USD", cycle: "week",
+    date: "1990-01-01", category: "other", trialEndDate: null
+  };
+  const oldMonthly = {
+    id: "old-monthly", name: "Legacy monthly", price: 5, currency: "USD", cycle: "month",
+    date: "1990-01-31", category: "other", trialEndDate: null
+  };
+  const weeklyEvents = getEventsForMonth([oldWeekly], 2026, 11);
+  assert.deepEqual(weeklyEvents.map((event) => event.date),
+    ["2026-12-07", "2026-12-14", "2026-12-21", "2026-12-28"]);
+  const monthlyEvents = getEventsForMonth([oldMonthly], 2026, 11);
+  assert.deepEqual(monthlyEvents.map((event) => event.date), ["2026-12-31"]);
+});
+
+test("the occurrence search starts near the target date and never skips a matching renewal", () => {
+  assert.ok(getFirstOccurrenceOnOrAfter("1990-01-01", "week", "2026-12-01") > 1900);
+  const occurrence = getFirstOccurrenceOnOrAfter("2027-01-31", "month", "2027-02-01");
+  assert.equal(occurrence, 0);
+  assert.equal(getBillingOccurrence("2027-01-31", "month", occurrence + 1), "2027-02-28");
 });

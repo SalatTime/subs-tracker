@@ -8,8 +8,9 @@ Evidence key: **CR** code-reviewed · **UT** unit-tested · **CI** CI-verified o
 
 - [x] **CR** Application ID remains `com.salattime.lopyra`; no signing identity or secret changed. The release workflow uses the existing `LOPYRA_SIGNING_JSON` secret without printing it.
 - [x] **CR** No merge to `main`, no release publication, no Play upload, no deployment. The signed APK/AAB are workflow artifacts only.
-- [x] **UT** Node suite passes: `npm test` (153 tests at audit time).
-- [x] **UT** Python suite passes: `python3 -m unittest discover -s tests -p 'test_*.py'` (33 tests at audit time).
+- [x] **UT** Node suite passes: `npm test` (162 tests at 2026-12-09; 159 pass locally, 2 env-only failures where `@capacitor/*` is absent, 1 skipped; CI runs the full set).
+- [x] **UT** Python suite passes: `python3 -m unittest discover -s tests -p 'test_*.py'` (36 tests).
+- [x] **CR/UT** Locale scope is exactly `en, ar, fr, es, de, pt`; Turkish (`tr`) was removed from `SUPPORTED_LOCALES`, the language selector and `getIntlLocale`, and a stored/imported `tr` locale falls back to English. All six locales keep full key parity (157 keys).
 - [x] **UT** Provider links: HTTPS-only custom links, channel aliases, Google/Apple/carrier/unknown routing, provider directory, stale-link flag, and legacy backup aliases are covered.
 - [x] **UT** A rejected custom link shows a localized notice and does not save the record.
 - [x] **UT** `npm audit --package-lock-only --audit-level=high` reports 0 vulnerabilities.
@@ -35,6 +36,9 @@ Evidence key: **CR** code-reviewed · **UT** unit-tested · **CI** CI-verified o
 - [x] **CR** The integration branch resolves PR #5's branch-conditional override. `release-version.json` is the single source for `versionName=1.0.84` and `versionCode=1008401`; the generator rejects any code outside the version's 100-code block.
 
 ## B. Sign-in lifecycle — device gates
+
+> **OWNER-REPORTED PASS (2026-12-09, not CI):** the owner installed the QA APK and reports Google Sign-In, process-death/recovery, backup/restore, reminders and the 1.0.80 → 1.0.84 upgrade pass on the target phone ([PR #9 comment](https://github.com/SalatTime/subs-tracker/pull/9#issuecomment-7535690419)). No logcat, archive or artifact is attached, so the **DV** items below remain formally open until evidence is attached; do not relabel them as CI-verified.
+
 
 Use a dedicated QA Google account and synthetic data.
 
@@ -106,7 +110,7 @@ Use a dedicated QA Google account and synthetic data.
 
 - [x] **CR** Spending Snapshot uses documented tokens and does not redesign unrelated components.
 - [x] **CR (browser-only)** Headless Chromium at 360 x 800 reviewed PR #7 English light one-item and empty states, Arabic RTL light one-item, and Arabic RTL dark one-item. Snapshot, card and bottom navigation fit without horizontal scrolling. The budget fill is anchored to the right in RTL by `margin-inline-end:auto`.
-- [x] **UT** All seven locales contain all six spending-snapshot copy keys.
+- [x] **UT** All six locales contain all six spending-snapshot copy keys.
 - [x] **CR (browser-only)** PR #8 management editor reviewed at 360 px in English light and Arabic RTL light after adding `#editor .grid{grid-template-columns:1fr}` under 380 px. No horizontal overflow. The service picker still truncates long provider names in its 3-column grid; documented as a pre-existing follow-up.
 - [ ] **DV** 360 px Arabic RTL on a physical device: empty and one-item states, light and dark.
 - [ ] **DV** 360 px English on a physical device: empty and one-item states, light and dark.

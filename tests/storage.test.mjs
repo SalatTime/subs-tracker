@@ -18,6 +18,7 @@ import {
   normalizeBackupBudget,
   normalizeBackupLocale,
   saveSubscriptions,
+  deleteSubscription,
   validateSubscription
 } from "../src/storage/subscriptions.mjs";
 
@@ -137,7 +138,8 @@ test("backup import accepts legacy wrapper and field aliases", () => {
       amount: "12.50",
       currencyCode: "dzd",
       billingCycle: "monthly",
-      renewalDate: "2027-02-15T00:00:00.000Z"
+      renewalDate: "2027-02-15T00:00:00.000Z",
+      trialExpiryDate: "2027-02-10T00:00:00.000Z"
     }]
   };
   assert.deepEqual(parseBackupSubscriptions(JSON.stringify(legacy)), [{
@@ -148,11 +150,18 @@ test("backup import accepts legacy wrapper and field aliases", () => {
     cycle: "month",
     date: "2027-02-15",
     category: "other",
-    trialEndDate: null,
+    trialEndDate: "2027-02-10",
     channel: "unknown",
     manageUrl: null,
     cancelUrl: null
   }]);
+});
+
+test("legacy numeric trial timestamps normalize to date-only", () => {
+  const imported = parseBackupSubscriptions(JSON.stringify({
+    items: [{ ...valid, trialEndDate: Date.UTC(2027, 1, 10) }]
+  }));
+  assert.equal(imported[0].trialEndDate, "2027-02-10");
 });
 
 test("backup import accepts legacy services array and generates missing ids", () => {
@@ -388,6 +397,7 @@ test("locale normalization keeps only supported locales", () => {
   for (const locale of SUPPORTED_LOCALES) assert.equal(normalizeBackupLocale(locale), locale);
   assert.equal(normalizeBackupLocale("ar", "en"), "ar");
   assert.equal(normalizeBackupLocale("xx", "en"), "en");
+  assert.equal(normalizeBackupLocale("tr", "en"), "en");
   assert.equal(normalizeBackupLocale(42, "fr"), "fr");
   assert.equal(normalizeBackupLocale(null), undefined);
 });
@@ -591,4 +601,30 @@ test("v1 export round-trips channel and custom links", () => {
   }));
   assert.deepEqual(document.subscriptions, [record]);
   assert.equal(document.subscriptions[0].channel, "provider-website");
+});
+
+test("deleteSubscription removes the matching record and persists the rest", () => {
+  const keep = { ...valid, id: "keep", name: "Keep" };
+  const drop = { ...valid, id: "drop", name: "Drop" };
+  const storage = memoryStorage(JSON.stringify([keep, drop]));
+  const result = deleteSubscription(storage, "drop");
+  assert.equal(result.removed, true);
+  assert.deepEqual(result.subscriptions.map((item) => item.id), ["keep"]);
+  assert.deepEqual(loadSubscriptions(storage).map((item) => item.id), ["keep"]);
+});
+
+test("deleteSubscription on an unknown id leaves stored data unchanged", () => {
+  const storage = memoryStorage(JSON.stringify([valid]));
+  const result = deleteSubscription(storage, "missing");
+  assert.equal(result.removed, false);
+  assert.deepEqual(result.subscriptions, [valid]);
+  assert.deepEqual(loadSubscriptions(storage), [valid]);
+});
+
+test("deleteSubscription requires a non-empty id and usable storage", () => {
+  const storage = memoryStorage(JSON.stringify([valid]));
+  assert.throws(() => deleteSubscription(storage, ""), TypeError);
+  assert.throws(() => deleteSubscription(storage, "   "), TypeError);
+  assert.throws(() => deleteSubscription(storage, 42), TypeError);
+  assert.throws(() => deleteSubscription(null, "sub-1"), TypeError);
 });
