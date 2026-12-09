@@ -100,3 +100,12 @@ test("weekly renewals schedule across a year boundary and remain unique", () => 
 test("an empty subscription list produces no notifications", () => {
   assert.deepEqual(buildReminderNotifications([], "ar", new Date(2027, 0, 1, 8)), []);
 });
+
+test("old weekly start dates still schedule the next future renewals", () => {
+  const item = { ...base, id: "legacy-weekly", cycle: "week", date: "1990-01-01" };
+  const reminders = buildReminderNotifications([item], "en", new Date(2026, 11, 1, 8));
+  assert.ok(reminders.length > 0);
+  assert.ok(reminders.every((notification) => notification.extra.date > "2026-12-01"));
+  assert.equal(reminders[0].extra.date, "2026-12-07");
+  assert.equal(new Set(reminders.map((notification) => notification.id)).size, reminders.length);
+});

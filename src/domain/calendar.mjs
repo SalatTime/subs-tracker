@@ -20,6 +20,28 @@ export function addDays(dateValue, days) {
   return dateKey(date);
 }
 
+/**
+ * Returns an occurrence index at or just before the first billing date on or after
+ * `targetDate`. Starting a projection here keeps old imported dates bounded instead
+ * of walking every weekly/monthly/yearly occurrence since the original start.
+ */
+export function getFirstOccurrenceOnOrAfter(startDate, cycle, targetDate) {
+  const start = parseDate(startDate);
+  const target = parseDate(targetDate);
+  let occurrence;
+  if (cycle === "week") {
+    occurrence = Math.floor((target.getTime() - start.getTime()) / (7 * 86400000));
+  } else if (cycle === "month") {
+    occurrence = (target.getUTCFullYear() - start.getUTCFullYear()) * 12 +
+      (target.getUTCMonth() - start.getUTCMonth());
+  } else if (cycle === "year") {
+    occurrence = target.getUTCFullYear() - start.getUTCFullYear();
+  } else {
+    throw new RangeError("Unsupported billing cycle.");
+  }
+  return Math.max(0, occurrence - 1);
+}
+
 export function getBillingOccurrence(startDate, cycle, occurrence) {
   if (!Number.isInteger(occurrence) || occurrence < 0) {
     throw new RangeError("Occurrence must be a non-negative integer.");
@@ -74,7 +96,8 @@ export function getEventsForMonth(subscriptions, year, month) {
       });
     }
 
-    for (let occurrence = 0; occurrence < 1200; occurrence += 1) {
+    const firstOccurrence = getFirstOccurrenceOnOrAfter(item.date, item.cycle, start);
+    for (let occurrence = firstOccurrence; occurrence < firstOccurrence + 1200; occurrence += 1) {
       const date = getBillingOccurrence(item.date, item.cycle, occurrence);
       if (date > end) break;
       if (date >= start && date !== item.trialEndDate) {
@@ -88,7 +111,7 @@ export function getEventsForMonth(subscriptions, year, month) {
           currency: item.currency
         });
       }
-      if (occurrence === 1199) throw new RangeError("Too many billing occurrences to project.");
+      if (occurrence === firstOccurrence + 1199) throw new RangeError("Too many billing occurrences to project.");
     }
   }
 

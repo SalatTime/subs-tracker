@@ -5,6 +5,7 @@ import {
   REMINDER_NOTIFICATION_IDS_KEY,
   REMINDER_SETTINGS_KEY,
   checkExactAlarmPermission,
+  enableReminders,
   requestExactAlarmPermission,
   requestReminderPermission,
   synchronizeRemindersWithAdapter
@@ -95,6 +96,43 @@ test("a schedule failure keeps the previous ids so the next sync can retry", asy
     /scheduler unavailable/
   );
   assert.equal(storage.getItem(REMINDER_NOTIFICATION_IDS_KEY), JSON.stringify([11]));
+});
+
+test("a reminder projection failure does not cancel existing notifications", async () => {
+  const fake = adapter();
+  const storage = memoryStorage({ [REMINDER_NOTIFICATION_IDS_KEY]: JSON.stringify([11]) });
+  await assert.rejects(
+    synchronizeRemindersWithAdapter(fake, [{ ...subscription, cycle: "fortnight" }], "en", storage,
+      { now: new Date(2027, 0, 1, 8) }),
+    /Unsupported billing cycle/
+  );
+  assert.deepEqual(fake.calls.cancel, []);
+  assert.equal(storage.getItem(REMINDER_NOTIFICATION_IDS_KEY), JSON.stringify([11]));
+});
+
+test("enabling reminders rolls back the enabled flag when scheduling fails", async () => {
+  const fake = adapter({
+    async schedule() {
+      throw new Error("scheduler unavailable");
+    }
+  });
+  const storage = memoryStorage({ [REMINDERS_ENABLED_KEY]: "false" });
+  await assert.rejects(
+    enableReminders([subscription], "en", storage, fake, { nativeAvailable: true }),
+    /scheduler unavailable/
+  );
+  assert.equal(storage.getItem(REMINDERS_ENABLED_KEY), "false");
+});
+
+test("a denied permission leaves reminders disabled", async () => {
+  const fake = adapter({
+    async checkPermissions() { return { display: "denied" }; },
+    async requestPermissions() { return { display: "denied" }; }
+  });
+  const storage = memoryStorage({ [REMINDERS_ENABLED_KEY]: "false" });
+  const result = await enableReminders([subscription], "en", storage, fake, { nativeAvailable: true });
+  assert.equal(result.granted, false);
+  assert.equal(storage.getItem(REMINDERS_ENABLED_KEY), "false");
 });
 
 test("reminders disabled in settings are not scheduled", async () => {

@@ -2,11 +2,11 @@ import { monthlyEquivalent } from "./domain/billing.mjs";
 import { shouldShowWelcome } from "./domain/onboarding.mjs";
 import { daysUntilDate } from "./domain/dates.mjs";
 import {
-  BUDGET_KEY, LOCALE_KEY, loadSubscriptions, saveSubscriptions,
+  BUDGET_KEY, LOCALE_KEY, loadSubscriptions, saveSubscriptions, deleteSubscription,
   parseBackupDocument, applyBackupDocument
 } from "./storage/subscriptions.mjs";
 import { getDirection, getIntlLocale, resolveLocale, translate } from "./i18n/messages.mjs";
-import { SERVICE_SUGGESTIONS, searchServiceSuggestions } from "./domain/services.mjs";
+import { SERVICE_SUGGESTIONS, searchServiceSuggestions, serviceForName, effectiveCategory } from "./domain/services.mjs";
 import { PURCHASE_CHANNELS, resolveManagementLinks, validateExternalUrl } from "./domain/service-links.mjs";
 import { summarizeSpending, getBudgetStatus } from "./domain/finance.mjs";
 import { buildSpendingSnapshotModel } from "./ui/spending-snapshot.mjs";
@@ -82,17 +82,6 @@ function categoryKey(category) {
   return "category" + category.charAt(0).toUpperCase() + category.slice(1);
 }
 
-function serviceForName(name) {
-  return SERVICE_SUGGESTIONS.find((service) =>
-    service.name.toLocaleLowerCase("en") === String(name).toLocaleLowerCase("en")
-  );
-}
-
-function effectiveCategory(item) {
-  if (item.category && item.category !== "other") return item.category;
-  return serviceForName(item.name)?.category || "other";
-}
-
 function readBudget() {
   try {
     const value = JSON.parse(localStorage.getItem(BUDGET_KEY) || "null");
@@ -115,18 +104,36 @@ function applyLanguage() {
   document.documentElement.dir = getDirection(locale);
   const textFields = {
   "tagline": "tagline",
+  "atlasKicker": "atlasKicker",
+  "atlasSubtitle": "atlasSubtitle",
+  "atlasPlateLabel": "atlasPlateLabel",
+  "atlasScaleLabel": "atlasScaleLabel",
+  "atlasCompassNorth": "atlasCompassNorth",
+  "atlasAddHint": "atlasAddHint",
+  "atlasNextHint": "atlasNextHint",
+  "atlasSpendKicker": "atlasSpendKicker",
+  "atlasRouteKicker": "atlasRouteKicker",
+  "atlasRouteNote": "atlasRouteNote",
+  "atlasReminderKicker": "atlasReminderKicker",
+  "atlasListKicker": "atlasListKicker",
+  "atlasListSubtitle": "atlasListSubtitle",
+  "atlasCalendarKicker": "atlasCalendarKicker",
+  "atlasCalendarSubtitle": "atlasCalendarSubtitle",
+  "atlasInsightsKicker": "atlasInsightsKicker",
+  "atlasInsightsSubtitle": "atlasInsightsSubtitle",
   "summaryLabel": "monthlySpend",
   "activeLabel": "activeSubscriptions",
   "nextLabel": "nextRenewal",
   "overviewTitle": "overviewTitle",
-  "upcomingTitle": "upcomingTitle",
+  "radarTitle": "renewalRadarTitle",
+  "radarToday": "today",
   "overviewViewAll": "viewAll",
   "homeAdd": "add",
-  "listTitle": "subscriptions",
+  "listTitle": "listTitle",
   "add": "add",
-  "calendarPageTitle": "calendarTitle",
-  "insightsPageTitle": "analyticsTitle",
-  "navHome": "overviewTitle",
+  "calendarPageTitle": "calendarPageTitle",
+  "insightsPageTitle": "insightsPageTitle",
+  "navHome": "navAtlas",
   "navSubscriptions": "subscriptions",
   "navCalendar": "calendarTitle",
   "navInsights": "analyticsTitle",
@@ -180,7 +187,8 @@ function applyLanguage() {
   "exportBackup": "backupExport",
   "chooseBackup": "backupImport",
   "cancel": "cancel",
-  "saveButton": "save"
+  "saveButton": "save",
+  "deleteSubscription": "deleteSubscription"
 };
   for (const [id, key] of Object.entries(textFields)) {
     const element = $(id);
@@ -190,6 +198,7 @@ function applyLanguage() {
   $("serviceSearch").placeholder = translate("serviceSearchPlaceholder", locale);
   $("serviceSearch").setAttribute("aria-label", translate("serviceSearchLabel", locale));
   $("serviceOptions").setAttribute("aria-label", translate("serviceSuggestions", locale));
+  $("atlasMap").setAttribute("aria-label", translate("atlasMapLabel", locale));
   $("bottomNav").setAttribute("aria-label", translate("navigationLabel", locale));
   $("language").value = locale;
   $("language").setAttribute("aria-label", translate("languageLabel", locale));
@@ -225,6 +234,12 @@ function applyLanguage() {
 
 function showNotice(message) {
   const notice = $("notice");
+  notice.textContent = message;
+  notice.hidden = !message;
+}
+
+function showFormNotice(message) {
+  const notice = $("formNotice");
   notice.textContent = message;
   notice.hidden = !message;
 }
@@ -383,7 +398,7 @@ function renderServiceSuggestions(query = "") {
   const custom = '<button class="service-option custom-option' +
     (customSelected ? " selected" : "") +
     '" type="button" data-service-custom aria-pressed="' + String(customSelected) + '">' +
-    '<span class="service-icon custom-icon" aria-hidden="true">＋</span>' +
+    '<span class="service-icon custom-icon" aria-hidden="true">+</span>' +
     '<span class="service-name" dir="auto">' + escapeHtml(translate("serviceCustom", locale)) +
     "</span></button>";
   $("serviceOptions").innerHTML = cards + noResults + custom;
@@ -585,14 +600,39 @@ function renderUpcoming() {
       : "";
     const icon = service ? service.icon : item.name.trim().charAt(0).toUpperCase();
     const cycle = translate(item.cycle === "week" ? "weekly" : item.cycle === "year" ? "yearly" : "monthly", locale);
+    const trialDays = item.trialEndDate ? daysUntil(item.trialEndDate) : null;
+    const trialFlag = trialDays !== null && trialDays >= 0 && trialDays <= 14
+      ? '<small class="trial-flag">' + escapeHtml(translate("calendarTrial", locale)) + ' · ' +
+        escapeHtml(formatDate(item.trialEndDate, { month: "short", day: "numeric" })) + '</small>'
+      : "";
     return '<button class="upcoming-item" type="button" data-upcoming-id="' + escapeHtml(item.id) + '">' +
       '<span class="avatar"' + avatarStyle + '>' + escapeHtml(icon) + '</span>' +
       '<span class="upcoming-main"><b dir="auto">' + escapeHtml(item.name) + '</b><small>' +
-      escapeHtml(cycle) + ' · ' + escapeHtml(formatDate(item.date, { month: "short", day: "numeric" })) + '</small></span>' +
+      escapeHtml(cycle) + ' · ' + escapeHtml(formatDate(item.date, { month: "short", day: "numeric" })) + '</small>' + trialFlag + '</span>' +
       '<span class="upcoming-side"><b>' + escapeHtml(money(item.price, item.currency)) +
       '</b><small><span class="due-pill ' + (remaining < 0 ? "overdue" : remaining <= 3 ? "soon" : "") + '">' +
       escapeHtml(dueText) + '</span></small></span></button>';
   }).join("");
+}
+
+function renderRadar() {
+  const host = $("radarMarkers");
+  if (!host) return;
+  host.replaceChildren();
+  const horizon = 30;
+  const due = items
+    .map((item) => ({ item, remaining: daysUntil(item.date) }))
+    .filter(({ remaining }) => remaining <= horizon)
+    .sort((a, b) => a.remaining - b.remaining);
+  const radar = host.closest(".radar");
+  if (radar) radar.hidden = due.length === 0;
+  for (const { remaining } of due.slice(0, 8)) {
+    const dot = document.createElement("span");
+    const position = Math.max(0, Math.min(horizon, remaining)) / horizon * 100;
+    dot.className = "radar-dot" + (remaining < 0 ? " overdue" : remaining <= 7 ? " soon" : "");
+    dot.style.setProperty("--pos", position + "%");
+    host.append(dot);
+  }
 }
 
 function setActiveView(view) {
@@ -607,13 +647,37 @@ function setActiveView(view) {
   window.scrollTo({ top: 0, behavior: "smooth" });
 }
 
+function renderFinancialOrbit() {
+  const host = $("orbitItems");
+  if (!host) return;
+  host.replaceChildren();
+  const visible = [...items].sort((a, b) => a.date.localeCompare(b.date)).slice(0, 4);
+  for (const [index, item] of visible.entries()) {
+    const node = document.createElement("div");
+    node.className = "atlas-marker";
+    node.dataset.destination = String(index + 1).padStart(2, "0");
+    const pin = document.createElement("span");
+    pin.className = "atlas-pin";
+    pin.setAttribute("aria-hidden", "true");
+    const copy = document.createElement("span");
+    copy.className = "atlas-marker-copy";
+    const name = document.createElement("b");
+    name.textContent = item.name;
+    name.dir = "auto";
+    const amount = document.createElement("small");
+    amount.textContent = money(item.price, item.currency);
+    copy.append(name, amount);
+    node.append(pin, copy);
+    host.append(node);
+  }
+}
 function render() {
   const totals = new Map();
   for (const item of items) {
     totals.set(item.currency, (totals.get(item.currency) || 0) + monthlyEquivalent(item.price, item.cycle));
   }
   $("monthly").textContent = totals.size
-    ? [...totals.entries()].map(([currency, total]) => money(total, currency)).join(" · ")
+    ? [...totals.entries()].map(([currency, total]) => money(total, currency)).join("\n")
     : money(0, "DZD");
   $("count").textContent = String(items.length);
 
@@ -651,6 +715,8 @@ function render() {
       }).join("")
     : '<p class="empty">' + escapeHtml(translate("empty", locale)) + "</p>";
 
+  renderFinancialOrbit();
+  renderRadar();
   renderUpcoming();
   renderSpendingSnapshot();
   renderSpendingInsights();
@@ -717,7 +783,9 @@ function renderManagementLinks() {
 function openEditor(item) {
   editing = item?.id || null;
   selectedServiceId = null;
+  showFormNotice("");
   $("servicePicker").hidden = Boolean(item);
+  $("deleteSubscription").hidden = !editing;
   $("serviceSearch").value = "";
   renderServiceSuggestions("");
   $("formTitle").textContent = translate(editing ? "editTitle" : "addTitle", locale);
@@ -757,6 +825,7 @@ $("serviceOptions").addEventListener("click", (event) => {
     $("name").value = "";
     $("serviceSearch").value = "";
     renderServiceSuggestions("");
+    renderManagementLinks();
     $("name").focus();
     return;
   }
@@ -766,6 +835,7 @@ $("serviceOptions").addEventListener("click", (event) => {
   $("name").value = service.name;
   if (service.category) $("category").value = service.category;
   renderServiceSuggestions($("serviceSearch").value);
+  renderManagementLinks();
   $("name").focus();
 });
 
@@ -785,6 +855,26 @@ $("language").addEventListener("change", () => {
 });
 
 $("cancel").addEventListener("click", () => $("editor").close());
+
+$("deleteSubscription").addEventListener("click", () => {
+  if (editing === null) return;
+  const item = items.find((candidate) => candidate.id === editing);
+  if (!item) return;
+  if (!window.confirm(translate("deleteConfirm", locale).replace("{name}", () => item.name))) return;
+  try {
+    const result = deleteSubscription(localStorage, editing);
+    items = result.subscriptions;
+    editing = null;
+    $("editor").close();
+    render();
+    showNotice(translate("deleteSuccess", locale));
+    if (areRemindersEnabled(localStorage)) {
+      synchronizeReminders(items, locale).then(renderReminderStatus).catch(() => {});
+    }
+  } catch {
+    showFormNotice(translate("deleteError", locale));
+  }
+});
 for (const id of ["name", "channel", "manageUrl", "cancelUrl"]) {
   $(id).addEventListener("input", renderManagementLinks);
   $(id).addEventListener("change", renderManagementLinks);
@@ -793,7 +883,7 @@ for (const id of ["name", "channel", "manageUrl", "cancelUrl"]) {
 $("form").addEventListener("submit", async (event) => {
   event.preventDefault();
   if (storageReadError) {
-    showNotice(translate("storageError", locale));
+    showFormNotice(translate("storageError", locale));
     return;
   }
 
@@ -803,7 +893,7 @@ $("form").addEventListener("submit", async (event) => {
     if ($("manageUrl").value.trim()) manageUrl = validateExternalUrl($("manageUrl").value.trim()).url;
     if ($("cancelUrl").value.trim()) cancelUrl = validateExternalUrl($("cancelUrl").value.trim()).url;
   } catch {
-    showNotice(translate("invalidLink", locale));
+    showFormNotice(translate("invalidLink", locale));
     return;
   }
 
@@ -827,13 +917,14 @@ $("form").addEventListener("submit", async (event) => {
   try {
     items = saveSubscriptions(localStorage, nextItems);
     showNotice("");
+    showFormNotice("");
     $("editor").close();
     render();
     if (areRemindersEnabled(localStorage)) {
       synchronizeReminders(items, locale).then(renderReminderStatus).catch(() => {});
     }
   } catch {
-    showNotice(translate("saveError", locale));
+    showFormNotice(translate("saveError", locale));
   }
 });
 
@@ -853,11 +944,13 @@ $("saveBudget").addEventListener("click", () => {
     showNotice(translate("saveError", locale));
     return;
   }
-  budget = { amount, currency };
+  const nextBudget = { amount, currency };
   try {
-    localStorage.setItem(BUDGET_KEY, JSON.stringify(budget));
+    localStorage.setItem(BUDGET_KEY, JSON.stringify(nextBudget));
+    budget = nextBudget;
     showNotice("");
     renderSpendingInsights();
+    renderSpendingSnapshot();
   } catch {
     showNotice(translate("saveError", locale));
   }

@@ -90,7 +90,7 @@ New tests:
 - `tests/service-links.test.mjs`: channel aliases, URL rejection, Google/Apple/carrier/unknown routing, provider directory, custom links, stale links.
 - `tests/provider-links-ui.test.mjs`: form fields, management panel wiring, no cancellation claim.
 - `tests/storage.test.mjs`: schema defaults, aliases, HTTPS validation, v1 round-trip, and unsupported envelope metadata that must be ignored rather than mutate storage.
-- `tests/i18n.test.mjs`: all seven locales contain channel and management copy; Arabic RTL direction remains correct.
+- `tests/i18n.test.mjs`: all six locales contain channel and management copy; Arabic RTL direction remains correct.
 
 ## 7. Open gates
 

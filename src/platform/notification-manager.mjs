@@ -130,14 +130,14 @@ export async function synchronizeRemindersWithAdapter(
   const permission = await notifications.checkPermissions();
   if (permission.display !== "granted") return { available: true, scheduled: 0, permissionDenied: true };
 
+  const notificationsToSchedule = buildReminderNotifications(
+    subscriptions, locale, now, getReminderSettings(storage)
+  );
   const previousIds = readNotificationIds(storage);
   if (previousIds.length) {
     await notifications.cancel({ notifications: previousIds.map((id) => ({ id })) });
   }
 
-  const notificationsToSchedule = buildReminderNotifications(
-    subscriptions, locale, now, getReminderSettings(storage)
-  );
   if (notificationsToSchedule.length) {
     await notifications.schedule({ notifications: notificationsToSchedule });
   }
@@ -157,13 +157,20 @@ export async function synchronizeReminders(subscriptions, locale, storage = loca
   });
 }
 
-export async function enableReminders(subscriptions, locale, storage = localStorage, notifications = LocalNotifications) {
-  const nativeAvailable = isNativeReminderAvailable();
+export async function enableReminders(
+  subscriptions, locale, storage = localStorage, notifications = LocalNotifications,
+  { nativeAvailable = isNativeReminderAvailable() } = {}
+) {
   const permission = await requestReminderPermission(notifications, { nativeAvailable });
   if (!permission.granted) return permission;
   storage.setItem(REMINDERS_ENABLED_KEY, "true");
-  const result = await synchronizeRemindersWithAdapter(notifications, subscriptions, locale, storage, { nativeAvailable });
-  return { ...result, granted: true, exactAlarmGranted: permission.exactAlarmGranted };
+  try {
+    const result = await synchronizeRemindersWithAdapter(notifications, subscriptions, locale, storage, { nativeAvailable });
+    return { ...result, granted: true, exactAlarmGranted: permission.exactAlarmGranted };
+  } catch (error) {
+    try { storage.setItem(REMINDERS_ENABLED_KEY, "false"); } catch {}
+    throw error;
+  }
 }
 
 export async function sendTestNotification(locale = "en", notifications = LocalNotifications) {

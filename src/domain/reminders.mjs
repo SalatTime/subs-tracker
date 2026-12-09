@@ -1,4 +1,4 @@
-import { addDays, getBillingOccurrence } from "./calendar.mjs";
+import { addDays, getBillingOccurrence, getFirstOccurrenceOnOrAfter } from "./calendar.mjs";
 import { translate } from "../i18n/messages.mjs";
 
 export const REMINDER_OFFSETS = Object.freeze([7, 3, 1, 0]);
@@ -93,14 +93,16 @@ export function buildReminderNotifications(
       addTargetReminders(item, { date: item.trialEndDate, kind: "trial" });
     }
 
-    let occurrence = 0;
+    let occurrence = getFirstOccurrenceOnOrAfter(item.date, item.cycle, today);
     let scheduledOccurrences = 0;
-    while (scheduledOccurrences < 3 && occurrence < 1200) {
+    let inspectedOccurrences = 0;
+    while (scheduledOccurrences < 3 && inspectedOccurrences < 1200) {
       const date = getBillingOccurrence(item.date, item.cycle, occurrence);
       if (date >= today && addTargetReminders(item, { date, kind: "renewal" })) {
         scheduledOccurrences += 1;
       }
       occurrence += 1;
+      inspectedOccurrences += 1;
     }
   }
 

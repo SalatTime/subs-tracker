@@ -4,8 +4,8 @@ import {
   SUPPORTED_LOCALES, MESSAGE_KEYS, hasTranslation, resolveLocale, translate, getDirection, getIntlLocale
 } from "../src/i18n/messages.mjs";
 
-test("seven locales resolve regional variants", () => {
-  assert.deepEqual(SUPPORTED_LOCALES, ["en", "ar", "fr", "es", "de", "pt", "tr"]);
+test("six locales resolve regional variants", () => {
+  assert.deepEqual(SUPPORTED_LOCALES, ["en", "ar", "fr", "es", "de", "pt"]);
   assert.equal(resolveLocale("fr-DZ"), "fr");
   assert.equal(resolveLocale("pt-BR"), "pt");
   assert.equal(resolveLocale("xx-ZZ"), "en");
@@ -20,9 +20,15 @@ test("every interface string is present in every supported language", () => {
   }
 });
 
+test("Turkish is not a user-facing locale and falls back to English", () => {
+  assert.equal(SUPPORTED_LOCALES.includes("tr"), false);
+  assert.equal(resolveLocale("tr-TR"), "en");
+  assert.equal(translate("tagline", "tr"), translate("tagline", "en"));
+});
+
 test("Arabic remains RTL and other languages remain LTR", () => {
   assert.equal(getDirection("ar"), "rtl");
-  for (const locale of ["en", "fr", "es", "de", "pt", "tr"]) assert.equal(getDirection(locale), "ltr");
+  for (const locale of ["en", "fr", "es", "de", "pt"]) assert.equal(getDirection(locale), "ltr");
 });
 
 test("locale-aware currency formatting is defined", () => {
@@ -64,4 +70,13 @@ test("management link copy is complete and Arabic RTL labels are present", () =>
   assert.match(translate("managementCancel", "ar"), /إلغاء/);
   assert.match(translate("managementLoginNote", "en"), /does not cancel/);
   assert.match(translate("managementStale", "en"), /\{date\}/);
+});
+
+test("delete subscription copy is present in every locale with a name placeholder", () => {
+  for (const locale of SUPPORTED_LOCALES) {
+    for (const key of ["deleteSubscription", "deleteConfirm", "deleteSuccess", "deleteError"]) {
+      assert.equal(hasTranslation(key, locale), true, locale + " missing " + key);
+    }
+    assert.match(translate("deleteConfirm", locale), /\{name\}/, locale + " deleteConfirm missing {name}");
+  }
 });

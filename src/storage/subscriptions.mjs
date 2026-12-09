@@ -6,7 +6,7 @@ export const BUDGET_KEY = "lopyra.budget.v1";
 export const LOCALE_KEY = "lopyra.locale.v1";
 export const MAX_BACKUP_BYTES = 2 * 1024 * 1024;
 export const SUPPORTED_CURRENCIES = Object.freeze(["USD", "EUR", "GBP", "DZD", "MAD", "TND", "CAD"]);
-export const SUPPORTED_LOCALES = Object.freeze(["en", "ar", "fr", "es", "de", "pt", "tr"]);
+export const SUPPORTED_LOCALES = Object.freeze(["en", "ar", "fr", "es", "de", "pt"]);
 export const SUBSCRIPTION_CATEGORIES = Object.freeze(["entertainment", "productivity", "cloud", "gaming", "social", "education", "health", "other"]);
 
 function isDateOnly(value) {
@@ -101,6 +101,15 @@ function unwrapBackup(value) {
   throw new TypeError("Backup does not contain a supported subscription list.");
 }
 
+function normalizeLegacyDate(value) {
+  if (typeof value === "number" && Number.isFinite(value)) {
+    const parsed = new Date(value);
+    if (!Number.isNaN(parsed.getTime())) return parsed.toISOString().slice(0, 10);
+  }
+  if (typeof value === "string" && /^\d{4}-\d{2}-\d{2}T/.test(value)) return value.slice(0, 10);
+  return value;
+}
+
 function normalizeLegacySubscription(input, index) {
   if (!input || typeof input !== "object" || Array.isArray(input)) {
     throw new TypeError("Backup contains an invalid subscription record.");
@@ -116,13 +125,7 @@ function normalizeLegacySubscription(input, index) {
     yearly: "year", annually: "year", annual: "year", year: "year", every_year: "year"
   };
   const rawDate = first(input.date, input.renewalDate, input.nextRenewalDate, input.nextPaymentDate, input.billingDate);
-  let date = rawDate;
-  if (typeof date === "number" && Number.isFinite(date)) {
-    const parsed = new Date(date);
-    if (!Number.isNaN(parsed.getTime())) date = parsed.toISOString().slice(0, 10);
-  } else if (typeof date === "string" && /^\d{4}-\d{2}-\d{2}T/.test(date)) {
-    date = date.slice(0, 10);
-  }
+  const date = normalizeLegacyDate(rawDate);
   const id = first(input.id, input.uuid, input.subscriptionId, "imported-" + index);
   return validateSubscription({
     id: String(id),
@@ -132,7 +135,7 @@ function normalizeLegacySubscription(input, index) {
     cycle: cycleAliases[rawCycle] || rawCycle,
     date,
     category: input.category,
-    trialEndDate: first(input.trialEndDate, input.freeTrialEnds, input.trialExpiryDate, null),
+    trialEndDate: normalizeLegacyDate(first(input.trialEndDate, input.freeTrialEnds, input.trialExpiryDate, null)),
     channel: first(input.channel, input.billingChannel, input.purchaseChannel, "unknown"),
     manageUrl: first(input.manageUrl, input.managementUrl, null),
     cancelUrl: first(input.cancelUrl, input.cancellationUrl, null)
@@ -345,4 +348,19 @@ export function saveSubscriptions(storage, subscriptions) {
   const normalized = subscriptions.map(validateSubscription);
   storage.setItem(STORAGE_KEY, JSON.stringify(normalized));
   return normalized;
+}
+
+export function deleteSubscription(storage, id) {
+  if (!storage || typeof storage.getItem !== "function" || typeof storage.setItem !== "function") {
+    throw new TypeError("A storage object with getItem and setItem is required.");
+  }
+  if (typeof id !== "string" || id.trim().length === 0) {
+    throw new TypeError("A subscription id is required.");
+  }
+  const current = loadSubscriptions(storage);
+  const next = current.filter((item) => item.id !== id);
+  if (next.length === current.length) {
+    return { removed: false, subscriptions: current };
+  }
+  return { removed: true, subscriptions: saveSubscriptions(storage, next) };
 }

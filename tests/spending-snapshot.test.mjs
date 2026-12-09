@@ -1,8 +1,11 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import { summarizeSpending } from "../src/domain/finance.mjs";
 import { buildSpendingSnapshotModel } from "../src/ui/spending-snapshot.mjs";
 import { SUPPORTED_LOCALES, translate } from "../src/i18n/messages.mjs";
+
+const app = readFileSync(new URL("../src/app.mjs", import.meta.url), "utf8");
 
 test("snapshot keeps each currency total in its own group", () => {
   const summaries = summarizeSpending([
@@ -63,4 +66,9 @@ test("spending snapshot copy is present in every supported locale", () => {
         `${locale} is missing ${key}`);
     }
   }
+});
+
+test("saving a budget refreshes both spending views and only commits after storage succeeds", () => {
+  assert.match(app,
+    /localStorage\.setItem\(BUDGET_KEY, JSON\.stringify\(nextBudget\)\);[\s\S]*?budget = nextBudget;[\s\S]*?renderSpendingInsights\(\);[\s\S]*?renderSpendingSnapshot\(\)/);
 });
