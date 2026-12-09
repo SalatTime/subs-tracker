@@ -52,6 +52,10 @@ The two light soft-background pairs carry normal-size text (`.notice` 13 px, `.d
 
 Note for the Orbit Finance branch: the PR #12 palette would move `warning`/`warning-soft` to **4.50:1** (resolved) but `muted`/`surface-soft` to **4.29:1** (still below AA). Keep the muted-on-surface-soft finding open unless that token changes.
 
+### Theme-token resolution
+
+The audit resolves the effective CSS cascade rather than the first `:root` block: later `:root` declarations win in document order, and in dark mode every `:root` declaration applies (dark media overrides included). This matters because a redesign may append an overriding `:root` after the original palette; a first-block parser would keep reporting the shadowed tokens and hide real contrast regressions. `tests/accessibility.test.mjs` covers both cases. Verified on the current file: the audit output is unchanged, and on a simulated PR #12 override it reports the new `muted`/`surface-soft` at 4.29:1 instead of the stale 4.47:1.
+
 ## Still blocked — device/visual (NOT TESTED)
 
 These require a phone or emulator and remain owner-gated. They are **not** claimed as passed:

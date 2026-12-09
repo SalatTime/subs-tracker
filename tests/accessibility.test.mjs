@@ -5,6 +5,7 @@ import path from "node:path";
 import {
   audit,
   contrastRatio,
+  parseThemeTokens,
   TEXT_CONTRAST_MIN,
   UI_CONTRAST_MIN,
   EXPECTED_LOCALES
@@ -95,4 +96,23 @@ test("only documented M5 findings remain (regression guard)", async () => {
 test("contrast math matches WCAG reference values", () => {
   assert.equal(contrastRatio("#000000", "#FFFFFF").toFixed(2), "21.00");
   assert.equal(contrastRatio("#FFFFFF", "#FFFFFF").toFixed(2), "1.00");
+});
+
+test("theme token parsing resolves a later :root override in the light cascade", () => {
+  const html = '<style>:root{--bg:#111111;--muted:#222222}:root{--bg:#333333}</style>';
+  const { light } = parseThemeTokens(html);
+  assert.equal(light.bg, "#333333", "later :root must win");
+  assert.equal(light.muted, "#222222", "unchanged token must persist");
+});
+
+test("theme token parsing merges dark overrides in document order", () => {
+  const html =
+    '<style>:root{--bg:#111111;--muted:#222222}' +
+    "@media(prefers-color-scheme:dark){:root{--bg:#444444}}" +
+    ":root{--muted:#555555}</style>";
+  const { light, dark } = parseThemeTokens(html);
+  assert.equal(light.bg, "#111111");
+  assert.equal(light.muted, "#555555", "later light :root still wins in light mode");
+  assert.equal(dark.bg, "#444444", "dark override must win in dark mode");
+  assert.equal(dark.muted, "#555555", "a later light :root applies in dark mode too");
 });

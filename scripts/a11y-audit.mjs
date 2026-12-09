@@ -63,14 +63,42 @@ function parseTokens(block) {
   return tokens;
 }
 
+function blockEnd(text, openIndex) {
+  let depth = 0;
+  for (let i = openIndex; i < text.length; i += 1) {
+    if (text[i] === "{") depth += 1;
+    else if (text[i] === "}") {
+      depth -= 1;
+      if (depth === 0) return i;
+    }
+  }
+  return -1;
+}
+
+// Resolve the effective cascade rather than only the first :root block. A redesign
+// that appends an overriding :root later in the stylesheet must be measured, and in
+// dark mode every :root declaration applies in document order. Earlier-only parsing
+// would silently report the shadowed palette and hide real contrast regressions.
 export function parseThemeTokens(html) {
-  const darkMatch = html.match(/@media\s*\(\s*prefers-color-scheme\s*:\s*dark\s*\)\s*\{\s*:root\s*\{([^}]*)\}/i);
-  const withoutDark = darkMatch ? html.replace(darkMatch[0], "") : html;
-  const lightMatch = withoutDark.match(/:root\s*\{([^}]*)\}/);
-  return {
-    light: lightMatch ? parseTokens(lightMatch[1]) : {},
-    dark: darkMatch ? parseTokens(darkMatch[1]) : {}
-  };
+  const darkRanges = [];
+  for (const match of html.matchAll(/@media\s*\(\s*prefers-color-scheme\s*:\s*dark\s*\)\s*\{/gi)) {
+    const open = match.index + match[0].length - 1;
+    const close = blockEnd(html, open);
+    if (close > open) darkRanges.push([open, close]);
+  }
+
+  const light = {};
+  const dark = {};
+  for (const match of html.matchAll(/:root\s*\{/gi)) {
+    const open = match.index + match[0].length - 1;
+    const close = blockEnd(html, open);
+    if (close < 0) continue;
+    const tokens = parseTokens(html.slice(open + 1, close));
+    const inDark = darkRanges.some(([start, end]) => match.index > start && match.index < end);
+    if (!inDark) Object.assign(light, tokens);
+    Object.assign(dark, tokens);
+  }
+  return { light, dark };
 }
 
 const EXTERNAL_PATTERNS = [
