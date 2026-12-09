@@ -18,6 +18,7 @@ import {
   normalizeBackupBudget,
   normalizeBackupLocale,
   saveSubscriptions,
+  deleteSubscription,
   validateSubscription
 } from "../src/storage/subscriptions.mjs";
 
@@ -600,4 +601,30 @@ test("v1 export round-trips channel and custom links", () => {
   }));
   assert.deepEqual(document.subscriptions, [record]);
   assert.equal(document.subscriptions[0].channel, "provider-website");
+});
+
+test("deleteSubscription removes the matching record and persists the rest", () => {
+  const keep = { ...valid, id: "keep", name: "Keep" };
+  const drop = { ...valid, id: "drop", name: "Drop" };
+  const storage = memoryStorage(JSON.stringify([keep, drop]));
+  const result = deleteSubscription(storage, "drop");
+  assert.equal(result.removed, true);
+  assert.deepEqual(result.subscriptions.map((item) => item.id), ["keep"]);
+  assert.deepEqual(loadSubscriptions(storage).map((item) => item.id), ["keep"]);
+});
+
+test("deleteSubscription on an unknown id leaves stored data unchanged", () => {
+  const storage = memoryStorage(JSON.stringify([valid]));
+  const result = deleteSubscription(storage, "missing");
+  assert.equal(result.removed, false);
+  assert.deepEqual(result.subscriptions, [valid]);
+  assert.deepEqual(loadSubscriptions(storage), [valid]);
+});
+
+test("deleteSubscription requires a non-empty id and usable storage", () => {
+  const storage = memoryStorage(JSON.stringify([valid]));
+  assert.throws(() => deleteSubscription(storage, ""), TypeError);
+  assert.throws(() => deleteSubscription(storage, "   "), TypeError);
+  assert.throws(() => deleteSubscription(storage, 42), TypeError);
+  assert.throws(() => deleteSubscription(null, "sub-1"), TypeError);
 });

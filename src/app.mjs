@@ -2,7 +2,7 @@ import { monthlyEquivalent } from "./domain/billing.mjs";
 import { shouldShowWelcome } from "./domain/onboarding.mjs";
 import { daysUntilDate } from "./domain/dates.mjs";
 import {
-  BUDGET_KEY, LOCALE_KEY, loadSubscriptions, saveSubscriptions,
+  BUDGET_KEY, LOCALE_KEY, loadSubscriptions, saveSubscriptions, deleteSubscription,
   parseBackupDocument, applyBackupDocument
 } from "./storage/subscriptions.mjs";
 import { getDirection, getIntlLocale, resolveLocale, translate } from "./i18n/messages.mjs";
@@ -169,7 +169,8 @@ function applyLanguage() {
   "exportBackup": "backupExport",
   "chooseBackup": "backupImport",
   "cancel": "cancel",
-  "saveButton": "save"
+  "saveButton": "save",
+  "deleteSubscription": "deleteSubscription"
 };
   for (const [id, key] of Object.entries(textFields)) {
     const element = $(id);
@@ -714,6 +715,7 @@ function openEditor(item) {
   selectedServiceId = null;
   showFormNotice("");
   $("servicePicker").hidden = Boolean(item);
+  $("deleteSubscription").hidden = !editing;
   $("serviceSearch").value = "";
   renderServiceSuggestions("");
   $("formTitle").textContent = translate(editing ? "editTitle" : "addTitle", locale);
@@ -783,6 +785,26 @@ $("language").addEventListener("change", () => {
 });
 
 $("cancel").addEventListener("click", () => $("editor").close());
+
+$("deleteSubscription").addEventListener("click", () => {
+  if (editing === null) return;
+  const item = items.find((candidate) => candidate.id === editing);
+  if (!item) return;
+  if (!window.confirm(translate("deleteConfirm", locale).replace("{name}", () => item.name))) return;
+  try {
+    const result = deleteSubscription(localStorage, editing);
+    items = result.subscriptions;
+    editing = null;
+    $("editor").close();
+    render();
+    showNotice(translate("deleteSuccess", locale));
+    if (areRemindersEnabled(localStorage)) {
+      synchronizeReminders(items, locale).then(renderReminderStatus).catch(() => {});
+    }
+  } catch {
+    showFormNotice(translate("deleteError", locale));
+  }
+});
 for (const id of ["name", "channel", "manageUrl", "cancelUrl"]) {
   $(id).addEventListener("input", renderManagementLinks);
   $(id).addEventListener("change", renderManagementLinks);

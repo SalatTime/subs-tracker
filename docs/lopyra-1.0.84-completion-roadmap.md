@@ -50,6 +50,8 @@ Acceptance tests:
 
 Closed this cycle: Turkish (`tr`) removed from user-facing scope (issue #11 + task requirement); tests assert the six-locale set and English fallback for a stored/imported `tr`. See `docs/engineering-audit-1.0.84-hardening.md` §15.
 
+Also closed this cycle: the missing **delete-subscription** flow. Before this cycle the app could add and edit subscriptions but had no way to remove one, so a tracker could not reflect a cancelled service. Added `deleteSubscription(storage, id)` in `src/storage/subscriptions.mjs` (removes only the matching record, leaves the rest, returns `{removed:false}` for an unknown id without mutating data), a confirmed destructive button in the editor dialog (`index.html` + `.danger` style), the `deleteSubscription`/`deleteConfirm`/`deleteSuccess`/`deleteError` strings in all six locales, reminder re-synchronisation after deletion, and unit tests in `tests/storage.test.mjs` and `tests/i18n.test.mjs`. This is local-only and adds no dependency, network call, or analytics.
+
 ### M2 — Native Google Sign-In (OWNER-REPORTED PASS; formal DV artifacts open)
 
 Status: the owner reports sign-in, process-death/recovery and retry pass on the target phone (2026-12-09, not CI). No logcat or artifact is attached, so the P0-A1…A8 evidence row stays open for release sign-off.

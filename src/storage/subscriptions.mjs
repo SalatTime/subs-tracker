@@ -349,3 +349,18 @@ export function saveSubscriptions(storage, subscriptions) {
   storage.setItem(STORAGE_KEY, JSON.stringify(normalized));
   return normalized;
 }
+
+export function deleteSubscription(storage, id) {
+  if (!storage || typeof storage.getItem !== "function" || typeof storage.setItem !== "function") {
+    throw new TypeError("A storage object with getItem and setItem is required.");
+  }
+  if (typeof id !== "string" || id.trim().length === 0) {
+    throw new TypeError("A subscription id is required.");
+  }
+  const current = loadSubscriptions(storage);
+  const next = current.filter((item) => item.id !== id);
+  if (next.length === current.length) {
+    return { removed: false, subscriptions: current };
+  }
+  return { removed: true, subscriptions: saveSubscriptions(storage, next) };
+}

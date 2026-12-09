@@ -71,3 +71,12 @@ test("management link copy is complete and Arabic RTL labels are present", () =>
   assert.match(translate("managementLoginNote", "en"), /does not cancel/);
   assert.match(translate("managementStale", "en"), /\{date\}/);
 });
+
+test("delete subscription copy is present in every locale with a name placeholder", () => {
+  for (const locale of SUPPORTED_LOCALES) {
+    for (const key of ["deleteSubscription", "deleteConfirm", "deleteSuccess", "deleteError"]) {
+      assert.equal(hasTranslation(key, locale), true, locale + " missing " + key);
+    }
+    assert.match(translate("deleteConfirm", locale), /\{name\}/, locale + " deleteConfirm missing {name}");
+  }
+});

@@ -21,7 +21,7 @@ Allowed: read files, run the local read-only test/build commands below, and prod
 
 - Repository: `SalatTime/subs-tracker`
 - Branch: `integration/lopyra-1.0.84-candidate`
-- Commit to audit: pin to one exact SHA with `git rev-parse HEAD` at audit start. At handoff the last code commit is `8b37ee0a59fe9dd9eabb786ddd19415a502ec85e` (CI green; descendant of baseline `7da2c7f3550c2c654abbd79f65eb55d48f883f6f`, adds the locale-scope correction in `docs/engineering-audit-1.0.84-hardening.md` §15). Later commits on the branch are documentation-only; verify the actual head rather than trusting PR metadata or long PR bodies.
+- Commit to audit: pin to one exact SHA with `git rev-parse HEAD` at audit start. At handoff the latest code commit adds a local, offline subscription **delete** flow (`deleteSubscription` in `src/storage/subscriptions.mjs`, a confirmed destructive button in the editor, six-locale strings, and unit tests) on top of the locale-scope commit `8b37ee0a59fe9dd9eabb786ddd19415a502ec85e` (descendant of baseline `7da2c7f3550c2c654abbd79f65eb55d48f883f6f`). Verify the actual head with `git rev-parse HEAD`; never trust PR metadata or long PR bodies.
 - Draft PR: [#9](https://github.com/SalatTime/subs-tracker/pull/9) (do not merge).
 - Dedicated QA work item: [Issue #13](https://github.com/SalatTime/subs-tracker/issues/13) (READ-ONLY; post the report there or return it to the owner).
 
@@ -68,6 +68,10 @@ grep -n "appId\|appName\|webDir" capacitor.config.json
 
 # Backup policy source rules
 grep -n "allowBackup\|fullBackupContent\|dataExtractionRules\|SCHEDULE_EXACT_ALARM" scripts/patch-android-manifest.py
+
+# Delete flow is local-only and persists correctly (no network, no reminder leaks)
+node -e "import('./src/storage/subscriptions.mjs').then(m=>{const s={v:null,getItem(){return this.v},setItem(k,x){this.v=x}};m.saveSubscriptions(s,[{id:'a',name:'A',price:5,currency:'USD',cycle:'month',date:'2027-01-01'}]);const r=m.deleteSubscription(s,'a');console.log('removed',r.removed,'remaining',r.subscriptions.length)})"
+grep -n "deleteSubscription" src/app.mjs src/storage/subscriptions.mjs index.html
 ```
 
 Then, **only with owner OK because it writes ignored build output**:
@@ -92,6 +96,7 @@ Report the full pass/fail counts, the patch verifier line (it prints patch blob 
 6. Does `release-version.json` still say `1.0.84` / `1008401`, and does the generator reject codes outside the 100-code block?
 7. Any test that is flaky, skipped without reason, or asserting stale "seven locale" assumptions?
 8. Diff review: does the locale-scope change touch only locale declarations, the selector, docs and tests, and leave storage keys, subscription schema and data untouched?
+9. Does deleting a subscription remove only that record, keep the rest, re-sync device reminders, and avoid any network call? Confirm `deleteSubscription` returns `{removed:false}` for an unknown id without mutating stored data.
 
 ## 4. Real-device QA questions (only if the owner provides a dedicated QA device/emulator)
 
