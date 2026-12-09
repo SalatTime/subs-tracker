@@ -137,7 +137,8 @@ test("backup import accepts legacy wrapper and field aliases", () => {
       amount: "12.50",
       currencyCode: "dzd",
       billingCycle: "monthly",
-      renewalDate: "2027-02-15T00:00:00.000Z"
+      renewalDate: "2027-02-15T00:00:00.000Z",
+      trialExpiryDate: "2027-02-10T00:00:00.000Z"
     }]
   };
   assert.deepEqual(parseBackupSubscriptions(JSON.stringify(legacy)), [{
@@ -148,11 +149,18 @@ test("backup import accepts legacy wrapper and field aliases", () => {
     cycle: "month",
     date: "2027-02-15",
     category: "other",
-    trialEndDate: null,
+    trialEndDate: "2027-02-10",
     channel: "unknown",
     manageUrl: null,
     cancelUrl: null
   }]);
+});
+
+test("legacy numeric trial timestamps normalize to date-only", () => {
+  const imported = parseBackupSubscriptions(JSON.stringify({
+    items: [{ ...valid, trialEndDate: Date.UTC(2027, 1, 10) }]
+  }));
+  assert.equal(imported[0].trialEndDate, "2027-02-10");
 });
 
 test("backup import accepts legacy services array and generates missing ids", () => {

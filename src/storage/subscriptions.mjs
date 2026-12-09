@@ -101,6 +101,15 @@ function unwrapBackup(value) {
   throw new TypeError("Backup does not contain a supported subscription list.");
 }
 
+function normalizeLegacyDate(value) {
+  if (typeof value === "number" && Number.isFinite(value)) {
+    const parsed = new Date(value);
+    if (!Number.isNaN(parsed.getTime())) return parsed.toISOString().slice(0, 10);
+  }
+  if (typeof value === "string" && /^\d{4}-\d{2}-\d{2}T/.test(value)) return value.slice(0, 10);
+  return value;
+}
+
 function normalizeLegacySubscription(input, index) {
   if (!input || typeof input !== "object" || Array.isArray(input)) {
     throw new TypeError("Backup contains an invalid subscription record.");
@@ -116,13 +125,7 @@ function normalizeLegacySubscription(input, index) {
     yearly: "year", annually: "year", annual: "year", year: "year", every_year: "year"
   };
   const rawDate = first(input.date, input.renewalDate, input.nextRenewalDate, input.nextPaymentDate, input.billingDate);
-  let date = rawDate;
-  if (typeof date === "number" && Number.isFinite(date)) {
-    const parsed = new Date(date);
-    if (!Number.isNaN(parsed.getTime())) date = parsed.toISOString().slice(0, 10);
-  } else if (typeof date === "string" && /^\d{4}-\d{2}-\d{2}T/.test(date)) {
-    date = date.slice(0, 10);
-  }
+  const date = normalizeLegacyDate(rawDate);
   const id = first(input.id, input.uuid, input.subscriptionId, "imported-" + index);
   return validateSubscription({
     id: String(id),
@@ -132,7 +135,7 @@ function normalizeLegacySubscription(input, index) {
     cycle: cycleAliases[rawCycle] || rawCycle,
     date,
     category: input.category,
-    trialEndDate: first(input.trialEndDate, input.freeTrialEnds, input.trialExpiryDate, null),
+    trialEndDate: normalizeLegacyDate(first(input.trialEndDate, input.freeTrialEnds, input.trialExpiryDate, null)),
     channel: first(input.channel, input.billingChannel, input.purchaseChannel, "unknown"),
     manageUrl: first(input.manageUrl, input.managementUrl, null),
     cancelUrl: first(input.cancelUrl, input.cancellationUrl, null)
