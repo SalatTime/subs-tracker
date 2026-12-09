@@ -6,7 +6,7 @@ import { fileURLToPath } from "node:url";
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const assets = path.join(root, "assets");
 const www = path.join(root, "www");
-const brandDeep = "#282056";
+const themeColor = "#16352C";
 await mkdir(assets, { recursive: true });
 await mkdir(www, { recursive: true });
 const readSvg = (name) => readFile(path.join(root, name), "utf8");
@@ -37,7 +37,7 @@ const splashMark = await sharp(foreground1024).resize(900, 900).png().toBuffer()
 await sharp(splashBase).composite([{ input: splashMark, gravity: "centre" }]).png().toFile(path.join(assets, "splash.png"));
 const manifestPath = path.join(root, "manifest.webmanifest");
 const manifest = JSON.parse(await readFile(manifestPath, "utf8"));
-manifest.name = "Lopyra"; manifest.short_name = "Lopyra"; manifest.theme_color = brandDeep;
+manifest.name = "Lopyra"; manifest.short_name = "Lopyra"; manifest.theme_color = themeColor;
 manifest.icons = [{ src: "icon-192.png", sizes: "192x192", type: "image/png", purpose: "any" }, { src: "icon-512.png", sizes: "512x512", type: "image/png", purpose: "any" }];
 const manifestJson = JSON.stringify(manifest, null, 2) + "\n";
 await writeFile(manifestPath, manifestJson);

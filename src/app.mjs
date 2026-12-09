@@ -104,6 +104,23 @@ function applyLanguage() {
   document.documentElement.dir = getDirection(locale);
   const textFields = {
   "tagline": "tagline",
+  "atlasKicker": "atlasKicker",
+  "atlasSubtitle": "atlasSubtitle",
+  "atlasPlateLabel": "atlasPlateLabel",
+  "atlasScaleLabel": "atlasScaleLabel",
+  "atlasCompassNorth": "atlasCompassNorth",
+  "atlasAddHint": "atlasAddHint",
+  "atlasNextHint": "atlasNextHint",
+  "atlasSpendKicker": "atlasSpendKicker",
+  "atlasRouteKicker": "atlasRouteKicker",
+  "atlasRouteNote": "atlasRouteNote",
+  "atlasReminderKicker": "atlasReminderKicker",
+  "atlasListKicker": "atlasListKicker",
+  "atlasListSubtitle": "atlasListSubtitle",
+  "atlasCalendarKicker": "atlasCalendarKicker",
+  "atlasCalendarSubtitle": "atlasCalendarSubtitle",
+  "atlasInsightsKicker": "atlasInsightsKicker",
+  "atlasInsightsSubtitle": "atlasInsightsSubtitle",
   "summaryLabel": "monthlySpend",
   "activeLabel": "activeSubscriptions",
   "nextLabel": "nextRenewal",
@@ -112,11 +129,11 @@ function applyLanguage() {
   "radarToday": "today",
   "overviewViewAll": "viewAll",
   "homeAdd": "add",
-  "listTitle": "subscriptions",
+  "listTitle": "listTitle",
   "add": "add",
-  "calendarPageTitle": "calendarTitle",
-  "insightsPageTitle": "analyticsTitle",
-  "navHome": "overviewTitle",
+  "calendarPageTitle": "calendarPageTitle",
+  "insightsPageTitle": "insightsPageTitle",
+  "navHome": "navAtlas",
   "navSubscriptions": "subscriptions",
   "navCalendar": "calendarTitle",
   "navInsights": "analyticsTitle",
@@ -181,6 +198,7 @@ function applyLanguage() {
   $("serviceSearch").placeholder = translate("serviceSearchPlaceholder", locale);
   $("serviceSearch").setAttribute("aria-label", translate("serviceSearchLabel", locale));
   $("serviceOptions").setAttribute("aria-label", translate("serviceSuggestions", locale));
+  $("atlasMap").setAttribute("aria-label", translate("atlasMapLabel", locale));
   $("bottomNav").setAttribute("aria-label", translate("navigationLabel", locale));
   $("language").value = locale;
   $("language").setAttribute("aria-label", translate("languageLabel", locale));
@@ -380,7 +398,7 @@ function renderServiceSuggestions(query = "") {
   const custom = '<button class="service-option custom-option' +
     (customSelected ? " selected" : "") +
     '" type="button" data-service-custom aria-pressed="' + String(customSelected) + '">' +
-    '<span class="service-icon custom-icon" aria-hidden="true">＋</span>' +
+    '<span class="service-icon custom-icon" aria-hidden="true">+</span>' +
     '<span class="service-name" dir="auto">' + escapeHtml(translate("serviceCustom", locale)) +
     "</span></button>";
   $("serviceOptions").innerHTML = cards + noResults + custom;
@@ -634,17 +652,22 @@ function renderFinancialOrbit() {
   if (!host) return;
   host.replaceChildren();
   const visible = [...items].sort((a, b) => a.date.localeCompare(b.date)).slice(0, 4);
-  for (const item of visible) {
+  for (const [index, item] of visible.entries()) {
     const node = document.createElement("div");
-    node.className = "orbit-node";
+    node.className = "atlas-marker";
+    node.dataset.destination = String(index + 1).padStart(2, "0");
+    const pin = document.createElement("span");
+    pin.className = "atlas-pin";
+    pin.setAttribute("aria-hidden", "true");
     const copy = document.createElement("span");
+    copy.className = "atlas-marker-copy";
     const name = document.createElement("b");
     name.textContent = item.name;
     name.dir = "auto";
     const amount = document.createElement("small");
     amount.textContent = money(item.price, item.currency);
     copy.append(name, amount);
-    node.append(copy);
+    node.append(pin, copy);
     host.append(node);
   }
 }
@@ -654,7 +677,7 @@ function render() {
     totals.set(item.currency, (totals.get(item.currency) || 0) + monthlyEquivalent(item.price, item.cycle));
   }
   $("monthly").textContent = totals.size
-    ? [...totals.entries()].map(([currency, total]) => money(total, currency)).join(" · ")
+    ? [...totals.entries()].map(([currency, total]) => money(total, currency)).join("\n")
     : money(0, "DZD");
   $("count").textContent = String(items.length);
 
