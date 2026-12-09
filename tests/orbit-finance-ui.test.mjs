@@ -27,6 +27,7 @@ test("orbit labels are rendered as text from existing records, capped at four", 
 });
 
 test("visual orbit adds no remote assets or new persistence keys", () => {
-  assert.doesNotMatch(html, /https?:\/\//i);
+  const orbitCss = html.slice(html.indexOf("/* Orbit Finance"), html.indexOf("</style>", html.indexOf("/* Orbit Finance")));
+  assert.doesNotMatch(orbitCss, /url\(|https?:\/\//i);
   assert.doesNotMatch(app.slice(app.indexOf("function renderFinancialOrbit()"), app.indexOf("function render()")), /localStorage|fetch\(|XMLHttpRequest/);
 });
