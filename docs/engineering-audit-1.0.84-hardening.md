@@ -398,3 +398,9 @@ Compatibility and data-safety notes:
 - Local evidence in this environment: `npm test` 159 passing (2 failures are only the missing-`node_modules` `@capacitor/*` imports, which pass in CI), `python3 -m unittest` 36 passing. CI on the exact resulting head is required before this is treated as release evidence.
 
 Status: CODE-REVIEWED; UNIT-TESTED locally; CI pending on the new head. Not DEVICE-VERIFIED.
+
+## 16. Connected-tools policy and work lanes (2026-12-09)
+
+The connector inventory, Lopyra policy and parallel work-lane plan now live in `docs/lopyra-1.0.84-completion-roadmap.md` (sections "Connected-tools inventory and Lopyra policy" and "Parallel work lanes"). Summary: GitHub is the evidence ledger and CI source; OpenHands is the sole writer on the candidate branch; AndroidHarness is a user-operated read-only auditor via `docs/androidharness-audit-pack-1.0.84.md`; design/media connectors are reference-only with no paid generation; cloud/data connectors are not used and PostHog is forbidden. No connector adds an SDK, secret, analytics or external backend to the shipped app.
+
+The owner-reported physical-device PASS of 2026-12-09 is recorded as OWNER-REPORTED in the roadmap evidence ledger and in `docs/release-acceptance-checklist-1.0.84.md`; it is not CI or independently verified evidence, and the formal DV rows stay open. Remaining release blockers are the two owner Play Console checks: highest existing `versionCode` and upload-key certificate match.

@@ -8,8 +8,25 @@ Evidence key: **CR** code-reviewed · **UT** unit-tested · **CI** CI-verified o
 
 - Branch: `integration/lopyra-1.0.84-candidate`, base `hardening/1.0.84-release-gates`.
 - Draft PR: [#9](https://github.com/SalatTime/subs-tracker/pull/9), open, not merged.
-- Baseline head before this cycle: `7da2c7f3550c2c654abbd79f65eb55d48f883f6f`. CI green on that SHA: Core tests PR [48302223758](https://github.com/SalatTime/subs-tracker/actions/runs/48302223758) and push [48302209386](https://github.com/SalatTime/subs-tracker/actions/runs/48302209386), Android auth-patch PR [48302223680](https://github.com/SalatTime/subs-tracker/actions/runs/48302223680).
+- Baseline head before this cycle: `7da2c7f3550c2c654abbd79f65eb55d48f883f6f`.
+- Current head after the locale-scope commit: `8b37ee0a59fe9dd9eabb786ddd19415a502ec85e` (verify with `git rev-parse HEAD`; PR metadata and long PR bodies can lag).
+- CI green on `8b37ee0`: Core tests PR [48318270125](https://github.com/SalatTime/subs-tracker/actions/runs/48318270125) and push [48318255057](https://github.com/SalatTime/subs-tracker/actions/runs/48318255057); Android auth-patch PR [48318269964](https://github.com/SalatTime/subs-tracker/actions/runs/48318269964).
+- **Owner-reported device PASS (2026-12-09, not CI evidence):** the owner installed the QA APK and reports Google Sign-In, process-death/recovery, backup/restore, reminders and the 1.0.80 → 1.0.84 upgrade all pass on the target phone. See [PR #9 comment](https://github.com/SalatTime/subs-tracker/pull/9#issuecomment-7535690419). This is owner confirmation, not machine-generated evidence; no logcat, archive or artifact is attached.
 - Product invariants that must not change: app name `Lopyra`, application ID `com.salattime.lopyra`, Capacitor `7.6.11`, `webDir` `www`, existing signing identity, offline/local-first storage, no analytics/trackers/external fonts/CDNs, no cloud sync, no new OAuth scopes.
+
+## Evidence ledger (GitHub is the source of truth)
+
+| Evidence | Type | Status | Link |
+| --- | --- | --- | --- |
+| Core tests on `8b37ee0` (PR) | CI | success | [48318270125](https://github.com/SalatTime/subs-tracker/actions/runs/48318270125) |
+| Core tests on `8b37ee0` (push) | CI | success | [48318255057](https://github.com/SalatTime/subs-tracker/actions/runs/48318255057) |
+| Android native auth patch + debug compile on `8b37ee0` | CI | success | [48318269964](https://github.com/SalatTime/subs-tracker/actions/runs/48318269964) |
+| Physical-device matrix (sign-in, process death, backup/restore, reminders, upgrade) | OWNER-REPORTED | PASS (no artifacts attached) | [PR #9 comment](https://github.com/SalatTime/subs-tracker/pull/9#issuecomment-7535690419) |
+| Highest Play `versionCode` | PV | OPEN — owner must confirm | — |
+| Play upload-key certificate match | PV | OPEN — owner must confirm | — |
+
+Rule: never present an OWNER-REPORTED result as CI or device-verified evidence. Keep machine evidence and owner confirmation in separate rows.
+
 
 ## Milestones
 
@@ -30,17 +47,26 @@ Acceptance tests:
 
 Closed this cycle: Turkish (`tr`) removed from user-facing scope (issue #11 + task requirement); tests assert the six-locale set and English fallback for a stored/imported `tr`. See `docs/engineering-audit-1.0.84-hardening.md` §15.
 
-### M2 — Native Google Sign-In (open, device-gated)
+### M2 — Native Google Sign-In (OWNER-REPORTED PASS; formal DV artifacts open)
+
+Status: the owner reports sign-in, process-death/recovery and retry pass on the target phone (2026-12-09, not CI). No logcat or artifact is attached, so the P0-A1…A8 evidence row stays open for release sign-off.
+
 
 The native patch (`patches/capacitor-auth-manager+3.2.2.patch`) adds an exactly-once request registry, `abandonSignIn`, Credential Manager cancellation and lifecycle quarantine. Unit tests are in the patch and verified by `scripts/verify-auth-plugin-patch.mjs`; the JUnit suite needs the Android toolchain.
 
 Acceptance (all **DV**, dedicated QA device/emulator, synthetic account): P0-A1…A8 in `docs/1.0.84-release-gates.md` §1 — success, chooser cancel, no account, network loss, Back/close, rotation, 60-second timeout, exactly-once settlement, privacy of diagnostics, process death with chooser open then retry.
 
-### M3 — Backup, device transfer and in-place upgrade (open, device-gated)
+### M3 — Backup, device transfer and in-place upgrade (OWNER-REPORTED PASS; formal DV artifacts open)
+
+Status: the owner reports backup/restore and the 1.0.80 → 1.0.84 upgrade pass on the target phone (2026-12-09, not CI). Archive/D2D inspection and storage-key diffs are not attached, so this row stays open.
+
 
 Acceptance (**DV**): real 1.0.80 export import; legacy wrapper import; invalid/oversized/duplicate rejection leaves data unchanged; storage-quota rollback; in-place `1.0.80 → 1.0.84` upgrade preserves every subscription field, budget, locale, reminder settings and storage keys; no Lopyra data appears in cloud/device-transfer backups (`allowBackup=false` + exclusion XML verified on the built artifact).
 
-### M4 — Reminders (open, device-gated)
+### M4 — Reminders (OWNER-REPORTED PASS; formal DV artifacts open)
+
+Status: the owner reports reminder delivery passes on the target phone (2026-12-09, not CI). Reboot/force-stop/DST/OEM-battery variants are not individually evidenced.
+
 
 Acceptance (**DV**): permission granted delivery; permission denied is graceful; exact-alarm granted/denied (inexact fallback still delivers); deny→grant and grant→deny reconcile without duplicates; reboot restores once; force-stop restart; timezone/DST; OEM battery managers.
 
@@ -55,6 +81,41 @@ Acceptance (**PV**, owner): highest existing `versionCode` confirmed; uploaded A
 ### M7 — Release decision (open, owner-authorized)
 
 Acceptance: every applicable gate above has openable evidence; PR #9 reviewed and explicitly approved; the owner authorizes publication. No merge to `main`, no Play upload and no customer release artifact until then.
+
+## Connected-tools inventory and Lopyra policy
+
+Connectors are used for evidence, review and design reference only. **No connector adds an SDK, secret, credential, subscription, analytics, external backend or media-generation dependency to the shipped app.** Lopyra stays offline/local-first with no remote font/CDN/image requests.
+
+| Connector | Verified state (owner-supplied) | Lopyra use | Decision |
+| --- | --- | --- | --- |
+| GitHub | Repo read, PR #9, issues, exact-SHA Actions, review threads, artifacts | Evidence ledger and CI | ALLOWED: read, comment on PR #9, update Draft PR; **no merge to `main`** |
+| OpenHands | This agent | Implementation on the candidate branch | ALLOWED: **sole writer**; no overlapping edit agents on this branch |
+| AndroidHarness / Kilo | User-operated local agent; no connector here | Independent read-only QA/audit | HANDOFF ONLY: `docs/androidharness-audit-pack-1.0.84.md`; never command remotely or share the tree |
+| Figma | Identity connected; team seat **View**; `code_layers_enabled` true (not proof of write) | Read-only design reference if a file is accessible | NO writes, NO new files, **NO paid Figma AI image generation** |
+| Canva | No Lopyra design and no Brand Kit found | None now | NO-GO: do not invent assets or call metered generation/export |
+| Higgsfield | Free plan, 10 credits, trial pending; narrow unrelated free generators | None needed for a subscription tracker | NO-GO: do not start trial or spend credits |
+| MagicPath | Component/canvas tools exist; quota lookup itself consumes an API call | None | NO-GO until free quota/cost is verified |
+| Product Design toolkit | Research/audit/design-QA guidance | UI/accessibility review of current screens | GUIDANCE ONLY; no redesign without evidence and permission |
+| Cloudflare | Identity only; no Lopyra app/resource | None | NO-GO: no Workers/CDN/R2/Turnstile; preserve no-CDN |
+| Appwrite | Only an **AI Council Staging** project | None | DO NOT TOUCH (wrong project; out of Lopyra scope) |
+| Replit | No Lopyra app found | None | NO-GO: GitHub/Capacitor app is the source of truth |
+| Vercel | Hobby identity; trial available | None | NO-GO: do not start trial, deploy or create a project |
+| Render | No workspace selected | None | NO-GO: do not select a workspace or create services |
+| Neon | No Lopyra database requirement/project verified | None | NO-GO: local-first model stays authoritative |
+| PostHog | Analytics | None | FORBIDDEN: conflicts with the no-analytics/no-tracking policy |
+| Gmail, Automations, API Status Check, Plugin Management | Support/admin tools | None | NOT RUNTIME: do not email, schedule, change permissions or install plugins |
+
+## Parallel work lanes
+
+Lanes B–E may run in parallel only where state is independent. Lane A is the single code writer.
+
+- **Lane A — OpenHands implementation (this agent):** sole writer on `integration/lopyra-1.0.84-candidate`. Inspect gates, make safe bounded fixes, update tests/docs, commit and push, keep PR #9 Draft. No merge, deploy, publish or Play upload.
+- **Lane B — AndroidHarness QA (user-run):** read-only audit pack with the exact SHA, commands and device questions. The user runs it separately and returns a report or isolated patch; it never edits this tree concurrently.
+- **Lane C — GitHub CI (independent):** Core tests (PR + push), Python/security/workflow guards and the Android auth-patch debug build run in parallel on the exact PR SHA. Record run URLs and artifact IDs here. CI is machine evidence; it is not device QA.
+- **Lane D — Visual/media (reference only):** inspect current UI screenshots and repo assets. No accessible Figma edit permission and no Canva Lopyra brand kit were found, so existing design/code stays the source of truth. If assets are ever needed, bundle them locally under `www/assets` with source/license notes, optimized formats, accessible text alternatives, and zero remote font/CDN/image requests.
+- **Lane E — Architecture review:** confirm local-first storage, no analytics/trackers/telemetry, no third-party backend, and no avoidable network requests. Report any conflict before proposing cloud changes.
+
+Coordination rules: one writer per branch; no new agents editing Lane A's branch; GitHub is the shared evidence ledger; owner-reported results and machine evidence are logged in separate rows.
 
 ## Out of scope for 1.0.84
 

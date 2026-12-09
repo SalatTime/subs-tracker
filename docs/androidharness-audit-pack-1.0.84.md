@@ -19,8 +19,11 @@ Allowed: read files, run the local read-only test/build commands below, and prod
 
 - Repository: `SalatTime/subs-tracker`
 - Branch: `integration/lopyra-1.0.84-candidate`
-- Commit to audit: record it yourself with `git rev-parse HEAD`. At handoff it must be a descendant of baseline `7da2c7f3550c2c654abbd79f65eb55d48f883f6f` that contains the locale-scope correction in `docs/engineering-audit-1.0.84-hardening.md` §15.
+- Commit to audit: record it yourself with `git rev-parse HEAD`. Current head at handoff is `8b37ee0a59fe9dd9eabb786ddd19415a502ec85e` (descendant of baseline `7da2c7f3550c2c654abbd79f65eb55d48f883f6f`, adds the locale-scope correction in `docs/engineering-audit-1.0.84-hardening.md` §15). Verify it; PR metadata and long PR bodies can lag.
 - Draft PR: [#9](https://github.com/SalatTime/subs-tracker/pull/9) (do not merge).
+
+**Device status you must not mistake for your own result:** the owner reports the physical-device matrix (Google Sign-In, process-death/recovery, backup/restore, reminders, 1.0.80 → 1.0.84 upgrade) **passes** on the target phone as of 2026-12-09 ([PR #9 comment](https://github.com/SalatTime/subs-tracker/pull/9#issuecomment-7535690419)). That is OWNER-REPORTED, not CI and not your audit. Do not use the owner's primary phone. If you have a dedicated QA device/emulator, §4 asks you to independently re-check; otherwise report those items as "owner-reported, not independently re-verified".
+
 
 Confirm first:
 

@@ -37,6 +37,9 @@ Evidence key: **CR** code-reviewed · **UT** unit-tested · **CI** CI-verified o
 
 ## B. Sign-in lifecycle — device gates
 
+> **OWNER-REPORTED PASS (2026-12-09, not CI):** the owner installed the QA APK and reports Google Sign-In, process-death/recovery, backup/restore, reminders and the 1.0.80 → 1.0.84 upgrade pass on the target phone ([PR #9 comment](https://github.com/SalatTime/subs-tracker/pull/9#issuecomment-7535690419)). No logcat, archive or artifact is attached, so the **DV** items below remain formally open until evidence is attached; do not relabel them as CI-verified.
+
+
 Use a dedicated QA Google account and synthetic data.
 
 - [ ] **DV** Successful sign-in: exactly one native resolve, one JS resolve, profile saved once.
