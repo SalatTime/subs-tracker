@@ -11,7 +11,7 @@ Evidence key: **CR** code-reviewed · **UT** unit-tested · **CI** CI-verified o
 - Branch: `integration/lopyra-1.0.84-candidate`, base `hardening/1.0.84-release-gates`.
 - Draft PR: [#9](https://github.com/SalatTime/subs-tracker/pull/9), open, not merged.
 - Baseline head before this cycle: `7da2c7f3550c2c654abbd79f65eb55d48f883f6f`.
-- Current head after the locale-scope commit: `8b37ee0a59fe9dd9eabb786ddd19415a502ec85e` (verify with `git rev-parse HEAD`; PR metadata and long PR bodies can lag).
+- Current head at the start of this cycle: `3338977e7772f598c2cb0c7956a3f1185d1f6b9c` (adds the local delete flow on top of the locale-scope commit `8b37ee0`). Verify with `git rev-parse HEAD`; PR metadata and long PR bodies can lag.
 - CI green on `8b37ee0`: Core tests PR [48318270125](https://github.com/SalatTime/subs-tracker/actions/runs/48318270125) and push [48318255057](https://github.com/SalatTime/subs-tracker/actions/runs/48318255057); Android auth-patch PR [48318269964](https://github.com/SalatTime/subs-tracker/actions/runs/48318269964).
 - **Owner-reported device PASS (2026-12-09, not CI evidence):** the owner installed the QA APK and reports Google Sign-In, process-death/recovery, backup/restore, reminders and the 1.0.80 → 1.0.84 upgrade all pass on the target phone. See [PR #9 comment](https://github.com/SalatTime/subs-tracker/pull/9#issuecomment-7535690419). This is owner confirmation, not machine-generated evidence; no logcat, archive or artifact is attached.
 - Product invariants that must not change: app name `Lopyra`, application ID `com.salattime.lopyra`, Capacitor `7.6.11`, `webDir` `www`, existing signing identity, offline/local-first storage, no analytics/trackers/external fonts/CDNs, no cloud sync, no new OAuth scopes.
@@ -78,6 +78,8 @@ Acceptance (**DV**): permission granted delivery; permission denied is graceful;
 ### M5 — RTL, accessibility and visual QA (open, device-gated)
 
 Acceptance (**DV**): 360 px Arabic RTL and English, light and dark, empty and one-item states, no horizontal scrolling; visible focus; touch targets; progressbar semantics; contrast.
+
+Automated code-side portion added: `scripts/a11y-audit.mjs` plus `tests/accessibility.test.mjs` statically assert six-locale scope, Arabic-only RTL, reduced motion, visible focus, 360 px narrow-viewport media, labelled form controls, progressbar semantics and runtime names, opener-safe new-tab links, and no external asset/font/CDN/tracker requests, and they compute WCAG contrast from the theme tokens. This runs headlessly in `npm test`. See `docs/accessibility-contract-1.0.84.md`. Tracked (not hard-failing) findings: the editor `<dialog id="editor">` lacks `aria-labelledby`, and two light-mode soft-background pairs sit at 4.47:1. `index.html`/`src/app.mjs` were left untouched to avoid conflicting with the Orbit Finance branch (PR #10/#12), so those findings are deferred to that redesign. The device/visual acceptance above stays **NOT TESTED** and owner-gated.
 
 ### M6 — Google Play console gates (open, owner-gated)
 
