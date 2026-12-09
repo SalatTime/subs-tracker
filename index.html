@@ -81,7 +81,49 @@ dialog{width:min(94%,480px);max-height:calc(100dvh - 28px);overflow-y:auto;paddi
 .snapshot-budget-fill{display:block;width:0;height:100%;border-radius:inherit;background:var(--snapshot-primary);transition:width .2s ease}
 .snapshot-budget-fill.over{background:var(--snapshot-deep-gold)}
 @media(prefers-color-scheme:dark){.spending-snapshot{--snapshot-ink:#F1F6F4;--snapshot-muted:#B2C9C7;--snapshot-line:#284B4D;--snapshot-track:#1B3B3E;--snapshot-primary:#55DCC0;--snapshot-mint:#27E4C5;--snapshot-highlight:#8BFFE9;--snapshot-gold:#FFC13B;--snapshot-deep-gold:#FFC13B;background:#071A1E;color:#F1F6F4;border-color:#284B4D}.spending-snapshot .snapshot-budget{background:rgba(255,255,255,.035)}}
-.management-links{margin-top:18px;padding:14px;border:1px solid var(--line);border-radius:16px;background:var(--surface-soft)}.management-links h3{margin:0 0 6px;font-size:15px;font-weight:780}.management-actions{display:grid;gap:8px;margin-top:10px}.link-button{display:inline-flex;min-height:44px;align-items:center;justify-content:center;padding:11px 14px;border-radius:14px;font-size:13px;font-weight:760;text-align:center;text-decoration:none}.link-button.primary{background:var(--accent);color:var(--accent-ink);box-shadow:0 6px 16px color-mix(in srgb,var(--accent) 22%,transparent)}.link-button.secondary{border:1px solid var(--line);background:var(--surface);color:var(--ink)}.link-button[hidden]{display:none}</style>
+.management-links{margin-top:18px;padding:14px;border:1px solid var(--line);border-radius:16px;background:var(--surface-soft)}.management-links h3{margin:0 0 6px;font-size:15px;font-weight:780}.management-actions{display:grid;gap:8px;margin-top:10px}.link-button{display:inline-flex;min-height:44px;align-items:center;justify-content:center;padding:11px 14px;border-radius:14px;font-size:13px;font-weight:760;text-align:center;text-decoration:none}.link-button.primary{background:var(--accent);color:var(--accent-ink);box-shadow:0 6px 16px color-mix(in srgb,var(--accent) 22%,transparent)}.link-button.secondary{border:1px solid var(--line);background:var(--surface);color:var(--ink)}.link-button[hidden]{display:none}
+/* Orbit Finance — local, asset-free visual system */
+:root{color-scheme:light;--bg:#eef5f3;--surface:#fbfffd;--surface-soft:#e3f0ec;--ink:#102f32;--muted:#587477;--line:#cfe0dc;--accent:#087d72;--accent-ink:#f5fffc;--accent-soft:#d9f5ee;--positive:#087d72;--positive-soft:#d9f5ee;--warning:#9a6410;--warning-soft:#fff2d4;--hero-a:#062e34;--hero-b:#0a4b4d;--shadow:0 14px 34px rgba(6,46,52,.08);--shadow-hero:0 24px 54px rgba(6,46,52,.22);--radius:25px}
+@media(prefers-color-scheme:dark){:root{color-scheme:dark;--bg:#071d20;--surface:#102b2e;--surface-soft:#17383a;--ink:#e9fbf6;--muted:#a3c2bc;--line:#285052;--accent:#27e4c5;--accent-ink:#062e34;--accent-soft:#164c48;--positive:#27e4c5;--positive-soft:#164c48;--warning:#ffc13b;--warning-soft:#44381c;--hero-a:#062e34;--hero-b:#0a5551;--shadow:0 14px 34px rgba(0,0,0,.2);--shadow-hero:0 24px 54px rgba(0,0,0,.32)}}
+body{background:radial-gradient(ellipse at 50% -12%,rgba(39,228,197,.13),transparent 42%),var(--bg)}
+main{width:min(100%,720px);padding:18px 17px calc(130px + env(safe-area-inset-bottom))}
+.brand img{border-radius:16px;box-shadow:0 8px 24px rgba(6,46,52,.22)}
+.brand strong{letter-spacing:-.055em}
+.summary.orbit-hero{padding:18px 17px 17px;border:1px solid rgba(139,255,233,.18);border-radius:30px;background:radial-gradient(circle at 50% 45%,rgba(39,228,197,.14),transparent 43%),linear-gradient(145deg,#062e34,#0b4548 65%,#0a353b);box-shadow:0 25px 60px rgba(6,46,52,.24)}
+.summary.orbit-hero:after{display:none}
+.financial-orbit{position:relative;display:grid;min-height:260px;place-items:center;isolation:isolate}
+.orbit-rings{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+.orbit-rings ellipse{fill:none;stroke:rgba(139,255,233,.23);stroke-width:1;stroke-dasharray:3 5}
+.orbit-rings ellipse:first-child{stroke:rgba(39,228,197,.52);stroke-dasharray:1 0}
+.orbit-center{z-index:2;display:grid;width:min(49%,190px);min-width:150px;aspect-ratio:1;align-content:center;justify-items:center;padding:12px;border:1px solid rgba(139,255,233,.38);border-radius:50%;background:radial-gradient(circle at 35% 25%,rgba(139,255,233,.22),rgba(6,46,52,.96) 68%);box-shadow:inset 0 0 30px rgba(39,228,197,.12),0 0 0 9px rgba(39,228,197,.045),0 12px 34px rgba(0,0,0,.2);text-align:center}
+.orbit-center .eyebrow{color:#a8d8d0;font-size:9px;letter-spacing:.08em}
+.orbit-center .total{margin-top:8px;color:#f2fffb;font-size:clamp(20px,5.5vw,29px);letter-spacing:-.06em}
+.orbit-items{position:absolute;inset:0;z-index:3;pointer-events:none}
+.orbit-node{position:absolute;display:flex;max-width:42%;align-items:center;gap:7px;padding:7px 10px;border:1px solid rgba(139,255,233,.28);border-radius:14px;background:rgba(7,45,49,.88);box-shadow:0 8px 20px rgba(0,0,0,.16);backdrop-filter:blur(12px);color:#effffb}
+.orbit-node:nth-child(1){top:3%;left:50%;transform:translateX(-50%)}
+.orbit-node:nth-child(2){top:36%;right:0}
+.orbit-node:nth-child(3){bottom:3%;left:50%;transform:translateX(-50%)}
+.orbit-node:nth-child(4){top:36%;left:0}
+.orbit-node span{display:block;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.orbit-node b{display:block;font-size:10px;font-weight:760}
+.orbit-node small{display:block;margin-top:1px;color:#a8d8d0;font-size:9px}
+.orbit-node:before{width:7px;height:7px;flex:0 0 7px;border-radius:50%;background:#27e4c5;box-shadow:0 0 10px rgba(39,228,197,.7);content:""}
+.orbit-node:nth-child(2):before{background:#ffc13b;box-shadow:0 0 10px rgba(255,193,59,.55)}
+.stats>div{border-color:rgba(139,255,233,.2);background:rgba(255,255,255,.075)}
+.stats .eyebrow{color:#a8d8d0}
+.stats b{color:#f2fffb}
+.overview-actions{margin:16px 0 20px}
+.primary{background:linear-gradient(135deg,#087d72,#0a9b88);box-shadow:0 8px 20px rgba(8,125,114,.2)}
+.feature-panel,.item{border-radius:22px;box-shadow:var(--shadow)}
+.feature-panel{background:color-mix(in srgb,var(--surface) 90%,transparent);backdrop-filter:blur(14px)}
+.bottom-nav{border-color:color-mix(in srgb,var(--accent) 18%,var(--line));box-shadow:0 12px 34px rgba(6,46,52,.16);backdrop-filter:blur(22px)}
+.nav-button[aria-current=page]{background:var(--accent-soft);color:var(--accent)}
+dialog{border-radius:28px;box-shadow:0 28px 90px rgba(2,25,28,.36)}
+.service-option,.upcoming-item{border-radius:15px}
+@media(max-width:390px){.financial-orbit{min-height:238px}.orbit-node{max-width:43%;padding:6px 8px}.orbit-node b{font-size:9px}.orbit-node small{font-size:8px}.orbit-center{min-width:138px;width:47%}.summary.orbit-hero{padding-inline:12px}}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}}
+
+</style>
 
 <script>
 if ("serviceWorker" in navigator) {
@@ -100,7 +142,7 @@ if ("serviceWorker" in navigator) {
 <p id="notice" class="notice" role="status" hidden></p>
 <section id="overviewView" class="app-view">
 <div class="page-title"><h1 id="overviewTitle">Overview</h1></div>
-<section class="summary"><div class="eyebrow" id="summaryLabel">YOUR RECURRING SPEND · MONTHLY</div><div class="total" id="monthly">$0.00</div><div class="stats"><div><span class="eyebrow" id="activeLabel">Active subscriptions</span><b id="count">0</b></div><div><span class="eyebrow" id="nextLabel">Next renewal</span><b id="next">—</b></div></div></section>
+<section class="summary orbit-hero"><div class="financial-orbit" aria-label="Recurring subscription orbit"><svg class="orbit-rings" viewBox="0 0 320 250" aria-hidden="true"><ellipse cx="160" cy="125" rx="145" ry="91"/><ellipse cx="160" cy="125" rx="111" ry="69"/><ellipse cx="160" cy="125" rx="77" ry="48"/></svg><div class="orbit-center"><div class="eyebrow" id="summaryLabel">YOUR RECURRING SPEND · MONTHLY</div><div class="total" id="monthly">$0.00</div></div><div id="orbitItems" class="orbit-items" aria-hidden="true"></div></div><div class="stats"><div><span class="eyebrow" id="activeLabel">Active subscriptions</span><b id="count">0</b></div><div><span class="eyebrow" id="nextLabel">Next renewal</span><b id="next">—</b></div></div></section>
 <div class="overview-actions"><button class="primary" id="homeAdd" type="button">＋ Add</button></div>
 <section class="feature-panel spending-snapshot" id="spendingSnapshot" aria-labelledby="snapshotTitle">
   <div class="panel-heading"><div><h2 id="snapshotTitle"></h2><p id="snapshotDescription" class="snapshot-description"></p></div></div>
