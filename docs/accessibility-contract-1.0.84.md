@@ -1,8 +1,8 @@
 # M5 accessibility and visual contract — Lopyra 1.0.84
 
-Status: **automated, headless checks added; device/visual validation remains blocked.**
+Status: **automated checks pass with zero tracked findings; headless-browser visual checks pass; on-device validation remains owner-gated.**
 
-This document covers the code-side portion of milestone **M5 (RTL, accessibility and visual QA)** that can be proven without a phone. The visual/device acceptance in `docs/lopyra-1.0.84-completion-roadmap.md` stays open and owner-gated.
+This document covers the code-side portion of milestone **M5 (RTL, accessibility and visual QA)** that can be proven without a phone. On the Orbit Finance + Renewal Radar branch (`feat/orbit-finance-ui`, PR #12) the audit also runs against the redesigned shell, and the layout was rendered in a headless browser at desktop and 360 px in light, dark and Arabic RTL. Real-device acceptance in `docs/lopyra-1.0.84-completion-roadmap.md` stays open.
 
 ## Scope and constraints
 
@@ -15,7 +15,7 @@ The audit is static and offline. It reads `index.html`, `src/app.mjs`, `sw.js` a
 - new-tab links are `rel="noopener"` safe;
 - the shipped shell makes no external asset, font, CDN or tracker request.
 
-No dependency, network call, external font/asset, analytics or storage-key change was introduced. `index.html` and `src/app.mjs` are **not** edited here because the in-flight Orbit Finance work (PR #10 brief, PR #12 implementation) owns those files; this change adds only new files so it cannot conflict with that branch.
+No dependency, network call, external font/asset, analytics or storage-key change was introduced. The candidate branch originally left `index.html` and `src/app.mjs` untouched because the Orbit Finance work owned them; PR #12 now carries the approved Hybrid A+B implementation, and this branch merges the audit into it.
 
 ## Automated checks
 
@@ -34,38 +34,46 @@ No dependency, network call, external font/asset, analytics or storage-key chang
 | `six-locales` | exactly `en, ar, fr, es, de, pt` | pass |
 | `arabic-rtl` | `ar` is RTL, the rest LTR | pass |
 
-## Contrast findings (current candidate palette)
+## Contrast (Orbit Finance palette)
 
-Measured from the `:root` tokens in `index.html`. AA for normal text is 4.5:1; the hard non-text floor is 3:1.
+Measured from the effective `:root` tokens in `index.html` for light and dark. AA for normal text is 4.5:1; the hard non-text floor is 3:1. Ratios are compared **unrounded**; the CLI prints two decimals.
 
-| Theme | Foreground on background | Ratio | Verdict |
+| Theme | Pair | Ratio | Verdict |
 | --- | --- | --- | --- |
-| light | ink on bg / surface | 15.06 / 16.20 | pass |
-| light | muted on surface / bg | 5.09 / 4.73 | pass |
-| light | warning, positive, accent on surface | 4.96 / 5.07 / 8.50 | pass |
-| light | accent-ink on accent | 8.50 | pass |
-| light | muted on surface-soft | 4.47 | **tracked finding (< 4.5)** |
-| light | warning on warning-soft | 4.47 | **tracked finding (< 4.5)** |
-| dark | all tracked pairs | 6.61 – 16.92 | pass |
+| light | ink on bg / surface | 12.88 / 14.12 | pass |
+| light | muted on surface / bg / surface-soft | 5.76 / 5.25 / 4.96 | pass |
+| light | warning on surface / warning-soft | 5.19 / 4.71 | pass |
+| light | positive on surface | 4.97 | pass |
+| light | accent on surface / accent-ink on accent | 4.97 / 4.92 | pass |
+| dark | all tracked pairs | 6.61 – 16.25 | pass |
 
-The two light soft-background pairs carry normal-size text (`.notice` 13 px, `.due-pill.soon/.overdue` 10 px, and muted copy on `--surface-soft`), so 4.5:1 applies. They are reported as tracked findings rather than hard failures so the in-flight redesign can close them without blocking CI.
-
-Note for the Orbit Finance branch: the PR #12 palette would move `warning`/`warning-soft` to **4.50:1** (resolved) but `muted`/`surface-soft` to **4.29:1** (still below AA). Keep the muted-on-surface-soft finding open unless that token changes.
+The former findings are closed: `muted` on `surface-soft` is 4.96:1 (light `--muted:#4f6a6d`) and `warning` on `warning-soft` is 4.71:1 (light `--warning:#96610e`). The editor dialog now carries `aria-labelledby="formTitle"`, closing the dialog-name finding. `KNOWN_FINDINGS` is empty, so any new finding fails CI.
 
 ### Theme-token resolution
 
-The audit resolves the effective CSS cascade rather than the first `:root` block: later `:root` declarations win in document order, and in dark mode every `:root` declaration applies (dark media overrides included). This matters because a redesign may append an overriding `:root` after the original palette; a first-block parser would keep reporting the shadowed tokens and hide real contrast regressions. `tests/accessibility.test.mjs` covers both cases. Verified on the current file: the audit output is unchanged, and on a simulated PR #12 override it reports the new `muted`/`surface-soft` at 4.29:1 instead of the stale 4.47:1.
+The audit resolves the effective CSS cascade rather than the first `:root` block: later `:root` declarations win in document order, and in dark mode every `:root` declaration applies (dark media overrides included). This matters because a redesign may append an overriding `:root` after the original palette; a first-block parser would keep reporting the shadowed tokens and hide real contrast regressions. `tests/accessibility.test.mjs` covers both cases. Verified on the current file: the audit measures the Orbit palette, not the shadowed original tokens. A regression test also pins a 4.4962:1 boundary value as a failure, so two-decimal rounding cannot mask a sub-AA ratio.
 
-## Still blocked — device/visual (NOT TESTED)
+## Headless visual verification (this branch)
+
+The built app (`npm run build:web`) was served locally and rendered in a headless browser with seeded demo records (Netflix, Spotify, Adobe, Notion overdue, iCloud+, Duolingo trial ending). Verified visually:
+
+- dashboard Orbit hero with four live service chips and the monthly total;
+- Renewal Radar: 30-day horizon, urgency dots, Today/+7/+30 scale, overdue/soon pills, trial-ending flag;
+- subscription list cards, bottom navigation, and the add/edit dialog with its teal focus ring;
+- light and dark themes at desktop and 360 px;
+- Arabic RTL: header, nav, hero chips, stats, radar scale and dots all mirror; the hero total stays on one line after `white-space:nowrap` and a smaller clamp.
+
+The 360 px and forced-dark pages were throwaway harnesses under `www/` (git-ignored) and are not committed. Screenshots are conversation evidence, not repository files.
+
+## Still blocked — device (NOT TESTED)
 
 These require a phone or emulator and remain owner-gated. They are **not** claimed as passed:
 
-- 360 px visual layout in Arabic (RTL) and English (LTR), light and dark;
-- on-device RTL mirroring of the icon, due pills and dialog layout;
-- real touch-target sizes and spacing on a physical display;
+- physical-device rendering, real touch-target sizes and spacing;
+- on-device RTL mirroring and Arabic font shaping;
 - keyboard/focus traversal and screen-reader announcement order on device;
 - rendered contrast on the target display;
-- screenshots for the release evidence pack.
+- Android build/install and Play Console gates.
 
 ## How to run
 

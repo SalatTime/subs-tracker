@@ -31,3 +31,32 @@ test("visual orbit adds no remote assets or new persistence keys", () => {
   assert.doesNotMatch(orbitCss, /url\(|https?:\/\//i);
   assert.doesNotMatch(app.slice(app.indexOf("function renderFinancialOrbit()"), app.indexOf("function render()")), /localStorage|fetch\(|XMLHttpRequest/);
 });
+
+test("Renewal Radar is a labelled 30-day horizon with a decorative visual track", () => {
+  assert.match(html, /class="feature-panel renewal-radar"/);
+  assert.match(html, /aria-labelledby="radarTitle"/);
+  assert.match(html, /id="radarMarkers"/);
+  assert.match(html, /class="radar" aria-hidden="true"/);
+  assert.match(html, /id="radarToday"/);
+});
+
+test("Renewal Radar is RTL-aware, reduced-motion safe and asset-free", () => {
+  const radarCss = html.slice(html.indexOf(".renewal-radar"), html.indexOf("</style>", html.indexOf(".renewal-radar")));
+  assert.match(radarCss, /inset-inline-start:var\(--pos\)/);
+  assert.match(radarCss, /\[dir="rtl"\] \.radar-track/);
+  assert.match(radarCss, /prefers-reduced-motion:no-preference/);
+  assert.doesNotMatch(radarCss, /url\(|https?:\/\//i);
+  const radarJs = app.slice(app.indexOf("function renderRadar()"), app.indexOf("function setActiveView("));
+  assert.match(radarJs, /remaining <= horizon/);
+  assert.match(radarJs, /Math\.max\(0, Math\.min\(horizon, remaining\)\)/);
+  assert.doesNotMatch(radarJs, /innerHTML|fetch\(|XMLHttpRequest|localStorage/);
+});
+
+test("both light and dark themes define the Orbit palette", () => {
+  assert.match(html, /:root\{color-scheme:light;[^}]*--bg:#eef5f3/i);
+  assert.match(html, /@media\(prefers-color-scheme:dark\)\{:root\{color-scheme:dark;[^}]*--bg:#071d20/i);
+});
+
+test("editor dialog carries an accessible name", () => {
+  assert.match(html, /<dialog id="editor" aria-labelledby="formTitle"/);
+});

@@ -108,7 +108,8 @@ function applyLanguage() {
   "activeLabel": "activeSubscriptions",
   "nextLabel": "nextRenewal",
   "overviewTitle": "overviewTitle",
-  "upcomingTitle": "upcomingTitle",
+  "radarTitle": "renewalRadarTitle",
+  "radarToday": "today",
   "overviewViewAll": "viewAll",
   "homeAdd": "add",
   "listTitle": "subscriptions",
@@ -581,14 +582,39 @@ function renderUpcoming() {
       : "";
     const icon = service ? service.icon : item.name.trim().charAt(0).toUpperCase();
     const cycle = translate(item.cycle === "week" ? "weekly" : item.cycle === "year" ? "yearly" : "monthly", locale);
+    const trialDays = item.trialEndDate ? daysUntil(item.trialEndDate) : null;
+    const trialFlag = trialDays !== null && trialDays >= 0 && trialDays <= 14
+      ? '<small class="trial-flag">' + escapeHtml(translate("calendarTrial", locale)) + ' · ' +
+        escapeHtml(formatDate(item.trialEndDate, { month: "short", day: "numeric" })) + '</small>'
+      : "";
     return '<button class="upcoming-item" type="button" data-upcoming-id="' + escapeHtml(item.id) + '">' +
       '<span class="avatar"' + avatarStyle + '>' + escapeHtml(icon) + '</span>' +
       '<span class="upcoming-main"><b dir="auto">' + escapeHtml(item.name) + '</b><small>' +
-      escapeHtml(cycle) + ' · ' + escapeHtml(formatDate(item.date, { month: "short", day: "numeric" })) + '</small></span>' +
+      escapeHtml(cycle) + ' · ' + escapeHtml(formatDate(item.date, { month: "short", day: "numeric" })) + '</small>' + trialFlag + '</span>' +
       '<span class="upcoming-side"><b>' + escapeHtml(money(item.price, item.currency)) +
       '</b><small><span class="due-pill ' + (remaining < 0 ? "overdue" : remaining <= 3 ? "soon" : "") + '">' +
       escapeHtml(dueText) + '</span></small></span></button>';
   }).join("");
+}
+
+function renderRadar() {
+  const host = $("radarMarkers");
+  if (!host) return;
+  host.replaceChildren();
+  const horizon = 30;
+  const due = items
+    .map((item) => ({ item, remaining: daysUntil(item.date) }))
+    .filter(({ remaining }) => remaining <= horizon)
+    .sort((a, b) => a.remaining - b.remaining);
+  const radar = host.closest(".radar");
+  if (radar) radar.hidden = due.length === 0;
+  for (const { remaining } of due.slice(0, 8)) {
+    const dot = document.createElement("span");
+    const position = Math.max(0, Math.min(horizon, remaining)) / horizon * 100;
+    dot.className = "radar-dot" + (remaining < 0 ? " overdue" : remaining <= 7 ? " soon" : "");
+    dot.style.setProperty("--pos", position + "%");
+    host.append(dot);
+  }
 }
 
 function setActiveView(view) {
@@ -667,6 +693,7 @@ function render() {
     : '<p class="empty">' + escapeHtml(translate("empty", locale)) + "</p>";
 
   renderFinancialOrbit();
+  renderRadar();
   renderUpcoming();
   renderSpendingSnapshot();
   renderSpendingInsights();

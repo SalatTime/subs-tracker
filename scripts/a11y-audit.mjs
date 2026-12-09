@@ -211,11 +211,11 @@ export function audit({ html, appJs = "", swJs = "" }) {
         contrast.push({ theme, fg: pair.fg, bg: pair.bg, kind: pair.kind, ratio: null, required, ok: false });
         continue;
       }
-      const ratio = Number(contrastRatio(fg, bg).toFixed(2));
+      const ratio = contrastRatio(fg, bg);
       const ok = ratio >= required;
       contrast.push({ theme, fg: pair.fg, bg: pair.bg, kind: pair.kind, ratio, required, ok });
       if (!ok && ratio >= UI_CONTRAST_MIN) {
-        findings.push({ id: "contrast-" + theme + "-" + pair.fg + "-on-" + pair.bg, detail: ratio + ":1 below " + required + ":1" });
+        findings.push({ id: "contrast-" + theme + "-" + pair.fg + "-on-" + pair.bg, detail: Number(ratio.toFixed(3)) + ":1 below " + required + ":1" });
       }
     }
   }
@@ -240,7 +240,7 @@ async function main() {
   }
   console.log("\nContrast:");
   for (const entry of result.contrast) {
-    console.log((entry.ok ? "PASS" : "WARN") + "  " + entry.theme + " " + entry.fg + " on " + entry.bg + " = " + entry.ratio + ":1 (need " + entry.required + ")");
+    console.log((entry.ok ? "PASS" : "WARN") + "  " + entry.theme + " " + entry.fg + " on " + entry.bg + " = " + entry.ratio.toFixed(2) + ":1 (need " + entry.required + ")");
   }
   if (result.findings.length) {
     console.log("\nTracked findings:");

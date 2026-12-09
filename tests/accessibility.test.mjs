@@ -15,14 +15,10 @@ import { SUPPORTED_LOCALES, getDirection } from "../src/i18n/messages.mjs";
 const root = path.resolve(import.meta.dirname, "..");
 const read = (file) => readFile(path.join(root, file), "utf8");
 
-// Known gaps that are tracked, not hidden. Fixing one (for example in the Orbit
-// Finance redesign) simply removes it from the audit output; a NEW finding fails
-// the regression guard below until it is documented here.
-const KNOWN_FINDINGS = new Set([
-  "dialog-editor-labelled",
-  "contrast-light-muted-on-surface-soft",
-  "contrast-light-warning-on-warning-soft"
-]);
+// The previously tracked M5 findings are closed by the Orbit Finance + Renewal
+// Radar work (editor dialog label, light muted-on-surface-soft contrast). Any new
+// finding now fails the regression guard below until it is documented here.
+const KNOWN_FINDINGS = new Set();
 
 async function loadAudit() {
   const [html, appJs, swJs] = await Promise.all([read("index.html"), read("src/app.mjs"), read("sw.js")]);
@@ -96,6 +92,17 @@ test("only documented M5 findings remain (regression guard)", async () => {
 test("contrast math matches WCAG reference values", () => {
   assert.equal(contrastRatio("#000000", "#FFFFFF").toFixed(2), "21.00");
   assert.equal(contrastRatio("#FFFFFF", "#FFFFFF").toFixed(2), "1.00");
+});
+
+test("AA contrast is evaluated on the unrounded ratio", async () => {
+  const [html, appJs, swJs] = await Promise.all([read("index.html"), read("src/app.mjs"), read("sw.js")]);
+  const boundary = html.replace("--warning:#96610e;", "--warning:#9a6410;");
+  assert.notEqual(boundary, html, "boundary token must exist in index.html");
+  assert.ok(contrastRatio("#9a6410", "#fff2d4") < TEXT_CONTRAST_MIN, "4.4962:1 must not be treated as AA");
+  const result = audit({ html: boundary, appJs, swJs });
+  const entry = result.contrast.find((item) => item.theme === "light" && item.fg === "warning" && item.bg === "warning-soft");
+  assert.equal(entry.ok, false);
+  assert.ok(result.findings.some((finding) => finding.id === "contrast-light-warning-on-warning-soft"));
 });
 
 test("theme token parsing resolves a later :root override in the light cascade", () => {
