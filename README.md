@@ -60,13 +60,13 @@ Customer installs and all future customer updates must use the **Android release
 5. Paste the complete JSON content from the private signing setup file supplied separately. Do not commit that file or the keystore to this public repository.
 6. Save the secret.
 
-The release workflow reads the secret file `LOPYRA_SIGNING_JSON_SECRET.json`, decodes the keystore only inside the temporary GitHub Actions runner, uses it to sign the APK, and does not upload the keystore as an artifact. The secret file is a private credential bundle: keep an offline backup and never commit it.
+The release workflow reads the `LOPYRA_SIGNING_JSON` repository secret, decodes the keystore only inside the temporary GitHub Actions runner, uses it to sign the APK and AAB, and does not upload the keystore as an artifact. The secret file is a private credential bundle: keep an offline backup and never commit it.
 
-#### Build a customer APK
+#### Build a customer APK and AAB
 
 1. Open https://github.com/SalatTime/subs-tracker/actions/workflows/android-release.yml
-2. Choose **Android release APK** and click **Run workflow** on `main`, or push a version tag such as `v1.0.1`.
-3. Download the `lopyra-release-apk` artifact from the successful run. It contains `app-release.apk`.
+2. Choose **Android release APK and AAB** and click **Run workflow** on `main`, or push a version tag such as `v1.0.1`.
+3. Download the `lopyra-release-apk` artifact from the successful run. It contains `app-release.apk`. The `lopyra-release-aab` artifact contains the signed `app-release.aab` for Play upload.
 
 The workflow reads `release-version.json` and validates that `versionCode` belongs to the `versionName` semantic block. Bump both values deliberately for each release; do not derive `versionCode` from workflow run numbers. Keep the application ID `com.salattime.lopyra` and never replace the signing keystore: both are required for in-place updates.
 
@@ -86,10 +86,12 @@ GitHub Actions runs these tests on pushes and pull requests.
 
 ## Run locally
 
-Serve the PWA over HTTP or HTTPS (service workers do not run from `file://`):
+Serve the PWA over HTTP or HTTPS (service workers do not run from `file://`). Build the staged web assets first; `index.html` loads the bundled `app.js` and the PWA icons from `www/`:
 
 ```bash
-python -m http.server 8000
+npm run build:web
+npm run build:icons
+python -m http.server 8000 --directory www
 ```
 
 Then open `http://localhost:8000`.
