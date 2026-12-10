@@ -75,7 +75,7 @@ test("every directory service resolves to an HTTPS route for provider-website bi
 
 test("narrow editor uses one-column form fields and a two-column service picker", () => {
   assert.match(html, /#editor \.grid\{grid-template-columns:1fr\}/);
-  assert.match(html, /\.service-grid\{grid-template-columns:repeat\(2,minmax\(0,1fr\)\)\}/);
+  assert.match(html, /\.service-grid\{[^}]*grid-template-columns:repeat\(2,minmax\(0,1fr\)\)/);
 });
 
 test("keyboard focus is visible on buttons, links, inputs, selects and summaries", () => {

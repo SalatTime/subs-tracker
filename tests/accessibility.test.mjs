@@ -96,9 +96,9 @@ test("contrast math matches WCAG reference values", () => {
 
 test("AA contrast is evaluated on the unrounded ratio", async () => {
   const [html, appJs, swJs] = await Promise.all([read("index.html"), read("src/app.mjs"), read("sw.js")]);
-  const boundary = html.replace("--warning:#96610e;", "--warning:#9a6410;");
+  const boundary = html.replace("--warning:#9A4A1E;", "--warning:#A65A2E;");
   assert.notEqual(boundary, html, "boundary token must exist in index.html");
-  assert.ok(contrastRatio("#9a6410", "#fff2d4") < TEXT_CONTRAST_MIN, "4.4962:1 must not be treated as AA");
+  assert.ok(contrastRatio("#A65A2E", "#F6E4D6") < TEXT_CONTRAST_MIN, "4.1197:1 must not be treated as AA");
   const result = audit({ html: boundary, appJs, swJs });
   const entry = result.contrast.find((item) => item.theme === "light" && item.fg === "warning" && item.bg === "warning-soft");
   assert.equal(entry.ok, false);

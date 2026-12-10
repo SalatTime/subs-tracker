@@ -150,7 +150,7 @@ test("the only diagnostic copy button is hidden inside the existing Google accou
   assert.equal(occurrences, 1);
   const panelStart = html.indexOf('id="googleAccountPanel"');
   const buttonStart = html.indexOf(buttonId);
-  const panelEnd = html.indexOf("</div></section></section>", panelStart);
+  const panelEnd = html.indexOf("</section>", panelStart);
   assert.ok(panelStart >= 0 && buttonStart > panelStart && buttonStart < panelEnd);
   assert.match(html.slice(buttonStart - 100, buttonStart + 200), /type="button" hidden/);
 });

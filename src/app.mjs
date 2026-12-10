@@ -103,92 +103,92 @@ function applyLanguage() {
   document.documentElement.lang = locale;
   document.documentElement.dir = getDirection(locale);
   const textFields = {
-  "tagline": "tagline",
-  "atlasKicker": "atlasKicker",
-  "atlasSubtitle": "atlasSubtitle",
-  "atlasPlateLabel": "atlasPlateLabel",
-  "atlasScaleLabel": "atlasScaleLabel",
-  "atlasCompassNorth": "atlasCompassNorth",
-  "atlasAddHint": "atlasAddHint",
-  "atlasNextHint": "atlasNextHint",
-  "atlasSpendKicker": "atlasSpendKicker",
-  "atlasRouteKicker": "atlasRouteKicker",
-  "atlasRouteNote": "atlasRouteNote",
-  "atlasReminderKicker": "atlasReminderKicker",
-  "atlasListKicker": "atlasListKicker",
-  "atlasListSubtitle": "atlasListSubtitle",
-  "atlasCalendarKicker": "atlasCalendarKicker",
-  "atlasCalendarSubtitle": "atlasCalendarSubtitle",
-  "atlasInsightsKicker": "atlasInsightsKicker",
-  "atlasInsightsSubtitle": "atlasInsightsSubtitle",
-  "summaryLabel": "monthlySpend",
-  "activeLabel": "activeSubscriptions",
-  "nextLabel": "nextRenewal",
-  "overviewTitle": "overviewTitle",
-  "radarTitle": "renewalRadarTitle",
-  "radarToday": "today",
-  "overviewViewAll": "viewAll",
-  "homeAdd": "add",
-  "listTitle": "listTitle",
-  "add": "add",
-  "calendarPageTitle": "calendarPageTitle",
-  "insightsPageTitle": "insightsPageTitle",
-  "navHome": "navAtlas",
-  "navSubscriptions": "subscriptions",
-  "navCalendar": "calendarTitle",
-  "navInsights": "analyticsTitle",
-  "nameLabel": "serviceName",
-  "suggestionsLabel": "serviceSuggestions",
-  "priceLabel": "price",
-  "currencyLabel": "currency",
-  "cycleLabel": "billingCycle",
-  "dateLabel": "nextRenewalDate",
-  "cycleMonth": "monthly",
-  "cycleYear": "yearly",
-  "cycleWeek": "weekly",
-  "categoryLabel": "categoryLabel",
-  "trialEndLabel": "trialEndLabel",
-  "trialHelper": "trialHelper",
-  "channelLabel": "channelLabel",
-  "channelHelper": "managementChannelUnknown",
-  "managementTitle": "managementTitle",
-  "managementLoginNote": "managementLoginNote",
-  "customLinkSummary": "customLinkSummary",
-  "manageUrlLabel": "manageUrlLabel",
-  "cancelUrlLabel": "cancelUrlLabel",
-  "analyticsTitle": "analyticsTitle",
-  "budgetTitle": "budgetTitle",
-  "budgetAmountLabel": "budgetAmount",
-  "budgetCurrencyLabel": "budgetCurrency",
-  "saveBudget": "budgetSave",
-  "categoryBreakdown": "categoryBreakdown",
-  "currencyNote": "currencyNote",
-  "remindersTitle": "remindersTitle",
-  "remindersDescription": "remindersDescription",
-  "reminderTimeLabel": "reminderTime",
-  "reminderFrequencyLabel": "reminderFrequency",
-  "saveReminderSettings": "reminderSave",
-  "testReminder": "reminderTest",
-  "exactAlarmButton": "reminderPrecise",
-  "googleAccountTitle": "googleAccountTitle",
-  "googleAccountDescription": "googleAccountDescription",
-  "googleSignIn": "googleSignIn",
-  "googleSignOut": "googleSignOut",
-  "googleCancelSignIn": "googleSignInCancel",
-  "googleCopyDiagnosticReport": "googleCopyReport",
-  "welcomeEyebrow": "welcomeEyebrow",
-  "welcomeTitle": "welcomeTitle",
-  "welcomeDescription": "welcomeDescription",
-  "welcomePrivacy": "welcomePrivacy",
-  "welcomeGoogleLabel": "googleSignIn",
-  "welcomeContinueWithoutAccount": "welcomeSkip",
-  "backupTitle": "backupTitle",
-  "backupDescription": "backupDescription",
-  "exportBackup": "backupExport",
-  "chooseBackup": "backupImport",
-  "cancel": "cancel",
-  "saveButton": "save",
-  "deleteSubscription": "deleteSubscription"
+    "skipLink": "skipToContent",
+    "tagline": "tagline",
+    "summaryLabel": "monthlySpend",
+    "activeLabel": "activeSubscriptions",
+    "nextLabel": "nextRenewal",
+    "overviewTitle": "overviewTitle",
+    "upcomingKicker": "upcomingKicker",
+    "upcomingTitle": "upcomingTitle",
+    "overviewViewAll": "viewAll",
+    "homeAdd": "add",
+    "snapshotKicker": "snapshotKicker",
+    "listKicker": "listKicker",
+    "listTitle": "listTitle",
+    "add": "add",
+    "calendarKicker": "calendarKicker",
+    "calendarPageTitle": "calendarPageTitle",
+    "insightsKicker": "insightsKicker",
+    "insightsPageTitle": "insightsPageTitle",
+    "navHome": "navOverview",
+    "navSubscriptions": "navServices",
+    "navCalendar": "navCalendar",
+    "navInsights": "navSpending",
+    "settingsOpen": "settingsTitle",
+    "settingsKicker": "settingsKicker",
+    "settingsTitle": "settingsTitle",
+    "languageTitle": "languageTitle",
+    "languageDescription": "languageDescription",
+    "languageLabel": "languageLabel",
+    "privacyTitle": "privacyTitle",
+    "privacyBody": "privacyBody",
+    "serviceSectionTitle": "serviceSection",
+    "billingSectionTitle": "billingSection",
+    "renewalSectionTitle": "renewalSection",
+    "closeEditor": "close",
+    "ledgerService": "serviceSection",
+    "ledgerNext": "nextPayment",
+    "nameLabel": "serviceName",
+    "suggestionsLabel": "serviceSuggestions",
+    "priceLabel": "price",
+    "currencyLabel": "currency",
+    "cycleLabel": "billingCycle",
+    "dateLabel": "nextRenewalDate",
+    "cycleMonth": "monthly",
+    "cycleYear": "yearly",
+    "cycleWeek": "weekly",
+    "categoryLabel": "categoryLabel",
+    "trialEndLabel": "trialEndLabel",
+    "trialHelper": "trialHelper",
+    "channelLabel": "channelLabel",
+    "managementTitle": "managementTitle",
+    "managementLoginNote": "managementLoginNote",
+    "customLinkSummary": "customLinkSummary",
+    "manageUrlLabel": "manageUrlLabel",
+    "cancelUrlLabel": "cancelUrlLabel",
+    "analyticsTitle": "analyticsTitle",
+    "budgetAmountLabel": "budgetAmount",
+    "budgetCurrencyLabel": "budgetCurrency",
+    "saveBudget": "budgetSave",
+    "categoryBreakdown": "categoryBreakdown",
+    "currencyNote": "currencyNote",
+    "remindersTitle": "remindersTitle",
+    "remindersDescription": "remindersDescription",
+    "reminderTimeLabel": "reminderTime",
+    "reminderFrequencyLabel": "reminderFrequency",
+    "saveReminderSettings": "reminderSave",
+    "testReminder": "reminderTest",
+    "exactAlarmButton": "reminderPrecise",
+    "googleAccountTitle": "googleAccountTitle",
+    "googleAccountDescription": "googleAccountDescription",
+    "googleSignIn": "googleSignIn",
+    "googleSignOut": "googleSignOut",
+    "googleCancelSignIn": "googleSignInCancel",
+    "googleCopyDiagnosticReport": "googleCopyReport",
+    "welcomeEyebrow": "welcomeEyebrow",
+    "welcomeTitle": "welcomeTitle",
+    "welcomeDescription": "welcomeDescription",
+    "welcomePrivacy": "welcomePrivacy",
+    "welcomeGoogleLabel": "googleSignIn",
+    "welcomeContinueWithoutAccount": "welcomeSkip",
+    "backupTitle": "backupTitle",
+    "backupDescription": "backupDescription",
+    "exportBackup": "backupExport",
+    "chooseBackup": "backupImport",
+    "cancel": "cancel",
+    "saveButton": "save",
+    "deleteSubscription": "deleteSubscription"
 };
   for (const [id, key] of Object.entries(textFields)) {
     const element = $(id);
@@ -198,8 +198,8 @@ function applyLanguage() {
   $("serviceSearch").placeholder = translate("serviceSearchPlaceholder", locale);
   $("serviceSearch").setAttribute("aria-label", translate("serviceSearchLabel", locale));
   $("serviceOptions").setAttribute("aria-label", translate("serviceSuggestions", locale));
-  $("atlasMap").setAttribute("aria-label", translate("atlasMapLabel", locale));
   $("bottomNav").setAttribute("aria-label", translate("navigationLabel", locale));
+  $("overviewPeriod").textContent = new Date().toLocaleDateString(getIntlLocale(locale), { month: "long", year: "numeric" });
   $("language").value = locale;
   $("language").setAttribute("aria-label", translate("languageLabel", locale));
   const frequencyLabels = {
@@ -537,8 +537,13 @@ function renderCalendar() {
       dateEvents.length ? "has-events" : "",
       dateEvents.some((event) => event.kind === "trial") ? "has-trial" : ""
     ].filter(Boolean).join(" ");
+    const eventLabel = dateEvents.length
+      ? " · " + translate("calendarItemCount", locale).replace("{count}", dateEvents.length)
+      : "";
+    const label = formatDate(date, { weekday: "long", month: "long", day: "numeric" }) + eventLabel;
     return '<button type="button" class="' + classes + '" data-calendar-date="' + date +
-      '" aria-pressed="' + String(date === selectedCalendarDate) + '">' +
+      '" aria-label="' + escapeHtml(label) + '" aria-pressed="' + String(date === selectedCalendarDate) + '"' +
+      (date === today ? ' aria-current="date"' : "") + ">" +
       String(Number(date.slice(8, 10))) + "</button>";
   }).join("");
 
@@ -578,99 +583,65 @@ function renderReminderStatus() {
 }
 
 
+function dueState(date) {
+  const remaining = daysUntil(date);
+  if (remaining < 0) return { text: translate("overdue", locale), className: "due-overdue" };
+  if (remaining === 0) return { text: translate("today", locale), className: "due-soon" };
+  if (remaining === 1) return { text: translate("tomorrow", locale), className: "due-soon" };
+  return {
+    text: translate("inDays", locale).replace("{days}", remaining),
+    className: remaining <= 3 ? "due-soon" : ""
+  };
+}
+
+function cycleText(cycle) {
+  return translate(cycle === "week" ? "weekly" : cycle === "year" ? "yearly" : "monthly", locale);
+}
+
 function renderUpcoming() {
   const target = $("upcomingList");
-  const sorted = [...items].sort((a, b) => a.date.localeCompare(b.date)).slice(0, 3);
+  const sorted = [...items].sort((a, b) => a.date.localeCompare(b.date)).slice(0, 4);
   if (!sorted.length) {
-    target.innerHTML = '<p class="inline-empty">' + escapeHtml(translate("noUpcoming", locale)) + "</p>";
+    target.innerHTML = '<p class="section-note">' + escapeHtml(translate("noUpcoming", locale)) + "</p>";
     return;
   }
   target.innerHTML = sorted.map((item) => {
-    const remaining = daysUntil(item.date);
-    const dueText = remaining < 0
-      ? translate("overdue", locale)
-      : remaining === 0
-        ? translate("today", locale)
-        : remaining === 1
-          ? translate("tomorrow", locale)
-          : remaining + " " + translate("days", locale);
-    const service = serviceForName(item.name);
-    const avatarStyle = service
-      ? ' style="--service-color:' + service.color + ';--service-icon-color:' + (service.iconColor || "#ffffff") + '"'
-      : "";
-    const icon = service ? service.icon : item.name.trim().charAt(0).toUpperCase();
-    const cycle = translate(item.cycle === "week" ? "weekly" : item.cycle === "year" ? "yearly" : "monthly", locale);
+    const due = dueState(item.date);
     const trialDays = item.trialEndDate ? daysUntil(item.trialEndDate) : null;
     const trialFlag = trialDays !== null && trialDays >= 0 && trialDays <= 14
-      ? '<small class="trial-flag">' + escapeHtml(translate("calendarTrial", locale)) + ' · ' +
-        escapeHtml(formatDate(item.trialEndDate, { month: "short", day: "numeric" })) + '</small>'
+      ? '<span class="trial-flag">' + escapeHtml(translate("calendarTrial", locale)) + ' · ' +
+        escapeHtml(formatDate(item.trialEndDate, { month: "short", day: "numeric" })) + '</span>'
       : "";
     return '<button class="upcoming-item" type="button" data-upcoming-id="' + escapeHtml(item.id) + '">' +
-      '<span class="avatar"' + avatarStyle + '>' + escapeHtml(icon) + '</span>' +
+      '<span class="date-gutter"><b>' + escapeHtml(formatDate(item.date, { day: "2-digit" })) + '</b><small>' +
+      escapeHtml(formatDate(item.date, { month: "short" })) + '</small></span>' +
       '<span class="upcoming-main"><b dir="auto">' + escapeHtml(item.name) + '</b><small>' +
-      escapeHtml(cycle) + ' · ' + escapeHtml(formatDate(item.date, { month: "short", day: "numeric" })) + '</small>' + trialFlag + '</span>' +
+      escapeHtml(cycleText(item.cycle)) + ' · ' + escapeHtml(translate(categoryKey(effectiveCategory(item)), locale)) +
+      '</small>' + trialFlag + '</span>' +
       '<span class="upcoming-side"><b>' + escapeHtml(money(item.price, item.currency)) +
-      '</b><small><span class="due-pill ' + (remaining < 0 ? "overdue" : remaining <= 3 ? "soon" : "") + '">' +
-      escapeHtml(dueText) + '</span></small></span></button>';
+      '</b><small class="' + due.className + '">' + escapeHtml(due.text) + '</small></span></button>';
   }).join("");
 }
 
-function renderRadar() {
-  const host = $("radarMarkers");
-  if (!host) return;
-  host.replaceChildren();
-  const horizon = 30;
-  const due = items
-    .map((item) => ({ item, remaining: daysUntil(item.date) }))
-    .filter(({ remaining }) => remaining <= horizon)
-    .sort((a, b) => a.remaining - b.remaining);
-  const radar = host.closest(".radar");
-  if (radar) radar.hidden = due.length === 0;
-  for (const { remaining } of due.slice(0, 8)) {
-    const dot = document.createElement("span");
-    const position = Math.max(0, Math.min(horizon, remaining)) / horizon * 100;
-    dot.className = "radar-dot" + (remaining < 0 ? " overdue" : remaining <= 7 ? " soon" : "");
-    dot.style.setProperty("--pos", position + "%");
-    host.append(dot);
-  }
-}
-
 function setActiveView(view) {
-  const views = { overview: "overviewView", subscriptions: "subscriptionsView", calendar: "calendarView", insights: "insightsView" };
+  const views = {
+    overview: "overviewView",
+    subscriptions: "subscriptionsView",
+    calendar: "calendarView",
+    insights: "insightsView",
+    settings: "settingsView"
+  };
   const active = views[view] ? view : "overview";
   const targetId = views[active];
   for (const id of Object.values(views)) $(id).hidden = id !== targetId;
-  for (const button of $("bottomNav").querySelectorAll("[data-view]")) {
+  for (const button of document.querySelectorAll("[data-view]")) {
     if (button.dataset.view === active) button.setAttribute("aria-current", "page");
     else button.removeAttribute("aria-current");
   }
-  window.scrollTo({ top: 0, behavior: "smooth" });
+  const reduceMotion = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+  window.scrollTo({ top: 0, behavior: reduceMotion ? "auto" : "smooth" });
 }
 
-function renderFinancialOrbit() {
-  const host = $("orbitItems");
-  if (!host) return;
-  host.replaceChildren();
-  const visible = [...items].sort((a, b) => a.date.localeCompare(b.date)).slice(0, 4);
-  for (const [index, item] of visible.entries()) {
-    const node = document.createElement("div");
-    node.className = "atlas-marker";
-    node.dataset.destination = String(index + 1).padStart(2, "0");
-    const pin = document.createElement("span");
-    pin.className = "atlas-pin";
-    pin.setAttribute("aria-hidden", "true");
-    const copy = document.createElement("span");
-    copy.className = "atlas-marker-copy";
-    const name = document.createElement("b");
-    name.textContent = item.name;
-    name.dir = "auto";
-    const amount = document.createElement("small");
-    amount.textContent = money(item.price, item.currency);
-    copy.append(name, amount);
-    node.append(pin, copy);
-    host.append(node);
-  }
-}
 function render() {
   const totals = new Map();
   for (const item of items) {
@@ -678,45 +649,37 @@ function render() {
   }
   $("monthly").textContent = totals.size
     ? [...totals.entries()].map(([currency, total]) => money(total, currency)).join("\n")
-    : money(0, "DZD");
+    : money(0, budget.currency || "DZD");
   $("count").textContent = String(items.length);
 
   const sorted = [...items].sort((a, b) => a.date.localeCompare(b.date));
   $("next").textContent = sorted.length
     ? formatDate(sorted[0].date, { month: "short", day: "numeric" })
     : "—";
+  $("listKicker").textContent = translate("subscriptionCount", locale).replace("{count}", sorted.length);
 
   $("list").innerHTML = sorted.length
     ? sorted.map((item) => {
-        const remaining = daysUntil(item.date);
-        const dueText = remaining < 0
-          ? translate("overdue", locale)
-          : remaining === 0
-            ? translate("today", locale)
-            : remaining === 1
-              ? translate("tomorrow", locale)
-              : remaining + " " + translate("days", locale);
-        const cycleText = translate(item.cycle === "week" ? "weekly" : item.cycle === "year" ? "yearly" : "monthly", locale);
+        const due = dueState(item.date);
         const serviceIcon = serviceForName(item.name);
-        const avatarStyle = serviceIcon
-          ? ' style="--service-color:' + serviceIcon.color + ';--service-icon-color:' + (serviceIcon.iconColor || "#ffffff") + '"'
+        const markStyle = serviceIcon
+          ? ' style="--service-color:' + serviceIcon.color + '"'
           : "";
         const trial = item.trialEndDate
-          ? '<small>' + escapeHtml(translate("calendarTrial", locale)) + ": " + escapeHtml(formatDate(item.trialEndDate)) + "</small>"
+          ? '<small class="item-trial">' + escapeHtml(translate("calendarTrial", locale)) + " · " + escapeHtml(formatDate(item.trialEndDate, { month: "short", day: "numeric" })) + "</small>"
           : "";
-        return '<button class="item" data-id="' + escapeHtml(item.id) + '"><span class="avatar"' + avatarStyle + ">" +
+        return '<button class="item" data-id="' + escapeHtml(item.id) + '">' +
+          '<span class="item-mark"' + markStyle + ">" +
           escapeHtml(serviceIcon ? serviceIcon.icon : item.name.trim().charAt(0).toUpperCase()) +
-          '</span><span class="details"><b dir="auto">' + escapeHtml(item.name) + "</b><small>" +
-          escapeHtml(money(item.price, item.currency)) + " / " + escapeHtml(cycleText) +
-          " · " + escapeHtml(translate(categoryKey(effectiveCategory(item)), locale)) +
-          "</small>" + trial + '</span><span class="due ' + (remaining <= 3 ? "soon" : "") + '">' +
-          escapeHtml(dueText) + "<small>" + escapeHtml(formatDate(item.date)) +
-          "</small></span></button>";
+          '</span><span class="item-main"><b dir="auto">' + escapeHtml(item.name) + "</b><small>" +
+          escapeHtml(cycleText(item.cycle)) + " · " + escapeHtml(formatDate(item.date, { month: "short", day: "numeric" })) +
+          "</small>" + trial + '</span><span class="item-side"><b>' + escapeHtml(money(item.price, item.currency)) +
+          '</b><small class="' + due.className + '">' + escapeHtml(due.text) + "</small></span></button>";
       }).join("")
-    : '<p class="empty">' + escapeHtml(translate("empty", locale)) + "</p>";
+    : '<div class="empty-state"><p class="empty-figure">0</p><h2>' + escapeHtml(translate("emptyTitle", locale)) +
+      '</h2><p>' + escapeHtml(translate("emptyBody", locale)) + '</p><button class="button primary" type="button" data-empty-add>' +
+      escapeHtml(translate("addFirst", locale)) + "</button></div>";
 
-  renderFinancialOrbit();
-  renderRadar();
   renderUpcoming();
   renderSpendingSnapshot();
   renderSpendingInsights();
@@ -806,7 +769,7 @@ function openEditor(item) {
 $("add").addEventListener("click", () => openEditor());
 $("homeAdd").addEventListener("click", () => openEditor());
 $("overviewViewAll").addEventListener("click", () => setActiveView("subscriptions"));
-for (const button of $("bottomNav").querySelectorAll("[data-view]")) {
+for (const button of document.querySelectorAll("[data-view]")) {
   button.addEventListener("click", () => setActiveView(button.dataset.view));
 }
 $("upcomingList").addEventListener("click", (event) => {
@@ -855,6 +818,7 @@ $("language").addEventListener("change", () => {
 });
 
 $("cancel").addEventListener("click", () => $("editor").close());
+$("closeEditor").addEventListener("click", () => $("editor").close());
 
 $("deleteSubscription").addEventListener("click", () => {
   if (editing === null) return;
@@ -929,6 +893,10 @@ $("form").addEventListener("submit", async (event) => {
 });
 
 $("list").addEventListener("click", (event) => {
+  if (event.target.closest("[data-empty-add]")) {
+    openEditor();
+    return;
+  }
   const button = event.target.closest("[data-id]");
   if (!button) return;
   const item = items.find((candidate) => candidate.id === button.dataset.id);
