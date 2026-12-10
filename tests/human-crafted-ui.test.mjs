@@ -19,18 +19,28 @@ test("the primary screen is a statement-ledger composition, not a map or orbit",
   assert.doesNotMatch(app, /renderFinancialOrbit|renderRadar|atlas-marker/);
 });
 
-test("the effective theme is warm paper, green ink and a single signal colour", () => {
+test("the effective theme is warm ivory, near-black ink and a single orange accent", () => {
   const { light, dark } = parseThemeTokens(html);
-  assert.equal(light.bg, "#F4F1E8");
-  assert.equal(light.surface, "#FBF9F3");
-  assert.equal(light.ink, "#1C1F1A");
-  assert.equal(light.accent, "#1F5C46");
-  assert.equal(light.warning, "#9A4A1E");
-  assert.equal(dark.bg, "#131714");
-  assert.equal(dark.ink, "#ECE8DC");
-  assert.equal(dark.accent, "#9BC8AC");
-  assert.equal(dark.warning, "#E0A36A");
+  assert.equal(light.bg, "#FAF5EB");
+  assert.equal(light.surface, "#FFFCF6");
+  assert.equal(light.ink, "#131313");
+  assert.equal(light.accent, "#F55C14");
+  assert.equal(light["accent-text"], "#B03D08");
+  assert.equal(light.warning, "#B03D08");
+  assert.equal(dark.bg, "#131313");
+  assert.equal(dark.ink, "#FAF5EB");
+  assert.equal(dark.accent, "#F55C14");
+  assert.equal(dark["accent-text"], "#FF8A4C");
+  assert.equal(dark.warning, "#FF8A4C");
   assert.doesNotMatch(html, /--hero-a|linear-gradient|radial-gradient|backdrop-filter/);
+});
+
+test("the interface uses a rounded system sans stack and no serif display face", () => {
+  assert.match(html, /--display:ui-rounded/);
+  assert.match(html, /--sans:ui-rounded/);
+  assert.doesNotMatch(html, /ui-serif|Iowan|Palatino|Georgia/);
+  assert.doesNotMatch(html, /@font-face|fonts\.googleapis|fonts\.gstatic/);
+  assert.match(html, /--radius:14px/);
 });
 
 test("renewal rows are date-gutter ledger entries with text due states", () => {

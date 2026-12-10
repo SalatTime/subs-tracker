@@ -21,7 +21,8 @@ export const THEME_PAIRS = Object.freeze([
   { fg: "muted", bg: "bg", kind: "text" },
   { fg: "warning", bg: "surface", kind: "text" },
   { fg: "positive", bg: "surface", kind: "text" },
-  { fg: "accent", bg: "surface", kind: "text" },
+  { fg: "accent-text", bg: "surface", kind: "text" },
+  { fg: "accent-text", bg: "bg", kind: "text" },
   { fg: "accent-ink", bg: "accent", kind: "text" },
   { fg: "muted", bg: "surface-soft", kind: "soft" },
   { fg: "warning", bg: "warning-soft", kind: "soft" }
