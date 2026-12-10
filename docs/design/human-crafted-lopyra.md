@@ -185,6 +185,10 @@ Synthetic records only; no device or Android screenshots are claimed.
 | --- | --- |
 | ![After, English, dark, 390](evidence/after-overview-en-dark-390.png) | ![After, Arabic, light, 390](evidence/after-overview-ar-light-390.png) |
 
+| Before, English, light, 360 | After, English, light, 360 |
+| --- | --- |
+| ![Before, English, light, 360](evidence/before-overview-en-light-360.png) | ![After, English, light, 360](evidence/after-overview-en-light-360.png) |
+
 | Arabic subscriptions, dark, 390 | Arabic calendar, light, 390 |
 | --- | --- |
 | ![Arabic subscriptions, dark, 390](evidence/after-subscriptions-ar-dark-390.png) | ![Arabic calendar, light, 390](evidence/after-calendar-ar-light-390.png) |
