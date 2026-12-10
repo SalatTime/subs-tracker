@@ -1,7 +1,9 @@
 # Lopyra — Orbit Finance visual redesign
 
-Status: implementation brief for an isolated visual redesign branch  
-Base candidate: `integration/lopyra-1.0.84-candidate`  
+> Superseded. This brief records the earlier Orbit Finance direction. The shipped design direction is **The Ledger**, documented in `docs/design/human-crafted-lopyra.md`; do not use the orbit/radar metaphors in new work.
+
+Status: historical implementation brief
+Base candidate: `integration/lopyra-1.0.84-candidate`
 Base SHA: `37ae37e04b4b01d65c0cf09b35e0131cd53012e3`
 
 ## Product direction
