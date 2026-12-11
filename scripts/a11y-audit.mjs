@@ -25,7 +25,12 @@ export const THEME_PAIRS = Object.freeze([
   { fg: "accent-text", bg: "bg", kind: "text" },
   { fg: "accent-ink", bg: "accent", kind: "text" },
   { fg: "muted", bg: "surface-soft", kind: "soft" },
-  { fg: "warning", bg: "warning-soft", kind: "soft" }
+  { fg: "warning", bg: "warning-soft", kind: "soft" },
+  { fg: "card-ink", bg: "card", kind: "text" },
+  { fg: "card-muted", bg: "card", kind: "text" },
+  { fg: "card-accent", bg: "card", kind: "text" },
+  { fg: "card-warning", bg: "card", kind: "text" },
+  { fg: "accent-ink", bg: "card-accent", kind: "text" }
 ]);
 
 function expandHex(hex) {

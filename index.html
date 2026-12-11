@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#FAF5EB" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#FF9B59" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#131313" media="(prefers-color-scheme: dark)">
 <meta name="description" content="Lopyra helps you track subscriptions, recurring bills, free trials, budgets and renewal dates.">
 <meta name="lopyra-google-web-client-id" content="">
@@ -13,25 +13,32 @@
 <style>
 :root{
   color-scheme:light;
-  --bg:#FAF5EB;
+  --bg:#FF9B59;
   --surface:#FFFCF6;
-  --surface-soft:#F2EBDC;
+  --surface-soft:#FFD0AD;
+  --card:#171717;
+  --card-ink:#FAF5EB;
+  --card-muted:#BDB5A8;
+  --card-line:#33302B;
+  --card-accent:#FF9B59;
+  --card-warning:#FF9B59;
   --ink:#131313;
-  --muted:#5C564E;
-  --line:#E4DBC8;
-  --line-strong:#C9BEA8;
+  --muted:#4A2A16;
+  --line:rgba(19,19,19,.24);
+  --line-strong:rgba(19,19,19,.38);
   --accent:#F55C14;
-  --accent-text:#B03D08;
+  --accent-text:#3A1F10;
   --accent-ink:#131313;
-  --accent-soft:#FDE7D9;
-  --positive:#2E2A24;
-  --positive-soft:#EDE5D5;
+  --accent-soft:#FFD0AD;
+  --positive:#131313;
+  --positive-soft:#FFD0AD;
   --warning:#B03D08;
   --warning-soft:#FCE7D8;
   --display:ui-rounded,"SF Pro Rounded","Segoe UI Variable Display","Segoe UI",system-ui,-apple-system,"Helvetica Neue",Arial,sans-serif;
   --sans:ui-rounded,"SF Pro Rounded","Segoe UI Variable Text","Segoe UI",system-ui,-apple-system,"Helvetica Neue",Arial,sans-serif;
   --page:1120px;
   --radius:14px;
+  --radius-lg:28px;
 }
 @media(prefers-color-scheme:dark){
   :root{
@@ -39,6 +46,12 @@
     --bg:#131313;
     --surface:#1C1C1C;
     --surface-soft:#262626;
+    --card:#171717;
+    --card-ink:#FAF5EB;
+    --card-muted:#BDB5A8;
+    --card-line:#33302B;
+    --card-accent:#FF9B59;
+    --card-warning:#FF9B59;
     --ink:#FAF5EB;
     --muted:#BDB5A8;
     --line:#33302B;
@@ -342,6 +355,17 @@ dialog{border-radius:calc(var(--radius) + 6px)}
   .statement-meta{display:grid;gap:1px}
   .statement-meta .meta-next:before{content:none}
 }
+@media(max-width:560px){
+  .masthead-inner{padding:18px 18px 12px}
+  .page-head{margin-bottom:14px}
+  .page-head h1{font-size:clamp(32px,8.4vw,40px);line-height:1.02;letter-spacing:-.03em}
+  .statement{padding:20px 18px;border-radius:24px}
+  .statement-total{font-size:clamp(26px,8.8vw,42px);line-height:1.02;letter-spacing:-.03em;white-space:nowrap}
+  .statement-meta{margin-top:12px;gap:10px;flex-wrap:wrap}
+  .category-cards{margin-top:20px}
+  .category-cards-head h2{font-size:20px}
+  .category-card{border-radius:22px}
+}
 @media(max-width:380px){
   .masthead-inner{padding:18px 16px 14px}
   main{padding-inline:16px}
@@ -356,6 +380,235 @@ dialog{border-radius:calc(var(--radius) + 6px)}
   .calendar-day{min-height:44px}
 }
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}}
+
+/* Lopyra Orange Shift — Figma Home 5:23, Add Subscription 5:88, Activity 5:159 */
+body{background:var(--bg);letter-spacing:.005em}
+.masthead{border-bottom:1px solid var(--line)}
+.masthead-inner{padding:22px 20px 14px}
+.wordmark{color:var(--ink);font-weight:800;letter-spacing:-.03em}
+.tagline,.settings-link{color:var(--muted)}
+.text-action{color:var(--muted)}
+.text-action:hover{color:var(--ink)}
+.text-action.accent{color:var(--accent-text)}
+.page-head{margin-bottom:18px}
+.page-head h1,.section-head h2,.section-title,.settings-section h2,.dialog-head h2,.calendar-month,.welcome-title,.welcome-wordmark,.empty-state h2,.category-block h3{color:var(--ink);font-weight:800;letter-spacing:-.025em}
+.kicker,.statement-label,.form-section-title,.management-links h3,.snapshot-group-label,.category-currency{color:var(--accent-text)}
+main{padding-bottom:calc(112px + env(safe-area-inset-bottom))}
+.view{padding-top:22px}
+
+/* Home hero statement */
+.statement{background:var(--card);border:1px solid var(--card-line);border-radius:var(--radius-lg);padding:26px 24px;color:var(--card-ink);margin-top:0}
+.statement-label{color:var(--card-muted)}
+.statement-total{color:var(--card-ink);font-weight:800}
+.statement-meta{color:var(--card-muted)}
+.statement-meta b{color:var(--card-ink)}
+.statement-meta .meta-next:before{color:var(--card-line)}
+
+/* Category shortcuts, add CTA and home cards */
+.category-cards{margin-top:26px}
+.category-cards-head{display:flex;align-items:flex-end;justify-content:space-between;gap:14px;margin-bottom:10px}
+.category-cards-head h2{font-family:var(--display);font-size:22px;font-weight:800;letter-spacing:-.02em;color:var(--ink)}
+.category-card-grid{display:grid;grid-template-columns:1.12fr .88fr;gap:12px}
+.category-card{display:flex;flex-direction:column;align-items:flex-start;justify-content:space-between;gap:18px;min-height:132px;padding:16px;border:1px solid var(--card-line);border-radius:24px;background:var(--card);color:var(--card-ink);text-align:start;transition:border-color .15s ease,transform .1s ease}
+.category-card:nth-child(1),.category-card:nth-child(4){min-height:150px}
+.category-card:hover{border-color:var(--card-accent)}
+.category-card:active{transform:translateY(1px)}
+.category-copy strong{display:block;color:var(--card-ink);font-size:15px;font-weight:800;letter-spacing:-.01em;line-height:1.2;overflow-wrap:anywhere}
+.category-copy small{display:block;margin-top:3px;color:var(--card-muted);font-size:11px;font-weight:600;line-height:1.35}
+.category-icon{width:46px;height:46px;flex:0 0 46px}
+.add-cta{display:flex;align-items:center;gap:14px;width:100%;margin-top:14px;padding:16px 18px;border:1px solid var(--card-line);border-radius:24px;background:var(--card);color:var(--card-ink);text-align:start;font-family:var(--display);font-size:17px;font-weight:800;letter-spacing:-.01em;line-height:1.25;transition:border-color .15s ease}
+.add-cta:hover{border-color:var(--card-accent)}
+.add-cta:active{transform:translateY(1px)}
+.add-cta-plus{display:grid;width:40px;height:40px;flex:0 0 40px;place-items:center;border-radius:13px;background:var(--card-accent);color:var(--accent-ink);font-size:25px;line-height:1;font-weight:600}
+.overview-grid{margin-top:26px}
+
+/* Large black surfaces */
+.section{background:var(--card);border:1px solid var(--card-line);border-radius:var(--radius-lg);padding:18px 18px 10px;color:var(--card-ink)}
+.section .section-head h2,.section .section-title,.section h2,.section h3,.section .snapshot-total,.section .snapshot-category-head strong,.section .category-head strong,.section .snapshot-budget-heading strong{color:var(--card-ink)}
+.section .kicker,.section .section-note,.section .snapshot-currency-code,.section .snapshot-group-label,.section .snapshot-category-amount,.section .snapshot-empty,.section .snapshot-budget-feedback,.section .budget-status,.section .muted-copy,.section .category-head span,.section .category-currency,.section label{color:var(--card-muted)}
+.section .text-action{color:var(--card-accent)}
+.section .text-action:hover{color:var(--card-ink)}
+.section .snapshot-category-track,.section .progress-track,.section .category-track,.section .snapshot-budget{border-color:var(--card-line)}
+.section .snapshot-category-track,.section .progress-track,.section .category-track{background:var(--card-line)}
+.section .snapshot-fill,.section .progress-fill,.section .category-fill{background:var(--card-accent)}
+.section .progress-fill.over{background:var(--card-warning)}
+.section .snapshot-budget{border-top:1px solid var(--card-line)}
+.section .category-row{border-bottom:1px solid var(--card-line)}
+.section input,.section select{border-color:var(--card-line);background:var(--surface);color:var(--ink)}
+.section input:hover,.section select:hover,.section input:focus-visible,.section select:focus-visible{border-color:var(--card-accent)}
+.section .button.secondary{border-color:var(--card-line);background:transparent;color:var(--card-ink)}
+.section .button.secondary:hover{border-color:var(--card-accent);background:rgba(255,155,89,.12);color:var(--card-accent)}
+
+/* Ledger rows */
+.ledger-head{color:var(--muted);border-bottom:1px solid var(--line-strong)}
+.upcoming-item,.item{grid-template-columns:44px minmax(0,1fr) auto;gap:12px;padding:12px 14px;margin-top:10px;border:1px solid var(--card-line);border-radius:18px;background:var(--card);color:var(--card-ink);border-bottom:1px solid var(--card-line)}
+.upcoming-item:hover,.item:hover{background:color-mix(in srgb,var(--card) 92%,var(--card-accent));border-color:var(--card-accent)}
+.upcoming-item:last-child,.item:last-child{border-bottom:1px solid var(--card-line)}
+.upcoming-main b,.item-main b,.upcoming-side b,.item-side b{color:var(--card-ink)}
+.upcoming-main small,.upcoming-side small,.item-main small,.item-side small{color:var(--card-muted)}
+.due-soon,.due-overdue{color:var(--card-warning)!important}
+.trial-flag,.item-main .item-trial{color:var(--card-warning)}
+.item-mark,.service-icon,.service-mark{display:grid;width:44px;height:44px;flex:0 0 44px;place-items:center;overflow:hidden;border:0;border-radius:12px;background:var(--service-color,var(--accent));color:var(--service-icon-color,#fff);font-size:14px;font-weight:800;line-height:1;text-align:center}
+.item-mark,.service-icon{width:44px;height:44px}
+.service-mark--asset,.item-mark--asset,.service-icon--asset{background:transparent}
+.service-mark img,.item-mark img,.service-icon img{display:block;width:100%;height:100%;object-fit:contain}
+.item-main .item-trial{display:block;margin-top:2px}
+.empty-state{border-top:1px solid var(--line-strong)}
+.empty-figure{color:var(--accent-text)}
+.empty-state h2{color:var(--ink)}
+.empty-state p{color:var(--muted)}
+
+/* Calendar */
+.calendar-sheet{background:var(--card);border:1px solid var(--card-line);border-radius:var(--radius-lg);padding:18px;color:var(--card-ink)}
+.calendar-month{color:var(--card-ink)}
+.calendar-weekday{color:var(--card-muted);border-bottom-color:var(--card-line)}
+.calendar-day{color:var(--card-ink);border-bottom-color:var(--card-line)}
+.calendar-day:hover{background:rgba(255,155,89,.16);color:var(--card-accent)}
+.calendar-day.outside{color:var(--card-muted)}
+.calendar-day.selected{background:var(--card-accent);color:var(--accent-ink)}
+.calendar-day.today{box-shadow:inset 0 -2px 0 var(--card-accent)}
+.calendar-day.has-events:after{background:var(--card-accent)}
+.calendar-day.has-trial:after{background:var(--card-warning)}
+.calendar-day.selected:after{background:var(--accent-ink)}
+.calendar-nav{border-color:var(--card-line);background:transparent;color:var(--card-ink)}
+.calendar-nav:hover{border-color:var(--card-accent);color:var(--card-accent)}
+.calendar-events .muted-copy{color:var(--card-muted)}
+.calendar-event{border-bottom-color:var(--card-line);color:var(--card-ink)}
+.calendar-event-meta{color:var(--card-muted)}
+.event-mark{background:var(--card-accent)}
+.event-mark.trial{background:var(--card-warning)}
+
+/* Activity */
+.activity-hero{background:var(--card);border:1px solid var(--card-line);border-radius:var(--radius-lg);padding:24px;color:var(--card-ink)}
+.activity-label{color:var(--card-muted);font-size:11px;font-weight:700;letter-spacing:.08em;line-height:1.3;text-transform:uppercase}
+.activity-total{margin-top:8px;font-family:var(--display);font-size:clamp(38px,9vw,54px);font-weight:800;letter-spacing:-.04em;line-height:1;font-variant-numeric:tabular-nums;white-space:pre-line;overflow-wrap:anywhere}
+.activity-pill{display:inline-flex;margin-top:16px;padding:8px 14px;border-radius:999px;background:var(--card-accent);color:var(--accent-ink);font-size:12px;font-weight:800;line-height:1.2}
+.activity-block{margin-top:28px}
+.activity-block-head{margin-bottom:0}
+.activity-block-head h2{font-family:var(--display);font-size:24px;font-weight:800;letter-spacing:-.02em;color:var(--ink)}
+.activity-list{display:grid;gap:10px;margin-top:12px}
+.activity-item{display:grid;grid-template-columns:44px minmax(0,1fr) auto;gap:12px;align-items:center;padding:12px 14px;border:1px solid var(--card-line);border-radius:18px;background:var(--card);color:var(--card-ink)}
+.activity-copy{min-width:0}
+.activity-copy strong{display:block;overflow:hidden;color:var(--card-ink);font-size:14px;font-weight:700;line-height:1.3;text-overflow:ellipsis;white-space:nowrap}
+.activity-copy small{display:block;margin-top:2px;color:var(--card-muted);font-size:11px;line-height:1.4}
+.activity-amount{text-align:end}
+.activity-amount b{display:block;color:var(--card-ink);font-size:14px;font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap}
+.activity-amount small{display:block;margin-top:2px;color:var(--card-muted);font-size:11px;line-height:1.4;white-space:nowrap}
+.activity-empty{padding:6px 0 2px;color:var(--ink);font-size:13px;line-height:1.6}
+
+/* Settings cards */
+.settings-grid{gap:14px}
+.settings-section{background:var(--card);border:1px solid var(--card-line);border-radius:var(--radius-lg);padding:20px;color:var(--card-ink)}
+.settings-section h2,.settings-section strong{color:var(--card-ink)}
+.settings-section .section-note,.settings-section label,.settings-section p,.settings-section small,.settings-section .budget-status,.settings-section .section-note{color:var(--card-muted)}
+.settings-section .button.secondary{border-color:var(--card-line);background:transparent;color:var(--card-ink)}
+.settings-section .button.secondary:hover{border-color:var(--card-accent);background:rgba(255,155,89,.12);color:var(--card-accent)}
+.settings-section .button.danger{border-color:color-mix(in srgb,var(--card-warning) 55%,var(--card-line));color:var(--card-warning)}
+.settings-section .button.danger:hover{background:rgba(255,155,89,.12)}
+.settings-section .google-mark{background:var(--card-accent);color:var(--accent-ink);border:0}
+.settings-section .google-account-profile{border-top-color:var(--card-line)}
+.settings-section .google-account-profile img{background:var(--surface-soft)}
+.settings-section input,.settings-section select{border-color:var(--card-line);background:var(--surface);color:var(--ink)}
+.settings-section input:hover,.settings-section select:hover,.settings-section input:focus-visible,.settings-section select:focus-visible{border-color:var(--card-accent)}
+.settings-section .reminder-settings{border-top-color:var(--card-line)}
+
+/* Dialogs: the Add Subscription surface follows the Figma orange screen */
+dialog{background:var(--bg);border:1px solid var(--line-strong);border-radius:var(--radius-lg);color:var(--ink);box-shadow:0 28px 70px rgba(19,19,19,.36)}
+dialog::backdrop{background:rgba(19,19,19,.66)}
+.dialog-head,.dialog-foot{border-color:var(--line-strong)}
+.dialog-head h2{color:var(--ink)}
+.dialog-head .text-action{color:var(--muted)}
+.dialog-head .text-action:hover{color:var(--ink)}
+.form-section{border-top-color:var(--line)}
+.form-section-title{color:var(--accent-text)}
+label{color:var(--muted)}
+input,select{border-color:var(--line-strong);background:var(--surface);color:var(--ink)}
+input:hover,select:hover,input:focus-visible,select:focus-visible{border-color:var(--accent)}
+.field-note,.field-label-inline{color:var(--muted)}
+summary{color:var(--accent-text)}
+.button.secondary{border-color:var(--line-strong);background:transparent;color:var(--ink)}
+.button.secondary:hover{border-color:var(--ink);background:var(--surface-soft);color:var(--ink)}
+.button.danger{border-color:color-mix(in srgb,var(--warning) 55%,var(--line));color:var(--warning)}
+.button.danger:hover{background:var(--warning-soft);color:var(--warning)}
+.notice{border-color:color-mix(in srgb,var(--warning) 30%,var(--line));border-inline-start-color:var(--warning);background:var(--warning-soft);color:var(--warning)}
+
+/* Immediate app directory in the add menu */
+.service-directory-title{margin:2px 0 2px;font-family:var(--display);font-size:22px;font-weight:800;letter-spacing:-.02em;line-height:1.2;color:var(--ink)}
+.service-search-wrap{position:relative;margin-top:8px}
+.service-search-icon{position:absolute;inset-inline-start:14px;top:50%;width:18px;height:18px;transform:translateY(-50%);color:var(--card-muted);pointer-events:none}
+.service-search-wrap input{min-height:52px;padding-inline-start:42px;border:1px solid var(--card-line);border-radius:18px;background:var(--card);color:var(--card-ink)}
+.service-search-wrap input::placeholder{color:var(--card-muted)}
+.service-search-wrap input:hover,.service-search-wrap input:focus-visible{border-color:var(--card-accent)}
+.service-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;max-height:380px;margin-top:10px;padding:2px}
+.service-option{display:grid;grid-template-columns:44px minmax(0,1fr);align-items:center;gap:10px;min-height:66px;padding:10px;border:1px solid var(--card-line);border-radius:18px;background:var(--card);color:var(--card-ink);font-size:12px;line-height:1.2;text-align:start}
+.service-option:hover{border-color:var(--card-accent);background:color-mix(in srgb,var(--card) 92%,var(--card-accent))}
+.service-option.selected{border-color:var(--card-accent);background:var(--card);box-shadow:inset 0 0 0 1px var(--card-accent)}
+.service-copy{display:grid;min-width:0;gap:2px}
+.service-name{min-width:0;color:var(--card-ink);font-weight:700;overflow-wrap:anywhere}
+.service-choose{color:var(--card-muted);font-size:10px;font-weight:600;line-height:1.3}
+.custom-option{grid-column:1/-1;border-color:transparent;background:var(--surface-soft);color:var(--ink)}
+.custom-option:hover{border-color:var(--accent);background:var(--surface-soft)}
+.custom-option .service-name{color:var(--ink)}
+.custom-option .service-choose{color:var(--muted)}
+.custom-option .custom-icon{border:0;background:var(--accent);color:var(--accent-ink)}
+.service-trademark-note{margin-top:10px;color:var(--muted);font-size:10px;line-height:1.5}
+.service-empty{grid-column:1/-1;margin:0;padding:8px;color:var(--card-muted);font-size:11px}
+
+/* Filter bar */
+.filter-bar{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:0 0 12px;padding:10px 14px;border:1px solid var(--card-line);border-radius:16px;background:var(--card);color:var(--card-ink);font-size:12px;font-weight:700}
+.filter-bar .text-action{color:var(--card-accent)}
+.filter-bar .text-action:hover{color:var(--card-ink)}
+
+/* Welcome dialog on the orange field */
+.welcome-content{padding:28px 26px 24px}
+.welcome-wordmark,.welcome-title{color:var(--ink)}
+.welcome-description{color:var(--muted)}
+.welcome-privacy{border-color:var(--line);color:var(--muted)}
+.welcome-skip{color:var(--muted)}
+.welcome-google-button{color:var(--accent-ink)}
+.form-status{color:var(--muted)}
+
+/* Bottom navigation as a black pill */
+.tabbar{position:fixed;z-index:20;inset-inline:12px;bottom:10px;display:grid;grid-template-columns:repeat(4,1fr);gap:4px;width:auto;max-width:none;margin:0;padding:8px 8px calc(8px + env(safe-area-inset-bottom));background:var(--card);border:1px solid var(--card-line);border-radius:24px;box-shadow:0 0 0 2px var(--bg),0 18px 40px rgba(19,19,19,.24)}
+.tab{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;min-height:52px;margin:0;padding:6px 4px;border:0;border-radius:16px;background:transparent;color:var(--card-muted);font:700 10px/1.1 var(--sans);letter-spacing:.02em}
+.tab:hover{color:var(--card-ink)}
+.tab[aria-current=page]{background:transparent;color:var(--card-accent);border:0}
+.tab-icon{width:20px;height:20px;flex:0 0 auto}
+
+/* RTL mirrors the left-weighted composition through logical properties */
+[dir="rtl"] .category-card,[dir="rtl"] .add-cta,[dir="rtl"] .activity-item,[dir="rtl"] .filter-bar{text-align:start}
+[dir="rtl"] .activity-amount{text-align:end}
+[dir="rtl"] .service-search-icon{transform:translateY(-50%)}
+[dir="rtl"] .statement-total,[dir="rtl"] .activity-total{unicode-bidi:isolate}
+
+@media(max-width:380px){
+  .category-card-grid{grid-template-columns:1fr 1fr;gap:10px}
+  .category-card{min-height:124px;padding:14px}
+  .category-card:nth-child(1),.category-card:nth-child(4){min-height:138px}
+  .add-cta{font-size:15px;padding:14px}
+  .service-grid{grid-template-columns:1fr 1fr;gap:8px;max-height:350px}
+  .service-option{grid-template-columns:40px minmax(0,1fr);gap:8px;padding:8px;min-height:62px}
+  .service-mark,.service-icon,.item-mark{width:40px;height:40px;flex-basis:40px}
+  .activity-hero{padding:20px}
+  .upcoming-item,.item,.activity-item{padding:10px 12px;gap:10px}
+  .tabbar{inset-inline:8px;bottom:8px}
+}
+@media(min-width:900px){
+  main{padding-bottom:72px}
+  .masthead-inner{padding:26px 20px 16px}
+  .tabbar{position:static;display:flex;justify-content:flex-start;gap:8px;width:min(100%,var(--page));max-width:var(--page);margin:0 auto;padding:8px;border-radius:20px}
+  .tab{flex-direction:row;gap:8px;min-height:44px;padding:8px 16px;font-size:12px}
+  .tab[aria-current=page]{background:rgba(255,155,89,.14);color:var(--card-accent)}
+  .view{padding-top:30px}
+  .page-head h1{font-size:40px}
+  .statement{padding:30px 28px}
+  .overview-grid{grid-template-columns:minmax(0,1.55fr) minmax(0,.9fr);gap:28px;margin-top:26px}
+  .category-card-grid{grid-template-columns:1.3fr 1fr 1fr 1fr}
+  .category-card{min-height:160px}
+  .category-card:nth-child(1),.category-card:nth-child(4){min-height:160px}
+  .settings-grid{grid-template-columns:1fr 1fr}
+}
+
 </style>
 <script>
 if ("serviceWorker" in navigator) {
@@ -380,10 +633,10 @@ if ("serviceWorker" in navigator) {
   </div>
 </header>
 <nav class="tabbar" id="bottomNav" aria-label="Main navigation">
-  <button class="tab" type="button" data-view="overview" aria-current="page"><span id="navHome">Overview</span></button>
-  <button class="tab" type="button" data-view="subscriptions"><span id="navSubscriptions">Services</span></button>
-  <button class="tab" type="button" data-view="calendar"><span id="navCalendar">Calendar</span></button>
-  <button class="tab" type="button" data-view="insights"><span id="navInsights">Spending</span></button>
+  <button class="tab" type="button" data-view="overview" aria-current="page"><svg class="tab-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V21h14V9.5"/><path d="M9.5 21v-6h5v6"/></svg><span id="navHome">Overview</span></button>
+  <button class="tab" type="button" data-view="subscriptions"><svg class="tab-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="3.5" width="7" height="7" rx="1.5"/><rect x="13.5" y="3.5" width="7" height="7" rx="1.5"/><rect x="3.5" y="13.5" width="7" height="7" rx="1.5"/><rect x="13.5" y="13.5" width="7" height="7" rx="1.5"/></svg><span id="navSubscriptions">Services</span></button>
+  <button class="tab" type="button" data-view="calendar"><svg class="tab-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15.5" rx="2"/><path d="M7.5 3v4M16.5 3v4M3.5 9.5h17"/><path d="M8 13h.01M12 13h.01M16 13h.01M8 17h.01M12 17h.01M16 17h.01"/></svg><span id="navCalendar">Calendar</span></button>
+  <button class="tab" type="button" data-view="insights"><svg class="tab-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></svg><span id="navInsights">Activity</span></button>
 </nav>
 <p id="notice" class="notice" role="status" hidden></p>
 <main id="main">
@@ -403,8 +656,17 @@ if ("serviceWorker" in navigator) {
           <span class="meta-item meta-next"><span id="nextLabel">Next renewal</span> <b id="next">—</b></span>
         </p>
       </div>
-      <div class="statement-action"><button class="button primary" id="homeAdd" type="button">Add subscription</button></div>
     </section>
+    <section class="category-cards" aria-labelledby="categoryCardsTitle">
+      <div class="category-cards-head">
+        <h2 id="categoryCardsTitle">Browse by category</h2>
+      </div>
+      <div id="categoryCards" class="category-card-grid"></div>
+    </section>
+    <button class="add-cta" id="homeAdd" type="button">
+      <span class="add-cta-plus" aria-hidden="true">+</span>
+      <span id="homeAddLabel">Choose your app from the list</span>
+    </button>
     <div class="overview-grid">
       <section class="section" id="upcomingPanel" aria-labelledby="upcomingTitle">
         <header class="section-head">
@@ -444,6 +706,10 @@ if ("serviceWorker" in navigator) {
       </div>
       <button class="button primary" id="add" type="button">Add</button>
     </header>
+    <div id="listFilter" class="filter-bar" hidden>
+      <span id="listFilterLabel"></span>
+      <button class="text-action" id="clearFilter" type="button">Clear filter</button>
+    </div>
     <div class="ledger-head" aria-hidden="true"><span id="ledgerService">Service</span><span id="ledgerNext">Next payment</span></div>
     <div id="list" class="ledger ledger-list" aria-live="polite"></div>
   </section>
@@ -471,9 +737,24 @@ if ("serviceWorker" in navigator) {
     <header class="page-head">
       <div>
         <p class="kicker" id="insightsKicker">This month</p>
-        <h1 id="insightsPageTitle">Spending</h1>
+        <h1 id="insightsPageTitle">Activity</h1>
+        <p class="section-note" id="activitySubhead">A clear record of what changes in your subscriptions.</p>
       </div>
     </header>
+    <section class="activity-hero" aria-labelledby="activityTotalLabel">
+      <p class="activity-label" id="activityTotalLabel">Total this month</p>
+      <p class="activity-total" id="activityTotal">€0.00</p>
+      <p class="activity-pill" id="activityCount">0 subscriptions</p>
+    </section>
+    <section class="activity-block" aria-labelledby="activityRecentTitle">
+      <header class="section-head activity-block-head">
+        <div>
+          <p class="kicker" id="activityRecentKicker">Latest</p>
+          <h2 id="activityRecentTitle">Recent movements</h2>
+        </div>
+      </header>
+      <div id="activityList" class="activity-list" role="list"></div>
+    </section>
     <section class="section" id="insightsPanel">
       <h2 id="analyticsTitle" class="section-title">Budget &amp; categories</h2>
       <div class="budget-editor">
@@ -573,9 +854,14 @@ if ("serviceWorker" in navigator) {
     <div class="form-body">
       <section class="form-section" id="servicePicker">
         <h3 class="form-section-title" id="serviceSectionTitle">Service</h3>
-        <label class="field-label-inline" id="suggestionsLabel" for="serviceSearch">Popular services (optional)</label>
-        <input id="serviceSearch" type="search" autocomplete="off" dir="auto" placeholder="Search services..." aria-label="Search services">
-        <div id="serviceOptions" class="service-grid" role="group" aria-label="Popular services"></div>
+        <p class="service-directory-title" id="serviceDirectoryTitle">Apps &amp; services</p>
+        <label class="field-label-inline" id="suggestionsLabel" for="serviceSearch">Search the app directory</label>
+        <div class="service-search-wrap">
+          <svg class="service-search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4 4"/></svg>
+          <input id="serviceSearch" type="search" autocomplete="off" dir="auto" placeholder="Search services..." aria-label="Search services">
+        </div>
+        <div id="serviceOptions" class="service-grid" role="group" aria-label="Apps and services"></div>
+        <p class="field-note service-trademark-note" id="serviceTrademarkNote">App names and logos belong to their owners. Choosing an app only fills in its name.</p>
       </section>
       <div>
         <label id="nameLabel" for="name">Service name</label>
