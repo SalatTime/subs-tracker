@@ -30,6 +30,7 @@ let items = [];
 let storageReadError = false;
 let editing = null;
 let selectedServiceId = null;
+let categoryFilter = null;
 let calendarView = new Date(new Date().getFullYear(), new Date().getMonth(), 1);
 let selectedCalendarDate = localDateValue();
 
@@ -82,6 +83,37 @@ function categoryKey(category) {
   return "category" + category.charAt(0).toUpperCase() + category.slice(1);
 }
 
+function subscriptionCountText(count) {
+  return translate(count === 1 ? "subscriptionCountOne" : "subscriptionCount", locale).replace("{count}", count);
+}
+
+function monthlyTotals() {
+  const totals = new Map();
+  for (const item of items) {
+    totals.set(item.currency, (totals.get(item.currency) || 0) + monthlyEquivalent(item.price, item.cycle));
+  }
+  return totals;
+}
+
+function monthlyTotalText(totals, fallbackCurrency) {
+  return totals.size
+    ? [...totals.entries()].map(([currency, total]) => money(total, currency)).join("\n")
+    : money(0, fallbackCurrency);
+}
+
+function serviceIconMarkup(service, className = "service-mark", fallback = "") {
+  const classes = [...new Set([className, "service-mark"])].join(" ");
+  if (service?.asset) {
+    return '<span class="' + classes + ' service-mark--asset" aria-hidden="true">' +
+      '<img src="' + escapeHtml(service.asset) + '" alt="" width="48" height="48" loading="eager" decoding="async"></span>';
+  }
+  const color = service?.color || "var(--accent)";
+  const iconColor = service?.iconColor || "#ffffff";
+  const glyph = service?.icon || fallback || "+";
+  return '<span class="' + classes + '" style="--service-color:' + color +
+    ";--service-icon-color:" + iconColor + '" aria-hidden="true">' + escapeHtml(glyph) + "</span>";
+}
+
 function readBudget() {
   try {
     const value = JSON.parse(localStorage.getItem(BUDGET_KEY) || "null");
@@ -108,11 +140,12 @@ function applyLanguage() {
     "summaryLabel": "monthlySpend",
     "activeLabel": "activeSubscriptions",
     "nextLabel": "nextRenewal",
-    "overviewTitle": "overviewTitle",
+    "overviewTitle": "homeHeadline",
     "upcomingKicker": "upcomingKicker",
     "upcomingTitle": "upcomingTitle",
     "overviewViewAll": "viewAll",
-    "homeAdd": "add",
+    "homeAddLabel": "addFromList",
+    "categoryCardsTitle": "categoryCardsTitle",
     "snapshotKicker": "snapshotKicker",
     "listKicker": "listKicker",
     "listTitle": "listTitle",
@@ -120,11 +153,16 @@ function applyLanguage() {
     "calendarKicker": "calendarKicker",
     "calendarPageTitle": "calendarPageTitle",
     "insightsKicker": "insightsKicker",
-    "insightsPageTitle": "insightsPageTitle",
+    "insightsPageTitle": "activityTitle",
+    "activitySubhead": "activitySubhead",
+    "activityTotalLabel": "activityTotalLabel",
+    "activityRecentKicker": "activityRecentKicker",
+    "activityRecentTitle": "activityRecentTitle",
+    "clearFilter": "filterClear",
     "navHome": "navOverview",
     "navSubscriptions": "navServices",
     "navCalendar": "navCalendar",
-    "navInsights": "navSpending",
+    "navInsights": "navActivity",
     "settingsOpen": "settingsTitle",
     "settingsKicker": "settingsKicker",
     "settingsTitle": "settingsTitle",
@@ -134,13 +172,15 @@ function applyLanguage() {
     "privacyTitle": "privacyTitle",
     "privacyBody": "privacyBody",
     "serviceSectionTitle": "serviceSection",
+    "serviceDirectoryTitle": "serviceDirectory",
+    "serviceTrademarkNote": "serviceTrademarkNote",
     "billingSectionTitle": "billingSection",
     "renewalSectionTitle": "renewalSection",
     "closeEditor": "close",
     "ledgerService": "serviceSection",
     "ledgerNext": "nextPayment",
     "nameLabel": "serviceName",
-    "suggestionsLabel": "serviceSuggestions",
+    "suggestionsLabel": "serviceSearchLabel",
     "priceLabel": "price",
     "currencyLabel": "currency",
     "cycleLabel": "billingCycle",
@@ -197,7 +237,7 @@ function applyLanguage() {
   $("name").placeholder = translate("servicePlaceholder", locale);
   $("serviceSearch").placeholder = translate("serviceSearchPlaceholder", locale);
   $("serviceSearch").setAttribute("aria-label", translate("serviceSearchLabel", locale));
-  $("serviceOptions").setAttribute("aria-label", translate("serviceSuggestions", locale));
+  $("serviceOptions").setAttribute("aria-label", translate("serviceDirectory", locale));
   $("bottomNav").setAttribute("aria-label", translate("navigationLabel", locale));
   $("overviewPeriod").textContent = new Date().toLocaleDateString(getIntlLocale(locale), { month: "long", year: "numeric" });
   $("language").value = locale;
@@ -378,30 +418,106 @@ async function abandonInFlightGoogleSignIn() {
   return result;
 }
 
-function renderServiceSuggestions(query = "") {
-  const matches = searchServiceSuggestions(query);
-  const cards = matches.map((service) => {
-    const selected = selectedServiceId === service.id;
-    const iconColor = service.iconColor || "#ffffff";
-    return '<button class="service-option' + (selected ? " selected" : "") +
-      '" type="button" data-service-id="' + escapeHtml(service.id) +
-      '" aria-pressed="' + String(selected) + '">' +
-      '<span class="service-icon" style="--service-color:' + service.color +
-      ";--service-icon-color:" + iconColor + '" aria-hidden="true">' +
-      escapeHtml(service.icon) + '</span><span class="service-name" dir="auto">' +
-      escapeHtml(service.name) + "</span></button>";
-  }).join("");
-  const noResults = query.trim() && matches.length === 0
-    ? '<p class="service-empty">' + escapeHtml(translate("serviceNoResults", locale)) + "</p>"
-    : "";
+function serviceOptionMarkup(service) {
+  const selected = selectedServiceId === service.id;
+  return '<button class="service-option' + (selected ? " selected" : "") +
+    '" type="button" data-service-id="' + escapeHtml(service.id) +
+    '" aria-pressed="' + String(selected) + '">' +
+    serviceIconMarkup(service, "service-icon") +
+    '<span class="service-copy"><span class="service-name" dir="auto">' +
+    escapeHtml(service.name) + '</span><span class="service-choose">' +
+    escapeHtml(translate("serviceChoose", locale)) + "</span></span></button>";
+}
+
+function customServiceOptionMarkup() {
   const customSelected = selectedServiceId === "custom";
-  const custom = '<button class="service-option custom-option' +
+  return '<button class="service-option custom-option' +
     (customSelected ? " selected" : "") +
     '" type="button" data-service-custom aria-pressed="' + String(customSelected) + '">' +
     '<span class="service-icon custom-icon" aria-hidden="true">+</span>' +
-    '<span class="service-name" dir="auto">' + escapeHtml(translate("serviceCustom", locale)) +
-    "</span></button>";
-  $("serviceOptions").innerHTML = cards + noResults + custom;
+    '<span class="service-copy"><span class="service-name" dir="auto">' +
+    escapeHtml(translate("serviceCustom", locale)) + '</span><span class="service-choose">' +
+    escapeHtml(translate("serviceManual", locale)) + "</span></span></button>";
+}
+
+function renderServiceSuggestions(query = "") {
+  const matches = searchServiceSuggestions(query);
+  const cards = (list) => list.map(serviceOptionMarkup).join("");
+  const custom = customServiceOptionMarkup();
+  const noResults = query.trim() && matches.length === 0
+    ? '<p class="service-empty">' + escapeHtml(translate("serviceNoResults", locale)) + "</p>"
+    : "";
+  if (query.trim()) {
+    $("serviceOptions").innerHTML = cards(matches) + custom + noResults;
+    return;
+  }
+  const ordered = [...matches].sort((a, b) => Number(Boolean(b.popular)) - Number(Boolean(a.popular)));
+  $("serviceOptions").innerHTML = cards(ordered.filter((service) => service.popular)) +
+    custom + cards(ordered.filter((service) => !service.popular));
+}
+
+function renderCategoryCards() {
+  const shortcuts = [
+    { category: "entertainment", serviceId: "netflix" },
+    { category: "cloud", serviceId: "icloud-plus" },
+    { category: "productivity", serviceId: "microsoft-365" },
+    { category: "gaming", serviceId: "playstation-plus" }
+  ];
+  $("categoryCards").innerHTML = shortcuts.map(({ category, serviceId }) => {
+    const service = SERVICE_SUGGESTIONS.find((candidate) => candidate.id === serviceId) || null;
+    const count = items.filter((item) => effectiveCategory(item) === category).length;
+    const countText = translate(count === 1 ? "categoryServiceCountOne" : "categoryServiceCount", locale).replace("{count}", count);
+    return '<button class="category-card" type="button" data-category="' + category +
+      '" aria-label="' + escapeHtml(translate(categoryKey(category), locale) + ", " + countText) + '">' +
+      serviceIconMarkup(service, "category-icon") +
+      '<span class="category-copy"><strong>' + escapeHtml(translate(categoryKey(category), locale)) +
+      "</strong><small>" + escapeHtml(countText) + "</small></span></button>";
+  }).join("");
+}
+
+function activityEvents() {
+  const events = [];
+  for (const item of items) {
+    events.push({
+      id: item.id + "-renewal",
+      name: item.name,
+      kind: "renewal",
+      date: item.date,
+      price: item.price,
+      currency: item.currency
+    });
+    if (item.trialEndDate) {
+      events.push({
+        id: item.id + "-trial",
+        name: item.name,
+        kind: "trial",
+        date: item.trialEndDate,
+        price: item.price,
+        currency: item.currency
+      });
+    }
+  }
+  return events.sort((a, b) => a.date.localeCompare(b.date)).slice(0, 6);
+}
+
+function renderActivity() {
+  const totals = monthlyTotals();
+  $("activityTotal").textContent = monthlyTotalText(totals, budget.currency || "DZD");
+  $("activityCount").textContent = subscriptionCountText(items.length);
+  const events = activityEvents();
+  $("activityList").innerHTML = events.length
+    ? events.map((event) => {
+        const service = serviceForName(event.name);
+        const due = dueState(event.date);
+        return '<div class="activity-item" role="listitem">' +
+          serviceIconMarkup(service, "activity-mark", event.name.trim().charAt(0).toUpperCase()) +
+          '<div class="activity-copy"><strong dir="auto">' + escapeHtml(event.name) + '</strong><small>' +
+          escapeHtml(translate(event.kind === "trial" ? "calendarTrial" : "calendarRenewal", locale)) +
+          " · " + escapeHtml(formatDate(event.date, { month: "short", day: "numeric" })) +
+          '</small></div><span class="activity-amount"><b>' + escapeHtml(money(event.price, event.currency)) +
+          '</b><small class="' + due.className + '">' + escapeHtml(due.text) + "</small></span></div>";
+      }).join("")
+    : '<p class="activity-empty">' + escapeHtml(translate("activityEmpty", locale)) + "</p>";
 }
 
 function renderSpendingInsights() {
@@ -612,11 +728,11 @@ function renderUpcoming() {
       ? '<span class="trial-flag">' + escapeHtml(translate("calendarTrial", locale)) + ' · ' +
         escapeHtml(formatDate(item.trialEndDate, { month: "short", day: "numeric" })) + '</span>'
       : "";
+    const service = serviceForName(item.name);
     return '<button class="upcoming-item" type="button" data-upcoming-id="' + escapeHtml(item.id) + '">' +
-      '<span class="date-gutter"><b>' + escapeHtml(formatDate(item.date, { day: "2-digit" })) + '</b><small>' +
-      escapeHtml(formatDate(item.date, { month: "short" })) + '</small></span>' +
+      serviceIconMarkup(service, "upcoming-mark", item.name.trim().charAt(0).toUpperCase()) +
       '<span class="upcoming-main"><b dir="auto">' + escapeHtml(item.name) + '</b><small>' +
-      escapeHtml(cycleText(item.cycle)) + ' · ' + escapeHtml(translate(categoryKey(effectiveCategory(item)), locale)) +
+      escapeHtml(cycleText(item.cycle)) + ' · ' + escapeHtml(formatDate(item.date, { month: "short", day: "numeric" })) +
       '</small>' + trialFlag + '</span>' +
       '<span class="upcoming-side"><b>' + escapeHtml(money(item.price, item.currency)) +
       '</b><small class="' + due.className + '">' + escapeHtml(due.text) + '</small></span></button>';
@@ -643,46 +759,56 @@ function setActiveView(view) {
 }
 
 function render() {
-  const totals = new Map();
-  for (const item of items) {
-    totals.set(item.currency, (totals.get(item.currency) || 0) + monthlyEquivalent(item.price, item.cycle));
-  }
-  $("monthly").textContent = totals.size
-    ? [...totals.entries()].map(([currency, total]) => money(total, currency)).join("\n")
-    : money(0, budget.currency || "DZD");
+  const totals = monthlyTotals();
+  $("monthly").textContent = monthlyTotalText(totals, budget.currency || "DZD");
   $("count").textContent = String(items.length);
 
   const sorted = [...items].sort((a, b) => a.date.localeCompare(b.date));
   $("next").textContent = sorted.length
     ? formatDate(sorted[0].date, { month: "short", day: "numeric" })
     : "—";
-  $("listKicker").textContent = translate("subscriptionCount", locale).replace("{count}", sorted.length);
 
-  $("list").innerHTML = sorted.length
-    ? sorted.map((item) => {
+  const visible = categoryFilter
+    ? sorted.filter((item) => effectiveCategory(item) === categoryFilter)
+    : sorted;
+  $("listKicker").textContent = subscriptionCountText(visible.length);
+  $("listFilter").hidden = !categoryFilter;
+  if (categoryFilter) {
+    $("listFilterLabel").textContent = translate(categoryKey(categoryFilter), locale) +
+      " · " + subscriptionCountText(visible.length);
+  }
+
+  const emptyTitle = categoryFilter
+    ? translate("categoryEmptyTitle", locale)
+    : translate("emptyTitle", locale);
+  const emptyBody = categoryFilter
+    ? translate("categoryEmptyBody", locale).replace("{category}", translate(categoryKey(categoryFilter), locale))
+    : translate("emptyBody", locale);
+
+  $("list").innerHTML = visible.length
+    ? visible.map((item) => {
         const due = dueState(item.date);
-        const serviceIcon = serviceForName(item.name);
-        const markStyle = serviceIcon
-          ? ' style="--service-color:' + serviceIcon.color + '"'
-          : "";
+        const service = serviceForName(item.name);
         const trial = item.trialEndDate
           ? '<small class="item-trial">' + escapeHtml(translate("calendarTrial", locale)) + " · " + escapeHtml(formatDate(item.trialEndDate, { month: "short", day: "numeric" })) + "</small>"
           : "";
         return '<button class="item" data-id="' + escapeHtml(item.id) + '">' +
-          '<span class="item-mark"' + markStyle + ">" +
-          escapeHtml(serviceIcon ? serviceIcon.icon : item.name.trim().charAt(0).toUpperCase()) +
-          '</span><span class="item-main"><b dir="auto">' + escapeHtml(item.name) + "</b><small>" +
+          serviceIconMarkup(service, "item-mark", item.name.trim().charAt(0).toUpperCase()) +
+          '<span class="item-main"><b dir="auto">' + escapeHtml(item.name) + "</b><small>" +
           escapeHtml(cycleText(item.cycle)) + " · " + escapeHtml(formatDate(item.date, { month: "short", day: "numeric" })) +
           "</small>" + trial + '</span><span class="item-side"><b>' + escapeHtml(money(item.price, item.currency)) +
           '</b><small class="' + due.className + '">' + escapeHtml(due.text) + "</small></span></button>";
       }).join("")
-    : '<div class="empty-state"><p class="empty-figure">0</p><h2>' + escapeHtml(translate("emptyTitle", locale)) +
-      '</h2><p>' + escapeHtml(translate("emptyBody", locale)) + '</p><button class="button primary" type="button" data-empty-add>' +
+    : '<div class="empty-state"><p class="empty-figure">0</p><h2>' +
+      escapeHtml(emptyTitle) + '</h2><p>' + escapeHtml(emptyBody) +
+      '</p><button class="button primary" type="button" data-empty-add>' +
       escapeHtml(translate("addFirst", locale)) + "</button></div>";
 
+  renderCategoryCards();
   renderUpcoming();
   renderSpendingSnapshot();
   renderSpendingInsights();
+  renderActivity();
   renderCalendar();
 
   if (storageReadError) {
@@ -769,6 +895,17 @@ function openEditor(item) {
 $("add").addEventListener("click", () => openEditor());
 $("homeAdd").addEventListener("click", () => openEditor());
 $("overviewViewAll").addEventListener("click", () => setActiveView("subscriptions"));
+$("categoryCards").addEventListener("click", (event) => {
+  const card = event.target.closest("[data-category]");
+  if (!card) return;
+  categoryFilter = card.dataset.category;
+  setActiveView("subscriptions");
+  render();
+});
+$("clearFilter").addEventListener("click", () => {
+  categoryFilter = null;
+  render();
+});
 for (const button of document.querySelectorAll("[data-view]")) {
   button.addEventListener("click", () => setActiveView(button.dataset.view));
 }
@@ -880,6 +1017,7 @@ $("form").addEventListener("submit", async (event) => {
 
   try {
     items = saveSubscriptions(localStorage, nextItems);
+    if (editing === null) categoryFilter = null;
     showNotice("");
     showFormNotice("");
     $("editor").close();

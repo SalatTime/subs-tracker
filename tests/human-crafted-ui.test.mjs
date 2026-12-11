@@ -10,24 +10,29 @@ const app = await readFile(new URL("../src/app.mjs", import.meta.url), "utf8");
 test("the primary screen is a statement-ledger composition, not a map or orbit", () => {
   assert.match(html, /class="statement"/);
   assert.match(html, /id="monthly"/);
+  assert.match(html, /class="category-card-grid"/);
   assert.match(html, /class="overview-grid"/);
   assert.match(html, /id="upcomingList" class="ledger"/);
   assert.match(html, /class="ledger-head"/);
   assert.match(app, /class="upcoming-item"/);
-  assert.match(app, /class="date-gutter"/);
+  assert.match(app, /serviceIconMarkup\(service, "upcoming-mark"/);
   assert.doesNotMatch(html, /atlas-map|financial-orbit|orbit-center|renewal-radar|radar-track/);
   assert.doesNotMatch(app, /renderFinancialOrbit|renderRadar|atlas-marker/);
 });
 
-test("the effective theme is warm ivory, near-black ink and a single orange accent", () => {
+test("the effective theme is an orange field with near-black ink and warm card surfaces", () => {
   const { light, dark } = parseThemeTokens(html);
-  assert.equal(light.bg, "#FAF5EB");
+  assert.equal(light.bg, "#FF9B59");
   assert.equal(light.surface, "#FFFCF6");
+  assert.equal(light.card, "#171717");
+  assert.equal(light["card-ink"], "#FAF5EB");
   assert.equal(light.ink, "#131313");
   assert.equal(light.accent, "#F55C14");
-  assert.equal(light["accent-text"], "#B03D08");
+  assert.equal(light["accent-text"], "#3A1F10");
   assert.equal(light.warning, "#B03D08");
   assert.equal(dark.bg, "#131313");
+  assert.equal(dark.card, "#171717");
+  assert.equal(dark["card-ink"], "#FAF5EB");
   assert.equal(dark.ink, "#FAF5EB");
   assert.equal(dark.accent, "#F55C14");
   assert.equal(dark["accent-text"], "#FF8A4C");
@@ -43,10 +48,10 @@ test("the interface uses a rounded system sans stack and no serif display face",
   assert.match(html, /--radius:14px/);
 });
 
-test("renewal rows are date-gutter ledger entries with text due states", () => {
+test("renewal rows are icon-led ledger entries with text due states", () => {
   const render = app.slice(app.indexOf("function renderUpcoming()"), app.indexOf("function setActiveView("));
-  assert.match(render, /date-gutter/);
-  assert.match(render, /formatDate\(item\.date, \{ day: "2-digit" \}\)/);
+  assert.match(render, /serviceIconMarkup\(service, "upcoming-mark"/);
+  assert.match(render, /formatDate\(item\.date, \{ month: "short", day: "numeric" \}\)/);
   assert.match(render, /due\.className/);
   assert.match(app, /className: "due-soon"/);
   assert.match(app, /translate\("inDays", locale\)/);
@@ -95,19 +100,22 @@ test("the narrow statement stacks and localized labels do not break the tabs", (
 });
 
 test("empty state is a composed typographic page with a real action", () => {
-  const render = app.slice(app.indexOf("$(\"list\").innerHTML"), app.indexOf("renderUpcoming();"));
+  const render = app.slice(app.indexOf("function render()"), app.indexOf("renderUpcoming();"));
   assert.match(render, /empty-state/);
   assert.match(render, /empty-figure/);
   assert.match(render, /translate\("emptyTitle", locale\)/);
   assert.match(render, /translate\("emptyBody", locale\)/);
+  assert.match(render, /categoryEmptyTitle/);
   assert.match(render, /data-empty-add/);
   assert.match(app, /event\.target\.closest\("\[data-empty-add\]"\)/);
 });
 
 test("all functional IDs and management hooks survive the recomposition", () => {
   for (const id of [
-    "add", "homeAdd", "list", "editor", "form", "formTitle", "name", "price", "currency",
+    "add", "homeAdd", "homeAddLabel", "list", "editor", "form", "formTitle", "name", "price", "currency",
     "cycle", "date", "category", "trialEndDate", "channel", "serviceSearch", "serviceOptions",
+    "serviceDirectoryTitle", "serviceTrademarkNote", "categoryCards", "listFilter", "listFilterLabel",
+    "clearFilter", "activityTotal", "activityTotalLabel", "activityCount", "activityList",
     "managementLinks", "manageLink", "cancelLink", "helpLink", "manageUrl", "cancelUrl",
     "deleteSubscription", "saveButton", "cancel", "closeEditor", "budgetAmount",
     "budgetCurrency", "saveBudget", "budgetProgress", "categoryInsights", "calendarGrid",
@@ -121,11 +129,14 @@ test("all functional IDs and management hooks survive the recomposition", () => 
 
 test("new interface copy is genuinely translated in all six locales", () => {
   const keys = [
-    "navOverview", "navServices", "navCalendar", "navSpending", "settingsTitle", "settingsKicker",
+    "navOverview", "navServices", "navCalendar", "navSpending", "navActivity", "settingsTitle", "settingsKicker",
     "languageTitle", "languageDescription", "privacyTitle", "privacyBody", "upcomingKicker",
     "snapshotKicker", "listKicker", "calendarKicker", "insightsKicker", "budgetKicker",
-    "serviceSection", "billingSection", "renewalSection", "nextPayment", "skipToContent", "close", "inDays",
-    "calendarItemCount",
+    "serviceSection", "serviceDirectory", "serviceChoose", "serviceManual", "serviceTrademarkNote",
+    "billingSection", "renewalSection", "nextPayment", "skipToContent", "close", "inDays",
+    "calendarItemCount", "addFromList", "categoryCardsTitle", "categoryServiceCount",
+    "categoryEmptyTitle", "categoryEmptyBody", "activityTitle", "activitySubhead",
+    "activityTotalLabel", "activityRecentKicker", "activityRecentTitle", "activityEmpty", "filterClear",
     "subscriptionCount", "emptyTitle", "emptyBody", "addFirst"
   ];
   for (const locale of SUPPORTED_LOCALES) {

@@ -1,10 +1,34 @@
-const CACHE = "lopyra-shell-v12";
+const CACHE = "lopyra-shell-v13";
 const CORE = [
   "./", "./index.html", "./manifest.webmanifest", "./icon.svg", "./logo.svg",
   "./icon-192.png", "./icon-512.png", "./app.js",
   "./src/domain/billing.mjs", "./src/domain/dates.mjs",
   "./src/domain/services.mjs", "./src/storage/subscriptions.mjs",
-  "./src/i18n/messages.mjs"
+  "./src/i18n/messages.mjs",
+  "./assets/services/apple-tv.svg",
+  "./assets/services/claude-pro.svg",
+  "./assets/services/crunchyroll.svg",
+  "./assets/services/deezer.svg",
+  "./assets/services/disney-plus.svg",
+  "./assets/services/dropbox.svg",
+  "./assets/services/facebook.svg",
+  "./assets/services/google-one.svg",
+  "./assets/services/google-play.svg",
+  "./assets/services/icloud-plus.svg",
+  "./assets/services/instagram.svg",
+  "./assets/services/max.svg",
+  "./assets/services/microsoft-365.svg",
+  "./assets/services/netflix.svg",
+  "./assets/services/nordvpn.svg",
+  "./assets/services/notion.svg",
+  "./assets/services/perplexity-pro.svg",
+  "./assets/services/playstation-plus.svg",
+  "./assets/services/prime-video.svg",
+  "./assets/services/snapchat-plus.svg",
+  "./assets/services/spotify.svg",
+  "./assets/services/tiktok.svg",
+  "./assets/services/x-premium.svg",
+  "./assets/services/youtube-premium.svg"
 ];
 
 self.addEventListener("install", event => {
