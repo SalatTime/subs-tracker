@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#FF9B59" media="(prefers-color-scheme: light)">
-<meta name="theme-color" content="#131313" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" content="#F5D547" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#141414" media="(prefers-color-scheme: dark)">
 <meta name="description" content="Lopyra helps you track subscriptions, recurring bills, free trials, budgets and renewal dates.">
 <meta name="lopyra-google-web-client-id" content="">
 <link rel="manifest" href="manifest.webmanifest">
@@ -13,27 +13,27 @@
 <style>
 :root{
   color-scheme:light;
-  --bg:#FF9B59;
-  --surface:#FFFCF6;
-  --surface-soft:#FFD0AD;
+  --bg:#F5D547;
+  --surface:#FFFCF2;
+  --surface-soft:#F2E6A5;
   --card:#171717;
-  --card-ink:#FAF5EB;
-  --card-muted:#BDB5A8;
-  --card-line:#33302B;
-  --card-accent:#FF9B59;
-  --card-warning:#FF9B59;
-  --ink:#131313;
-  --muted:#4A2A16;
+  --card-ink:#FFFCF2;
+  --card-muted:#C2B98E;
+  --card-line:#3A382E;
+  --card-accent:#F5D547;
+  --card-warning:#FF9B7A;
+  --ink:#141414;
+  --muted:#594D1C;
   --line:rgba(19,19,19,.24);
   --line-strong:rgba(19,19,19,.38);
-  --accent:#F55C14;
-  --accent-text:#3A1F10;
-  --accent-ink:#131313;
-  --accent-soft:#FFD0AD;
-  --positive:#131313;
-  --positive-soft:#FFD0AD;
-  --warning:#B03D08;
-  --warning-soft:#FCE7D8;
+  --accent:#EBC629;
+  --accent-text:#43370C;
+  --accent-ink:#141414;
+  --accent-soft:#F2E6A5;
+  --positive:#141414;
+  --positive-soft:#F2E6A5;
+  --warning:#A63D22;
+  --warning-soft:#FBE7DE;
   --display:ui-rounded,"SF Pro Rounded","Segoe UI Variable Display","Segoe UI",system-ui,-apple-system,"Helvetica Neue",Arial,sans-serif;
   --sans:ui-rounded,"SF Pro Rounded","Segoe UI Variable Text","Segoe UI",system-ui,-apple-system,"Helvetica Neue",Arial,sans-serif;
   --page:1120px;
@@ -43,27 +43,27 @@
 @media(prefers-color-scheme:dark){
   :root{
     color-scheme:dark;
-    --bg:#131313;
-    --surface:#1C1C1C;
-    --surface-soft:#262626;
+    --bg:#141414;
+    --surface:#202020;
+    --surface-soft:#2B2A24;
     --card:#171717;
-    --card-ink:#FAF5EB;
-    --card-muted:#BDB5A8;
-    --card-line:#33302B;
-    --card-accent:#FF9B59;
-    --card-warning:#FF9B59;
-    --ink:#FAF5EB;
-    --muted:#BDB5A8;
+    --card-ink:#FFFCF2;
+    --card-muted:#C2B98E;
+    --card-line:#3A382E;
+    --card-accent:#F5D547;
+    --card-warning:#FF9B7A;
+    --ink:#FFFCF2;
+    --muted:#C2B98E;
     --line:#33302B;
     --line-strong:#4E4941;
-    --accent:#F55C14;
-    --accent-text:#FF8A4C;
-    --accent-ink:#131313;
-    --accent-soft:#3A2115;
-    --positive:#FAF5EB;
-    --positive-soft:#2A2620;
-    --warning:#FF8A4C;
-    --warning-soft:#3A2419;
+    --accent:#F5D547;
+    --accent-text:#F5D547;
+    --accent-ink:#141414;
+    --accent-soft:#3A3520;
+    --positive:#FFFCF2;
+    --positive-soft:#2D2A1D;
+    --warning:#FF9B7A;
+    --warning-soft:#40251F;
   }
 }
 *{box-sizing:border-box}
@@ -381,7 +381,7 @@ dialog{border-radius:calc(var(--radius) + 6px)}
 }
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}}
 
-/* Lopyra Orange Shift — Figma Home 5:23, Add Subscription 5:88, Activity 5:159 */
+/* Lopyra Yellow/Black — solar yellow, ink-black panels and ivory type */
 body{background:var(--bg);letter-spacing:.005em}
 .masthead{border-bottom:1px solid var(--line)}
 .masthead-inner{padding:22px 20px 14px}
@@ -598,7 +598,7 @@ summary{color:var(--accent-text)}
   .masthead-inner{padding:26px 20px 16px}
   .tabbar{position:static;display:flex;justify-content:flex-start;gap:8px;width:min(100%,var(--page));max-width:var(--page);margin:0 auto;padding:8px;border-radius:20px}
   .tab{flex-direction:row;gap:8px;min-height:44px;padding:8px 16px;font-size:12px}
-  .tab[aria-current=page]{background:rgba(255,155,89,.14);color:var(--card-accent)}
+  .tab[aria-current=page]{background:rgba(235,198,41,.18);color:var(--card-accent)}
   .view{padding-top:30px}
   .page-head h1{font-size:40px}
   .statement{padding:30px 28px}
@@ -608,6 +608,31 @@ summary{color:var(--accent-text)}
   .category-card:nth-child(1),.category-card:nth-child(4){min-height:160px}
   .settings-grid{grid-template-columns:1fr 1fr}
 }
+
+
+/* Lopyra Yellow/Black */
+.masthead{border-bottom:2px solid var(--ink)}
+.wordmark{font-weight:850;letter-spacing:-.045em}
+.statement{
+  position:relative;
+  margin-inline-start:clamp(0px,1vw,16px);
+  border:1px solid var(--card-line);
+  border-radius:30px 30px 30px 8px;
+  background:var(--card);
+  color:var(--card-ink);
+  box-shadow:8px 8px 0 rgba(20,20,20,.12);
+}
+.statement-label,.statement-meta{color:var(--card-muted)}
+.statement-total,.statement-meta b{color:var(--card-ink)}
+.statement-meta .meta-next:before{color:var(--card-line)}
+.statement-action .button.primary{
+  border-color:var(--card-accent);
+  background:var(--card-accent);
+  color:var(--accent-ink);
+}
+.category-card{border-radius:24px 24px 24px 8px}
+.tab[aria-current=page]{box-shadow:inset 0 -3px 0 var(--accent)}
+.activity-hero{border-radius:30px 30px 30px 8px}
 
 </style>
 <script>

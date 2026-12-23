@@ -1,6 +1,6 @@
 import sys, xml.etree.ElementTree as ET
 from pathlib import Path
-vals = {"android:statusBarColor": "#131313", "android:navigationBarColor": "#131313", "android:windowLightStatusBar": "false"}
+vals = {"android:statusBarColor": "#141414", "android:navigationBarColor": "#141414", "android:windowLightStatusBar": "false"}
 files = [Path(a) for a in sys.argv[1:]]
 if not files:
     raise SystemExit("No styles.xml given")
@@ -10,9 +10,9 @@ colors = files[0].parent / "colors.xml"
 colors.write_text(
     '<?xml version="1.0" encoding="utf-8"?>\n'
     '<resources>\n'
-    '    <color name="colorPrimary">#F55C14</color>\n'
+    '    <color name="colorPrimary">#EBC629</color>\n'
     '    <color name="colorPrimaryDark">#131313</color>\n'
-    '    <color name="colorAccent">#F55C14</color>\n'
+    '    <color name="colorAccent">#EBC629</color>\n'
     '</resources>\n',
     encoding="utf-8",
 )
@@ -22,7 +22,7 @@ if launcher_background.exists():
     launcher_background.write_text(
         '<?xml version="1.0" encoding="utf-8"?>\n'
         '<resources>\n'
-        '    <color name="ic_launcher_background">#F55C14</color>\n'
+        '    <color name="ic_launcher_background">#F5D547</color>\n'
         '</resources>\n',
         encoding="utf-8",
     )
