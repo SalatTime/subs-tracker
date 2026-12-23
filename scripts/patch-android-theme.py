@@ -4,14 +4,14 @@ vals = {"android:statusBarColor": "#141414", "android:navigationBarColor": "#141
 files = [Path(a) for a in sys.argv[1:]]
 if not files:
     raise SystemExit("No styles.xml given")
-# AppCompat reads these from the app resources, so override Capacitor's indigo
+# AppCompat reads these from the app resources, so override Capacitor's default theme colors
 # defaults with the Lopyra palette instead of leaving a blue accent on controls.
 colors = files[0].parent / "colors.xml"
 colors.write_text(
     '<?xml version="1.0" encoding="utf-8"?>\n'
     '<resources>\n'
     '    <color name="colorPrimary">#EBC629</color>\n'
-    '    <color name="colorPrimaryDark">#131313</color>\n'
+    '    <color name="colorPrimaryDark">#141414</color>\n'
     '    <color name="colorAccent">#EBC629</color>\n'
     '</resources>\n',
     encoding="utf-8",
