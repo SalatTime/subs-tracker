@@ -940,6 +940,29 @@ dialog{border:0!important;border-radius:24px!important;box-shadow:0 24px 80px rg
 [dir=rtl] .statement-total,[dir=rtl] .activity-total{unicode-bidi:isolate}
 @media(prefers-reduced-motion:reduce){*,*:before,*:after{scroll-behavior:auto!important;animation:none!important;transition:none!important}}
 
+
+/* The inner Lopyra screens are document-flow sections, not Framework7 router views.
+   Framework7's default absolute-positioned .view otherwise covers the floating toolbar. */
+#main > .view{
+  position:static!important;
+  display:block;
+  width:100%;
+  height:auto!important;
+  min-height:0!important;
+  overflow:visible!important;
+  z-index:auto!important;
+  transform:none!important;
+}
+#main > .view[hidden]{display:none!important}
+#bottomNav.toolbar{
+  position:fixed!important;
+  z-index:2147483000!important;
+  pointer-events:auto!important;
+  isolation:isolate;
+}
+#bottomNav .tab{position:relative;z-index:1;pointer-events:auto}
+#main{position:relative;z-index:0}
+
 </style>
 <script>
 if ("serviceWorker" in navigator) {
