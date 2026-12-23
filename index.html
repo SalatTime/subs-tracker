@@ -10,6 +10,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <title>Lopyra: Subscriptions &amp; Bills</title>
+<link rel="stylesheet" href="./app.css">
 <style>
 :root{
   color-scheme:light;
@@ -634,6 +635,22 @@ summary{color:var(--accent-text)}
 .tab[aria-current=page]{box-shadow:inset 0 -3px 0 var(--accent)}
 .activity-hero{border-radius:30px 30px 30px 8px}
 
+/* Framework7 shell: keep the document-flow layout inside the app root */
+:root{--f7-theme-color:#F5D547;--f7-theme-color-rgb:245,213,71}
+@media(prefers-reduced-motion:reduce){.ripple-wave{animation:none!important;opacity:0!important}}
+#app.framework7-root{height:auto;min-height:100%;overflow:visible}
+#app > .view{position:static;height:auto;min-height:100%;overflow:visible;z-index:auto;padding-top:0}
+#app > .view > .page{position:static;height:auto;min-height:100%;background:transparent}
+#app > .view > .page > .page-content{height:auto;overflow:visible;padding:0;background:transparent}
+/* Framework7 resets typed form controls; restore the Lopyra field treatment */
+input[type],select,textarea{width:100%;min-height:44px;padding:9px 11px;border:1px solid var(--line-strong);border-radius:10px;background:var(--surface);color:var(--ink);font:inherit;font-size:14px;box-shadow:none;appearance:none}
+input[type]:hover,select:hover,textarea:hover{border-color:var(--accent)}
+input[type]:focus-visible,select:focus-visible,textarea:focus-visible{border-color:var(--accent);outline:2px solid var(--accent);outline-offset:2px}
+/* Framework7's .button base is uppercase, full-width and fixed-height */
+.button{width:auto;max-width:100%;height:auto;white-space:normal;text-transform:none;letter-spacing:normal;box-shadow:none}
+.welcome-google-button{width:100%}
+.text-action{width:auto}
+
 </style>
 <script>
 if ("serviceWorker" in navigator) {
@@ -647,6 +664,10 @@ if ("serviceWorker" in navigator) {
 </script>
 </head>
 <body>
+<div id="app">
+  <div class="view view-main">
+    <div class="page">
+      <div class="page-content">
 <a class="skip-link" id="skipLink" href="#main">Skip to content</a>
 <header class="masthead">
   <div class="masthead-inner">
@@ -940,5 +961,9 @@ if ("serviceWorker" in navigator) {
   </form>
 </dialog>
 
+      </div>
+    </div>
+  </div>
+</div>
 <script type="module" src="./app.js"></script>
 </body></html>

@@ -20,6 +20,7 @@ import {
   getGoogleProfile, isGoogleSignInConfigured, isGoogleSignInSupported, isGoogleSignInEnabled,
   createGoogleAuthDiagnosticReport, signInWithGoogle, signOutWithGoogle, abandonGoogleSignIn
 } from "./platform/google-auth.mjs";
+import { initFramework7Shell } from "./ui/framework7-shell.mjs";
 
 const $ = (id) => document.getElementById(id);
 const WELCOME_KEY = "lopyra.welcome.completed.v1";
@@ -1295,6 +1296,7 @@ if ("serviceWorker" in navigator && location.protocol.startsWith("http")) {
   navigator.serviceWorker.register("./sw.js").catch(() => {});
 }
 
+initFramework7Shell();
 setActiveView("overview");
 applyLanguage();
 refreshDeviceReminders();
