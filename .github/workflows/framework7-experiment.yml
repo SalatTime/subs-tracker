@@ -1,0 +1,99 @@
+name: Framework7 experiment - debug APK (testing only)
+
+on:
+  push:
+    branches:
+      - experiment/framework7-lopyra
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  security-audit:
+    name: Dependency security audit (independent required signal)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+      - name: Set up Node.js 24
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Install npm dependencies
+        run: npm ci
+      - name: Enforce npm security audit (high and critical)
+        run: npm audit --package-lock-only --audit-level=high
+
+  debug-apk:
+    name: Build unsigned-by-release-key debug APK
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+      - name: Set up Node.js 24
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Set up Java 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - name: Set up Android SDK
+        shell: bash
+        run: |
+          echo "ANDROID_HOME=$ANDROID_HOME"
+          SDKMANAGER="$(find "$ANDROID_HOME/cmdline-tools" -type f -name sdkmanager | head -n 1)"
+          if [ -z "$SDKMANAGER" ]; then
+            echo "Android SDK command-line tools were not found on the runner."
+            exit 1
+          fi
+          set +o pipefail
+          yes | "$SDKMANAGER" --licenses
+          set -o pipefail
+          "$SDKMANAGER" --install "platform-tools" "platforms;android-36" "build-tools;36.0.0"
+      - name: Install npm dependencies
+        run: npm ci
+      - name: Run full application test suite
+        run: npm test
+      - name: Verify installed capacitor-auth-manager native patch
+        run: node scripts/verify-auth-plugin-patch.mjs
+      - name: Configure Google Sign-In Web client ID
+        env:
+          GOOGLE_WEB_CLIENT_ID: ${{ vars.GOOGLE_WEB_CLIENT_ID }}
+        run: python3 scripts/google-auth-setup.py configure index.html
+      - name: Stage PWA files
+        run: node scripts/build-web.mjs
+      - name: Generate PNG icon and splash sources
+        run: node scripts/make-icons.mjs
+      - name: Add Android platform if missing
+        run: |
+          if [ ! -d android ]; then
+            npx cap add android
+          else
+            echo "android/ already exists; preserving it."
+          fi
+      - name: Generate Android launcher and splash resources
+        run: npx @capacitor/assets generate --android --iconBackgroundColor '#F5D547' --splashBackgroundColor '#F5D547'
+      - name: Sync Capacitor Android project
+        run: npx cap sync android
+      - name: Add user-approved exact-alarm manifest permission
+        run: python3 scripts/patch-android-manifest.py android/app/src/main/AndroidManifest.xml
+      - name: Verify generated Android manifest backup policy
+        run: python3 scripts/patch-android-manifest.py --check android/app/src/main/AndroidManifest.xml
+      - name: Apply Lopyra Android themed monochrome icon
+        run: python3 scripts/patch-android-icons.py android/app/src/main/res
+      - name: Apply Lopyra Android system bar colors
+        run: python3 scripts/patch-android-theme.py android/app/src/main/res/values/styles.xml
+      - name: Build debug APK (not a release build)
+        run: |
+          cd android
+          ./gradlew assembleDebug
+      - name: Upload debug APK for manual testing
+        uses: actions/upload-artifact@v4
+        with:
+          name: lopyra-framework7-debug-apk-testing-only
+          path: android/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
+          retention-days: 14
