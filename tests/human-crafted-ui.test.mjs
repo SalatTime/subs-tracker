@@ -6,6 +6,11 @@ import { SUPPORTED_LOCALES, translate, hasTranslation } from "../src/i18n/messag
 
 const html = await readFile(new URL("../index.html", import.meta.url), "utf8");
 const app = await readFile(new URL("../src/app.mjs", import.meta.url), "utf8");
+const manifest = JSON.parse(await readFile(new URL("../manifest.webmanifest", import.meta.url), "utf8"));
+const icon = await readFile(new URL("../icon.svg", import.meta.url), "utf8");
+const iconBackground = await readFile(new URL("../icon-background.svg", import.meta.url), "utf8");
+const iconBuilder = await readFile(new URL("../scripts/make-icons.mjs", import.meta.url), "utf8");
+const androidTheme = await readFile(new URL("../scripts/patch-android-theme.py", import.meta.url), "utf8");
 
 test("the primary screen is a statement-ledger composition, not a map or orbit", () => {
   assert.match(html, /class="statement"/);
@@ -20,24 +25,49 @@ test("the primary screen is a statement-ledger composition, not a map or orbit",
   assert.doesNotMatch(app, /renderFinancialOrbit|renderRadar|atlas-marker/);
 });
 
-test("the effective theme is an orange field with near-black ink and warm card surfaces", () => {
+test("the effective theme is solar yellow, ink black and warm ivory", () => {
   const { light, dark } = parseThemeTokens(html);
-  assert.equal(light.bg, "#FF9B59");
-  assert.equal(light.surface, "#FFFCF6");
+  assert.equal(light.bg, "#F5D547");
+  assert.equal(light.surface, "#FFFCF2");
+  assert.equal(light["surface-soft"], "#F2E6A5");
   assert.equal(light.card, "#171717");
-  assert.equal(light["card-ink"], "#FAF5EB");
-  assert.equal(light.ink, "#131313");
-  assert.equal(light.accent, "#F55C14");
-  assert.equal(light["accent-text"], "#3A1F10");
-  assert.equal(light.warning, "#B03D08");
-  assert.equal(dark.bg, "#131313");
+  assert.equal(light["card-ink"], "#FFFCF2");
+  assert.equal(light.ink, "#141414");
+  assert.equal(light.accent, "#EBC629");
+  assert.equal(light["accent-text"], "#43370C");
+  assert.equal(light.warning, "#A63D22");
+  assert.equal(dark.bg, "#141414");
+  assert.equal(dark.surface, "#202020");
   assert.equal(dark.card, "#171717");
-  assert.equal(dark["card-ink"], "#FAF5EB");
-  assert.equal(dark.ink, "#FAF5EB");
-  assert.equal(dark.accent, "#F55C14");
-  assert.equal(dark["accent-text"], "#FF8A4C");
-  assert.equal(dark.warning, "#FF8A4C");
+  assert.equal(dark["card-ink"], "#FFFCF2");
+  assert.equal(dark.ink, "#FFFCF2");
+  assert.equal(dark.accent, "#F5D547");
+  assert.equal(dark["accent-text"], "#F5D547");
+  assert.equal(dark.warning, "#FF9B7A");
+  assert.doesNotMatch(html, /#FF9B59|#F55C14|#FFD0AD|#FF8A4C/);
   assert.doesNotMatch(html, /--hero-a|linear-gradient|radial-gradient|backdrop-filter/);
+});
+
+test("the yellow-black brand is shared by PWA, generated icons and Android resources", () => {
+  assert.equal(manifest.theme_color, "#EBC629");
+  assert.equal(manifest.background_color, "#F5D547");
+  assert.match(icon, /fill="#F5D547"/);
+  assert.match(icon, /fill="#141414"/);
+  assert.match(iconBackground, /fill="#F5D547"/);
+  assert.match(iconBuilder, /const themeColor = "#EBC629"/);
+  assert.match(iconBuilder, /manifest\.background_color = "#F5D547"/);
+  assert.match(androidTheme, /<color name="colorPrimary">#EBC629<\/color>/);
+  assert.match(androidTheme, /<color name="colorPrimaryDark">#141414<\/color>/);
+  assert.match(androidTheme, /<color name="colorAccent">#EBC629<\/color>/);
+  assert.match(androidTheme, /<color name="ic_launcher_background">#F5D547<\/color>/);
+});
+
+test("the monthly statement is a dark asymmetric hero on the yellow field", () => {
+  assert.match(html, /\/\* Lopyra Yellow\/Black/);
+  const yellowBlack = html.slice(html.indexOf("/* Lopyra Yellow/Black"));
+  assert.match(yellowBlack, /\.statement\{[^}]*background:var\(--card\)/);
+  assert.match(yellowBlack, /\.statement\{[^}]*border-radius:[^;]*30px[^;]*8px/);
+  assert.match(yellowBlack, /\.statement-meta[^}]*var\(--card-muted\)/);
 });
 
 test("the interface uses a rounded system sans stack and no serif display face", () => {
