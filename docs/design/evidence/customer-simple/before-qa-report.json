@@ -1,0 +1,1627 @@
+{
+  "label": "before",
+  "generatedAt": "2026-12-23T23:25:10.288Z",
+  "scenarios": [
+    {
+      "locale": "en",
+      "width": 360,
+      "height": 800,
+      "destination": "home",
+      "screenshot": "docs/design/evidence/customer-simple/before-home-en-360-light.png",
+      "measurements": {
+        "viewportWidth": 360,
+        "scrollWidth": 360,
+        "clientWidth": 360,
+        "horizontalOverflow": false,
+        "overflowOffenders": [],
+        "tabs": [
+          {
+            "label": "Overview",
+            "view": "overview",
+            "width": 79,
+            "height": 54,
+            "current": "page"
+          },
+          {
+            "label": "Services",
+            "view": "subscriptions",
+            "width": 79,
+            "height": 54,
+            "current": null
+          },
+          {
+            "label": "Calendar",
+            "view": "calendar",
+            "width": 79,
+            "height": 54,
+            "current": null
+          },
+          {
+            "label": "Activity",
+            "view": "insights",
+            "width": 79,
+            "height": 54,
+            "current": null
+          }
+        ],
+        "settingsButton": {
+          "width": 91,
+          "height": 42,
+          "top": 51
+        },
+        "nav": {
+          "top": 722,
+          "bottom": 792,
+          "height": 70,
+          "position": "fixed"
+        },
+        "contrastChecked": 61,
+        "contrastFailures": [
+          {
+            "element": "strong",
+            "text": "Productivity",
+            "ratio": 1.23,
+            "size": 14,
+            "required": 4.5,
+            "color": "rgb(20, 20, 20)",
+            "background": "rgb(40, 39, 32)"
+          },
+          {
+            "element": "small",
+            "text": "1 service",
+            "ratio": 2.25,
+            "size": 10,
+            "required": 4.5,
+            "color": "rgb(98, 92, 75)",
+            "background": "rgb(40, 39, 32)"
+          },
+          {
+            "element": "small",
+            "text": "1 service",
+            "ratio": 4.21,
+            "size": 10,
+            "required": 4.5,
+            "color": "rgb(98, 92, 75)",
+            "background": "rgb(239, 203, 56)"
+          }
+        ]
+      }
+    },
+    {
+      "locale": "en",
+      "width": 360,
+      "height": 800,
+      "destination": "subscriptions",
+      "screenshot": "docs/design/evidence/customer-simple/before-subscriptions-en-360-light.png",
+      "measurements": {
+        "viewportWidth": 360,
+        "scrollWidth": 360,
+        "clientWidth": 360,
+        "horizontalOverflow": false,
+        "overflowOffenders": [],
+        "tabs": [
+          {
+            "label": "Overview",
+            "view": "overview",
+            "width": 79,
+            "height": 54,
+            "current": null
+          },
+          {
+            "label": "Services",
+            "view": "subscriptions",
+            "width": 79,
+            "height": 54,
+            "current": "page"
+          },
+          {
+            "label": "Calendar",
+            "view": "calendar",
+            "width": 79,
+            "height": 54,
+            "current": null
+          },
+          {
+            "label": "Activity",
+            "view": "insights",
+            "width": 79,
+            "height": 54,
+            "current": null
+          }
+        ],
+        "settingsButton": {
+          "width": 91,
+          "height": 42,
+          "top": 51
+        },
+        "nav": {
+          "top": 722,
+          "bottom": 792,
+          "height": 70,
+          "position": "fixed"
+        },
+        "contrastChecked": 32,
+        "contrastFailures": []
+      }
+    },
+    {
+      "locale": "en",
+      "width": 360,
+      "height": 800,
+      "destination": "calendar",
+      "screenshot": "docs/design/evidence/customer-simple/before-calendar-en-360-light.png",
+      "measurements": {
+        "viewportWidth": 360,
+        "scrollWidth": 360,
+        "clientWidth": 360,
+        "horizontalOverflow": false,
+        "overflowOffenders": [],
+        "tabs": [
+          {
+            "label": "Overview",
+            "view": "overview",
+            "width": 79,
+            "height": 54,
+            "current": null
+          },
+          {
+            "label": "Services",
+            "view": "subscriptions",
+            "width": 79,
+            "height": 54,
+            "current": null
+          },
+          {
+            "label": "Calendar",
+            "view": "calendar",
+            "width": 79,
+            "height": 54,
+            "current": "page"
+          },
+          {
+            "label": "Activity",
+            "view": "insights",
+            "width": 79,
+            "height": 54,
+            "current": null
+          }
+        ],
+        "settingsButton": {
+          "width": 91,
+          "height": 42,
+          "top": 51
+        },
+        "nav": {
+          "top": 722,
+          "bottom": 792,
+          "height": 70,
+          "position": "fixed"
+        },
+        "contrastChecked": 63,
+        "contrastFailures": []
+      }
+    },
+    {
+      "locale": "en",
+      "width": 360,
+      "height": 800,
+      "destination": "activity",
+      "screenshot": "docs/design/evidence/customer-simple/before-activity-en-360-light.png",
+      "measurements": {
+        "viewportWidth": 360,
+        "scrollWidth": 360,
+        "clientWidth": 360,
+        "horizontalOverflow": false,
+        "overflowOffenders": [],
+        "tabs": [
+          {
+            "label": "Overview",
+            "view": "overview",
+            "width": 79,
+            "height": 54,
+            "current": null
+          },
+          {
+            "label": "Services",
+            "view": "subscriptions",
+            "width": 79,
+            "height": 54,
+            "current": null
+          },
+          {
+            "label": "Calendar",
+            "view": "calendar",
+            "width": 79,
+            "height": 54,
+            "current": null
+          },
+          {
+            "label": "Activity",
+            "view": "insights",
+            "width": 79,
+            "height": 54,
+            "current": "page"
+          }
+        ],
+        "settingsButton": {
+          "width": 91,
+          "height": 42,
+          "top": 51
+        },
+        "nav": {
+          "top": 722,
+          "bottom": 792,
+          "height": 70,
+          "position": "fixed"
+        },
+        "contrastChecked": 56,
+        "contrastFailures": []
+      }
+    },
+    {
+      "locale": "en",
+      "width": 360,
+      "height": 800,
+      "destination": "settings",
+      "screenshot": "docs/design/evidence/customer-simple/before-settings-en-360-light.png",
+      "measurements": {
+        "viewportWidth": 360,
+        "scrollWidth": 360,
+        "clientWidth": 360,
+        "horizontalOverflow": false,
+        "overflowOffenders": [],
+        "tabs": [
+          {
+            "label": "Overview",
+            "view": "overview",
+            "width": 79,
+            "height": 54,
+            "current": null
+          },
+          {
+            "label": "Services",
+            "view": "subscriptions",
+            "width": 79,
+            "height": 54,
+            "current": null
+          },
+          {
+            "label": "Calendar",
+            "view": "calendar",
+            "width": 79,
+            "height": 54,
+            "current": null
+          },
+          {
+            "label": "Activity",
+            "view": "insights",
+            "width": 79,
+            "height": 54,
+            "current": null
+          }
+        ],
+        "settingsButton": {
+          "width": 91,
+          "height": 42,
+          "top": 51
+        },
+        "nav": {
+          "top": 722,
+          "bottom": 792,
+          "height": 70,
+          "position": "fixed"
+        },
+        "contrastChecked": 28,
+        "contrastFailures": []
+      }
+    },
+    {
+      "locale": "en",
+      "width": 390,
+      "height": 844,
+      "destination": "home",
+      "screenshot": "docs/design/evidence/customer-simple/before-home-en-390-light.png",
+      "measurements": {
+        "viewportWidth": 390,
+        "scrollWidth": 390,
+        "clientWidth": 390,
+        "horizontalOverflow": false,
+        "overflowOffenders": [],
+        "tabs": [
+          {
+            "label": "Overview",
+            "view": "overview",
+            "width": 85,
+            "height": 54,
+            "current": "page"
+          },
+          {
+            "label": "Services",
+            "view": "subscriptions",
+            "width": 85,
+            "height": 54,
+            "current": null
+          },
+          {
+            "label": "Calendar",
+            "view": "calendar",
+            "width": 85,
+            "height": 54,
+            "current": null
+          },
+          {
+            "label": "Activity",
+            "view": "insights",
+            "width": 85,
+            "height": 54,
+            "current": null
+          }
+        ],
+        "settingsButton": {
+          "width": 91,
+          "height": 42,
+          "top": 51
+        },
+        "nav": {
+          "top": 764,
+          "bottom": 834,
+          "height": 70,
+          "position": "fixed"
+        },
+        "contrastChecked": 61,
+        "contrastFailures": [
+          {
+            "element": "strong",
+            "text": "Productivity",
+            "ratio": 1.23,
+            "size": 14,
+            "required": 4.5,
+            "color": "rgb(20, 20, 20)",
+            "background": "rgb(40, 39, 32)"
+          },
+          {
+            "element": "small",
+            "text": "1 service",
+            "ratio": 2.25,
+            "size": 10,
+            "required": 4.5,
+            "color": "rgb(98, 92, 75)",
+            "background": "rgb(40, 39, 32)"
+          },
+          {
+            "element": "small",
+            "text": "1 service",
+            "ratio": 4.21,
+            "size": 10,
+            "required": 4.5,
+            "color": "rgb(98, 92, 75)",
+            "background": "rgb(239, 203, 56)"
+          }
+        ]
+      }
+    },
+    {
+      "locale": "en",
+      "width": 390,
+      "height": 844,
+      "destination": "subscriptions",
+      "screenshot": "docs/design/evidence/customer-simple/before-subscriptions-en-390-light.png",
+      "measurements": {
+        "viewportWidth": 390,
+        "scrollWidth": 390,
+        "clientWidth": 390,
+        "horizontalOverflow": false,
+        "overflowOffenders": [],
+        "tabs": [
+          {
+            "label": "Overview",
+            "view": "overview",
+            "width": 85,
+            "height": 54,
+            "current": null
+          },
+          {
+            "label": "Services",
+            "view": "subscriptions",
+            "width": 85,
+            "height": 54,
+            "current": "page"
+          },
+          {
+            "label": "Calendar",
+            "view": "calendar",
+            "width": 85,
+            "height": 54,
+            "current": null
+          },
+          {
+            "label": "Activity",
+            "view": "insights",
+            "width": 85,
+            "height": 54,
+            "current": null
+          }
+        ],
+        "settingsButton": {
+          "width": 91,
+          "height": 42,
+          "top": 51
+        },
+        "nav": {
+          "top": 764,
+          "bottom": 834,
+          "height": 70,
+          "position": "fixed"
+        },
+        "contrastChecked": 32,
+        "contrastFailures": []
+      }
+    },
+    {
+      "locale": "en",
+      "width": 390,
+      "height": 844,
+      "destination": "calendar",
+      "screenshot": "docs/design/evidence/customer-simple/before-calendar-en-390-light.png",
+      "measurements": {
+        "viewportWidth": 390,
+        "scrollWidth": 390,
+        "clientWidth": 390,
+        "horizontalOverflow": false,
+        "overflowOffenders": [],
+        "tabs": [
+          {
+            "label": "Overview",
+            "view": "overview",
+            "width": 85,
+            "height": 54,
+            "current": null
+          },
+          {
+            "label": "Services",
+            "view": "subscriptions",
+            "width": 85,
+            "height": 54,
+            "current": null
+          },
+          {
+            "label": "Calendar",
+            "view": "calendar",
+            "width": 85,
+            "height": 54,
+            "current": "page"
+          },
+          {
+            "label": "Activity",
+            "view": "insights",
+            "width": 85,
+            "height": 54,
+            "current": null
+          }
+        ],
+        "settingsButton": {
+          "width": 91,
+          "height": 42,
+          "top": 51
+        },
+        "nav": {
+          "top": 764,
+          "bottom": 834,
+          "height": 70,
+          "position": "fixed"
+        },
+        "contrastChecked": 63,
+        "contrastFailures": []
+      }
+    },
+    {
+      "locale": "en",
+      "width": 390,
+      "height": 844,
+      "destination": "activity",
+      "screenshot": "docs/design/evidence/customer-simple/before-activity-en-390-light.png",
+      "measurements": {
+        "viewportWidth": 390,
+        "scrollWidth": 390,
+        "clientWidth": 390,
+        "horizontalOverflow": false,
+        "overflowOffenders": [],
+        "tabs": [
+          {
+            "label": "Overview",
+            "view": "overview",
+            "width": 85,
+            "height": 54,
+            "current": null
+          },
+          {
+            "label": "Services",
+            "view": "subscriptions",
+            "width": 85,
+            "height": 54,
+            "current": null
+          },
+          {
+            "label": "Calendar",
+            "view": "calendar",
+            "width": 85,
+            "height": 54,
+            "current": null
+          },
+          {
+            "label": "Activity",
+            "view": "insights",
+            "width": 85,
+            "height": 54,
+            "current": "page"
+          }
+        ],
+        "settingsButton": {
+          "width": 91,
+          "height": 42,
+          "top": 51
+        },
+        "nav": {
+          "top": 764,
+          "bottom": 834,
+          "height": 70,
+          "position": "fixed"
+        },
+        "contrastChecked": 56,
+        "contrastFailures": []
+      }
+    },
+    {
+      "locale": "en",
+      "width": 390,
+      "height": 844,
+      "destination": "settings",
+      "screenshot": "docs/design/evidence/customer-simple/before-settings-en-390-light.png",
+      "measurements": {
+        "viewportWidth": 390,
+        "scrollWidth": 390,
+        "clientWidth": 390,
+        "horizontalOverflow": false,
+        "overflowOffenders": [],
+        "tabs": [
+          {
+            "label": "Overview",
+            "view": "overview",
+            "width": 85,
+            "height": 54,
+            "current": null
+          },
+          {
+            "label": "Services",
+            "view": "subscriptions",
+            "width": 85,
+            "height": 54,
+            "current": null
+          },
+          {
+            "label": "Calendar",
+            "view": "calendar",
+            "width": 85,
+            "height": 54,
+            "current": null
+          },
+          {
+            "label": "Activity",
+            "view": "insights",
+            "width": 85,
+            "height": 54,
+            "current": null
+          }
+        ],
+        "settingsButton": {
+          "width": 91,
+          "height": 42,
+          "top": 51
+        },
+        "nav": {
+          "top": 764,
+          "bottom": 834,
+          "height": 70,
+          "position": "fixed"
+        },
+        "contrastChecked": 28,
+        "contrastFailures": []
+      }
+    },
+    {
+      "locale": "ar",
+      "width": 360,
+      "height": 800,
+      "destination": "home",
+      "screenshot": "docs/design/evidence/customer-simple/before-home-ar-360-light.png",
+      "measurements": {
+        "viewportWidth": 360,
+        "scrollWidth": 360,
+        "clientWidth": 360,
+        "horizontalOverflow": false,
+        "overflowOffenders": [],
+        "tabs": [
+          {
+            "label": "نظرة عامة",
+            "view": "overview",
+            "width": 79,
+            "height": 54,
+            "current": "page"
+          },
+          {
+            "label": "الخدمات",
+            "view": "subscriptions",
+            "width": 79,
+            "height": 54,
+            "current": null
+          },
+          {
+            "label": "التقويم",
+            "view": "calendar",
+            "width": 79,
+            "height": 54,
+            "current": null
+          },
+          {
+            "label": "النشاط",
+            "view": "insights",
+            "width": 79,
+            "height": 54,
+            "current": null
+          }
+        ],
+        "settingsButton": {
+          "width": 89,
+          "height": 42,
+          "top": 51
+        },
+        "nav": {
+          "top": 722,
+          "bottom": 792,
+          "height": 70,
+          "position": "fixed"
+        },
+        "contrastChecked": 61,
+        "contrastFailures": [
+          {
+            "element": "strong",
+            "text": "إنتاجية",
+            "ratio": 1.23,
+            "size": 14,
+            "required": 4.5,
+            "color": "rgb(20, 20, 20)",
+            "background": "rgb(40, 39, 32)"
+          },
+          {
+            "element": "small",
+            "text": "1 خدمة",
+            "ratio": 2.25,
+            "size": 10,
+            "required": 4.5,
+            "color": "rgb(98, 92, 75)",
+            "background": "rgb(40, 39, 32)"
+          },
+          {
+            "element": "small",
+            "text": "1 خدمة",
+            "ratio": 4.21,
+            "size": 10,
+            "required": 4.5,
+            "color": "rgb(98, 92, 75)",
+            "background": "rgb(239, 203, 56)"
+          }
+        ]
+      }
+    },
+    {
+      "locale": "ar",
+      "width": 360,
+      "height": 800,
+      "destination": "subscriptions",
+      "screenshot": "docs/design/evidence/customer-simple/before-subscriptions-ar-360-light.png",
+      "measurements": {
+        "viewportWidth": 360,
+        "scrollWidth": 360,
+        "clientWidth": 360,
+        "horizontalOverflow": false,
+        "overflowOffenders": [],
+        "tabs": [
+          {
+            "label": "نظرة عامة",
+            "view": "overview",
+            "width": 79,
+            "height": 54,
+            "current": null
+          },
+          {
+            "label": "الخدمات",
+            "view": "subscriptions",
+            "width": 79,
+            "height": 54,
+            "current": "page"
+          },
+          {
+            "label": "التقويم",
+            "view": "calendar",
+            "width": 79,
+            "height": 54,
+            "current": null
+          },
+          {
+            "label": "النشاط",
+            "view": "insights",
+            "width": 79,
+            "height": 54,
+            "current": null
+          }
+        ],
+        "settingsButton": {
+          "width": 89,
+          "height": 42,
+          "top": 51
+        },
+        "nav": {
+          "top": 722,
+          "bottom": 792,
+          "height": 70,
+          "position": "fixed"
+        },
+        "contrastChecked": 32,
+        "contrastFailures": []
+      }
+    },
+    {
+      "locale": "ar",
+      "width": 360,
+      "height": 800,
+      "destination": "calendar",
+      "screenshot": "docs/design/evidence/customer-simple/before-calendar-ar-360-light.png",
+      "measurements": {
+        "viewportWidth": 360,
+        "scrollWidth": 360,
+        "clientWidth": 360,
+        "horizontalOverflow": false,
+        "overflowOffenders": [],
+        "tabs": [
+          {
+            "label": "نظرة عامة",
+            "view": "overview",
+            "width": 79,
+            "height": 54,
+            "current": null
+          },
+          {
+            "label": "الخدمات",
+            "view": "subscriptions",
+            "width": 79,
+            "height": 54,
+            "current": null
+          },
+          {
+            "label": "التقويم",
+            "view": "calendar",
+            "width": 79,
+            "height": 54,
+            "current": "page"
+          },
+          {
+            "label": "النشاط",
+            "view": "insights",
+            "width": 79,
+            "height": 54,
+            "current": null
+          }
+        ],
+        "settingsButton": {
+          "width": 89,
+          "height": 42,
+          "top": 51
+        },
+        "nav": {
+          "top": 722,
+          "bottom": 792,
+          "height": 70,
+          "position": "fixed"
+        },
+        "contrastChecked": 63,
+        "contrastFailures": []
+      }
+    },
+    {
+      "locale": "ar",
+      "width": 360,
+      "height": 800,
+      "destination": "activity",
+      "screenshot": "docs/design/evidence/customer-simple/before-activity-ar-360-light.png",
+      "measurements": {
+        "viewportWidth": 360,
+        "scrollWidth": 360,
+        "clientWidth": 360,
+        "horizontalOverflow": false,
+        "overflowOffenders": [],
+        "tabs": [
+          {
+            "label": "نظرة عامة",
+            "view": "overview",
+            "width": 79,
+            "height": 54,
+            "current": null
+          },
+          {
+            "label": "الخدمات",
+            "view": "subscriptions",
+            "width": 79,
+            "height": 54,
+            "current": null
+          },
+          {
+            "label": "التقويم",
+            "view": "calendar",
+            "width": 79,
+            "height": 54,
+            "current": null
+          },
+          {
+            "label": "النشاط",
+            "view": "insights",
+            "width": 79,
+            "height": 54,
+            "current": "page"
+          }
+        ],
+        "settingsButton": {
+          "width": 89,
+          "height": 42,
+          "top": 51
+        },
+        "nav": {
+          "top": 722,
+          "bottom": 792,
+          "height": 70,
+          "position": "fixed"
+        },
+        "contrastChecked": 56,
+        "contrastFailures": []
+      }
+    },
+    {
+      "locale": "ar",
+      "width": 360,
+      "height": 800,
+      "destination": "settings",
+      "screenshot": "docs/design/evidence/customer-simple/before-settings-ar-360-light.png",
+      "measurements": {
+        "viewportWidth": 360,
+        "scrollWidth": 360,
+        "clientWidth": 360,
+        "horizontalOverflow": false,
+        "overflowOffenders": [],
+        "tabs": [
+          {
+            "label": "نظرة عامة",
+            "view": "overview",
+            "width": 79,
+            "height": 54,
+            "current": null
+          },
+          {
+            "label": "الخدمات",
+            "view": "subscriptions",
+            "width": 79,
+            "height": 54,
+            "current": null
+          },
+          {
+            "label": "التقويم",
+            "view": "calendar",
+            "width": 79,
+            "height": 54,
+            "current": null
+          },
+          {
+            "label": "النشاط",
+            "view": "insights",
+            "width": 79,
+            "height": 54,
+            "current": null
+          }
+        ],
+        "settingsButton": {
+          "width": 89,
+          "height": 42,
+          "top": 51
+        },
+        "nav": {
+          "top": 722,
+          "bottom": 792,
+          "height": 70,
+          "position": "fixed"
+        },
+        "contrastChecked": 28,
+        "contrastFailures": []
+      }
+    },
+    {
+      "locale": "ar",
+      "width": 390,
+      "height": 844,
+      "destination": "home",
+      "screenshot": "docs/design/evidence/customer-simple/before-home-ar-390-light.png",
+      "measurements": {
+        "viewportWidth": 390,
+        "scrollWidth": 390,
+        "clientWidth": 390,
+        "horizontalOverflow": false,
+        "overflowOffenders": [],
+        "tabs": [
+          {
+            "label": "نظرة عامة",
+            "view": "overview",
+            "width": 85,
+            "height": 54,
+            "current": "page"
+          },
+          {
+            "label": "الخدمات",
+            "view": "subscriptions",
+            "width": 85,
+            "height": 54,
+            "current": null
+          },
+          {
+            "label": "التقويم",
+            "view": "calendar",
+            "width": 85,
+            "height": 54,
+            "current": null
+          },
+          {
+            "label": "النشاط",
+            "view": "insights",
+            "width": 85,
+            "height": 54,
+            "current": null
+          }
+        ],
+        "settingsButton": {
+          "width": 89,
+          "height": 42,
+          "top": 51
+        },
+        "nav": {
+          "top": 764,
+          "bottom": 834,
+          "height": 70,
+          "position": "fixed"
+        },
+        "contrastChecked": 61,
+        "contrastFailures": [
+          {
+            "element": "strong",
+            "text": "إنتاجية",
+            "ratio": 1.23,
+            "size": 14,
+            "required": 4.5,
+            "color": "rgb(20, 20, 20)",
+            "background": "rgb(40, 39, 32)"
+          },
+          {
+            "element": "small",
+            "text": "1 خدمة",
+            "ratio": 2.25,
+            "size": 10,
+            "required": 4.5,
+            "color": "rgb(98, 92, 75)",
+            "background": "rgb(40, 39, 32)"
+          },
+          {
+            "element": "small",
+            "text": "1 خدمة",
+            "ratio": 4.21,
+            "size": 10,
+            "required": 4.5,
+            "color": "rgb(98, 92, 75)",
+            "background": "rgb(239, 203, 56)"
+          }
+        ]
+      }
+    },
+    {
+      "locale": "ar",
+      "width": 390,
+      "height": 844,
+      "destination": "subscriptions",
+      "screenshot": "docs/design/evidence/customer-simple/before-subscriptions-ar-390-light.png",
+      "measurements": {
+        "viewportWidth": 390,
+        "scrollWidth": 390,
+        "clientWidth": 390,
+        "horizontalOverflow": false,
+        "overflowOffenders": [],
+        "tabs": [
+          {
+            "label": "نظرة عامة",
+            "view": "overview",
+            "width": 85,
+            "height": 54,
+            "current": null
+          },
+          {
+            "label": "الخدمات",
+            "view": "subscriptions",
+            "width": 85,
+            "height": 54,
+            "current": "page"
+          },
+          {
+            "label": "التقويم",
+            "view": "calendar",
+            "width": 85,
+            "height": 54,
+            "current": null
+          },
+          {
+            "label": "النشاط",
+            "view": "insights",
+            "width": 85,
+            "height": 54,
+            "current": null
+          }
+        ],
+        "settingsButton": {
+          "width": 89,
+          "height": 42,
+          "top": 51
+        },
+        "nav": {
+          "top": 764,
+          "bottom": 834,
+          "height": 70,
+          "position": "fixed"
+        },
+        "contrastChecked": 32,
+        "contrastFailures": []
+      }
+    },
+    {
+      "locale": "ar",
+      "width": 390,
+      "height": 844,
+      "destination": "calendar",
+      "screenshot": "docs/design/evidence/customer-simple/before-calendar-ar-390-light.png",
+      "measurements": {
+        "viewportWidth": 390,
+        "scrollWidth": 390,
+        "clientWidth": 390,
+        "horizontalOverflow": false,
+        "overflowOffenders": [],
+        "tabs": [
+          {
+            "label": "نظرة عامة",
+            "view": "overview",
+            "width": 85,
+            "height": 54,
+            "current": null
+          },
+          {
+            "label": "الخدمات",
+            "view": "subscriptions",
+            "width": 85,
+            "height": 54,
+            "current": null
+          },
+          {
+            "label": "التقويم",
+            "view": "calendar",
+            "width": 85,
+            "height": 54,
+            "current": "page"
+          },
+          {
+            "label": "النشاط",
+            "view": "insights",
+            "width": 85,
+            "height": 54,
+            "current": null
+          }
+        ],
+        "settingsButton": {
+          "width": 89,
+          "height": 42,
+          "top": 51
+        },
+        "nav": {
+          "top": 764,
+          "bottom": 834,
+          "height": 70,
+          "position": "fixed"
+        },
+        "contrastChecked": 63,
+        "contrastFailures": []
+      }
+    },
+    {
+      "locale": "ar",
+      "width": 390,
+      "height": 844,
+      "destination": "activity",
+      "screenshot": "docs/design/evidence/customer-simple/before-activity-ar-390-light.png",
+      "measurements": {
+        "viewportWidth": 390,
+        "scrollWidth": 390,
+        "clientWidth": 390,
+        "horizontalOverflow": false,
+        "overflowOffenders": [],
+        "tabs": [
+          {
+            "label": "نظرة عامة",
+            "view": "overview",
+            "width": 85,
+            "height": 54,
+            "current": null
+          },
+          {
+            "label": "الخدمات",
+            "view": "subscriptions",
+            "width": 85,
+            "height": 54,
+            "current": null
+          },
+          {
+            "label": "التقويم",
+            "view": "calendar",
+            "width": 85,
+            "height": 54,
+            "current": null
+          },
+          {
+            "label": "النشاط",
+            "view": "insights",
+            "width": 85,
+            "height": 54,
+            "current": "page"
+          }
+        ],
+        "settingsButton": {
+          "width": 89,
+          "height": 42,
+          "top": 51
+        },
+        "nav": {
+          "top": 764,
+          "bottom": 834,
+          "height": 70,
+          "position": "fixed"
+        },
+        "contrastChecked": 56,
+        "contrastFailures": []
+      }
+    },
+    {
+      "locale": "ar",
+      "width": 390,
+      "height": 844,
+      "destination": "settings",
+      "screenshot": "docs/design/evidence/customer-simple/before-settings-ar-390-light.png",
+      "measurements": {
+        "viewportWidth": 390,
+        "scrollWidth": 390,
+        "clientWidth": 390,
+        "horizontalOverflow": false,
+        "overflowOffenders": [],
+        "tabs": [
+          {
+            "label": "نظرة عامة",
+            "view": "overview",
+            "width": 85,
+            "height": 54,
+            "current": null
+          },
+          {
+            "label": "الخدمات",
+            "view": "subscriptions",
+            "width": 85,
+            "height": 54,
+            "current": null
+          },
+          {
+            "label": "التقويم",
+            "view": "calendar",
+            "width": 85,
+            "height": 54,
+            "current": null
+          },
+          {
+            "label": "النشاط",
+            "view": "insights",
+            "width": 85,
+            "height": 54,
+            "current": null
+          }
+        ],
+        "settingsButton": {
+          "width": 89,
+          "height": 42,
+          "top": 51
+        },
+        "nav": {
+          "top": 764,
+          "bottom": 834,
+          "height": 70,
+          "position": "fixed"
+        },
+        "contrastChecked": 28,
+        "contrastFailures": []
+      }
+    },
+    {
+      "locale": "en",
+      "width": 390,
+      "height": 844,
+      "destination": "home",
+      "dark": true,
+      "screenshot": "docs/design/evidence/customer-simple/before-home-en-390-dark.png",
+      "measurements": {
+        "viewportWidth": 390,
+        "scrollWidth": 390,
+        "clientWidth": 390,
+        "horizontalOverflow": false,
+        "overflowOffenders": [],
+        "tabs": [
+          {
+            "label": "Overview",
+            "view": "overview",
+            "width": 85,
+            "height": 54,
+            "current": "page"
+          },
+          {
+            "label": "Services",
+            "view": "subscriptions",
+            "width": 85,
+            "height": 54,
+            "current": null
+          },
+          {
+            "label": "Calendar",
+            "view": "calendar",
+            "width": 85,
+            "height": 54,
+            "current": null
+          },
+          {
+            "label": "Activity",
+            "view": "insights",
+            "width": 85,
+            "height": 54,
+            "current": null
+          }
+        ],
+        "settingsButton": {
+          "width": 91,
+          "height": 42,
+          "top": 51
+        },
+        "nav": {
+          "top": 764,
+          "bottom": 834,
+          "height": 70,
+          "position": "fixed"
+        },
+        "contrastChecked": 61,
+        "contrastFailures": [
+          {
+            "element": "h2#categoryCardsTitle",
+            "text": "Browse by category",
+            "ratio": 1.41,
+            "size": 16,
+            "required": 4.5,
+            "color": "rgb(255, 252, 242)",
+            "background": "rgb(245, 213, 71)"
+          },
+          {
+            "element": "strong",
+            "text": "Productivity",
+            "ratio": 1.23,
+            "size": 14,
+            "required": 4.5,
+            "color": "rgb(20, 20, 20)",
+            "background": "rgb(40, 39, 32)"
+          },
+          {
+            "element": "small",
+            "text": "1 service",
+            "ratio": 2.25,
+            "size": 10,
+            "required": 4.5,
+            "color": "rgb(98, 92, 75)",
+            "background": "rgb(40, 39, 32)"
+          },
+          {
+            "element": "small",
+            "text": "1 service",
+            "ratio": 4.21,
+            "size": 10,
+            "required": 4.5,
+            "color": "rgb(98, 92, 75)",
+            "background": "rgb(239, 203, 56)"
+          }
+        ]
+      }
+    },
+    {
+      "locale": "en",
+      "width": 390,
+      "height": 844,
+      "destination": "editor",
+      "screenshot": "docs/design/evidence/customer-simple/before-editor-en-390-light.png",
+      "measurements": {
+        "viewportWidth": 390,
+        "scrollWidth": 390,
+        "clientWidth": 390,
+        "horizontalOverflow": false,
+        "overflowOffenders": [],
+        "tabs": [
+          {
+            "label": "Overview",
+            "view": "overview",
+            "width": 85,
+            "height": 54,
+            "current": "page"
+          },
+          {
+            "label": "Services",
+            "view": "subscriptions",
+            "width": 85,
+            "height": 54,
+            "current": null
+          },
+          {
+            "label": "Calendar",
+            "view": "calendar",
+            "width": 85,
+            "height": 54,
+            "current": null
+          },
+          {
+            "label": "Activity",
+            "view": "insights",
+            "width": 85,
+            "height": 54,
+            "current": null
+          }
+        ],
+        "settingsButton": {
+          "width": 91,
+          "height": 42,
+          "top": 51
+        },
+        "nav": {
+          "top": 764,
+          "bottom": 834,
+          "height": 70,
+          "position": "fixed"
+        },
+        "contrastChecked": 151,
+        "contrastFailures": [
+          {
+            "element": "strong",
+            "text": "Productivity",
+            "ratio": 1.23,
+            "size": 14,
+            "required": 4.5,
+            "color": "rgb(20, 20, 20)",
+            "background": "rgb(40, 39, 32)"
+          },
+          {
+            "element": "small",
+            "text": "1 service",
+            "ratio": 2.25,
+            "size": 10,
+            "required": 4.5,
+            "color": "rgb(98, 92, 75)",
+            "background": "rgb(40, 39, 32)"
+          },
+          {
+            "element": "small",
+            "text": "1 service",
+            "ratio": 4.21,
+            "size": 10,
+            "required": 4.5,
+            "color": "rgb(98, 92, 75)",
+            "background": "rgb(239, 203, 56)"
+          }
+        ]
+      }
+    },
+    {
+      "locale": "ar",
+      "width": 360,
+      "height": 800,
+      "destination": "editor",
+      "screenshot": "docs/design/evidence/customer-simple/before-editor-ar-360-light.png",
+      "measurements": {
+        "viewportWidth": 360,
+        "scrollWidth": 360,
+        "clientWidth": 360,
+        "horizontalOverflow": false,
+        "overflowOffenders": [],
+        "tabs": [
+          {
+            "label": "نظرة عامة",
+            "view": "overview",
+            "width": 79,
+            "height": 54,
+            "current": "page"
+          },
+          {
+            "label": "الخدمات",
+            "view": "subscriptions",
+            "width": 79,
+            "height": 54,
+            "current": null
+          },
+          {
+            "label": "التقويم",
+            "view": "calendar",
+            "width": 79,
+            "height": 54,
+            "current": null
+          },
+          {
+            "label": "النشاط",
+            "view": "insights",
+            "width": 79,
+            "height": 54,
+            "current": null
+          }
+        ],
+        "settingsButton": {
+          "width": 89,
+          "height": 42,
+          "top": 51
+        },
+        "nav": {
+          "top": 722,
+          "bottom": 792,
+          "height": 70,
+          "position": "fixed"
+        },
+        "contrastChecked": 151,
+        "contrastFailures": [
+          {
+            "element": "strong",
+            "text": "إنتاجية",
+            "ratio": 1.23,
+            "size": 14,
+            "required": 4.5,
+            "color": "rgb(20, 20, 20)",
+            "background": "rgb(40, 39, 32)"
+          },
+          {
+            "element": "small",
+            "text": "1 خدمة",
+            "ratio": 2.25,
+            "size": 10,
+            "required": 4.5,
+            "color": "rgb(98, 92, 75)",
+            "background": "rgb(40, 39, 32)"
+          },
+          {
+            "element": "small",
+            "text": "1 خدمة",
+            "ratio": 4.21,
+            "size": 10,
+            "required": 4.5,
+            "color": "rgb(98, 92, 75)",
+            "background": "rgb(239, 203, 56)"
+          }
+        ]
+      }
+    }
+  ],
+  "screenshots": [
+    "docs/design/evidence/customer-simple/before-home-en-360-light.png",
+    "docs/design/evidence/customer-simple/before-subscriptions-en-360-light.png",
+    "docs/design/evidence/customer-simple/before-calendar-en-360-light.png",
+    "docs/design/evidence/customer-simple/before-activity-en-360-light.png",
+    "docs/design/evidence/customer-simple/before-settings-en-360-light.png",
+    "docs/design/evidence/customer-simple/before-home-en-390-light.png",
+    "docs/design/evidence/customer-simple/before-subscriptions-en-390-light.png",
+    "docs/design/evidence/customer-simple/before-calendar-en-390-light.png",
+    "docs/design/evidence/customer-simple/before-activity-en-390-light.png",
+    "docs/design/evidence/customer-simple/before-settings-en-390-light.png",
+    "docs/design/evidence/customer-simple/before-home-ar-360-light.png",
+    "docs/design/evidence/customer-simple/before-subscriptions-ar-360-light.png",
+    "docs/design/evidence/customer-simple/before-calendar-ar-360-light.png",
+    "docs/design/evidence/customer-simple/before-activity-ar-360-light.png",
+    "docs/design/evidence/customer-simple/before-settings-ar-360-light.png",
+    "docs/design/evidence/customer-simple/before-home-ar-390-light.png",
+    "docs/design/evidence/customer-simple/before-subscriptions-ar-390-light.png",
+    "docs/design/evidence/customer-simple/before-calendar-ar-390-light.png",
+    "docs/design/evidence/customer-simple/before-activity-ar-390-light.png",
+    "docs/design/evidence/customer-simple/before-settings-ar-390-light.png",
+    "docs/design/evidence/customer-simple/before-home-en-390-dark.png",
+    "docs/design/evidence/customer-simple/before-editor-en-390-light.png",
+    "docs/design/evidence/customer-simple/before-editor-ar-360-light.png"
+  ],
+  "keyboard": {
+    "fieldTop": 221,
+    "fieldBottom": 265,
+    "dialogTop": 13,
+    "dialogBottom": 487,
+    "visualHeight": 500,
+    "fieldVisible": true,
+    "dialogFits": true
+  },
+  "summary": {
+    "problemCount": 64,
+    "problems": [
+      "home/en/360/light: contrast 1.23:1 < 4.5 on strong (“Productivity”) rgb(20, 20, 20) on rgb(40, 39, 32)",
+      "home/en/360/light: contrast 2.25:1 < 4.5 on small (“1 service”) rgb(98, 92, 75) on rgb(40, 39, 32)",
+      "home/en/360/light: contrast 4.21:1 < 4.5 on small (“1 service”) rgb(98, 92, 75) on rgb(239, 203, 56)",
+      "home/en/360/light: bottom nav has 4 destinations (expected 3)",
+      "home/en/360/light: settings affordance is not a 44px target",
+      "subscriptions/en/360/light: bottom nav has 4 destinations (expected 3)",
+      "subscriptions/en/360/light: settings affordance is not a 44px target",
+      "calendar/en/360/light: bottom nav has 4 destinations (expected 3)",
+      "calendar/en/360/light: settings affordance is not a 44px target",
+      "activity/en/360/light: bottom nav has 4 destinations (expected 3)",
+      "activity/en/360/light: settings affordance is not a 44px target",
+      "settings/en/360/light: bottom nav has 4 destinations (expected 3)",
+      "settings/en/360/light: settings affordance is not a 44px target",
+      "home/en/390/light: contrast 1.23:1 < 4.5 on strong (“Productivity”) rgb(20, 20, 20) on rgb(40, 39, 32)",
+      "home/en/390/light: contrast 2.25:1 < 4.5 on small (“1 service”) rgb(98, 92, 75) on rgb(40, 39, 32)",
+      "home/en/390/light: contrast 4.21:1 < 4.5 on small (“1 service”) rgb(98, 92, 75) on rgb(239, 203, 56)",
+      "home/en/390/light: bottom nav has 4 destinations (expected 3)",
+      "home/en/390/light: settings affordance is not a 44px target",
+      "subscriptions/en/390/light: bottom nav has 4 destinations (expected 3)",
+      "subscriptions/en/390/light: settings affordance is not a 44px target",
+      "calendar/en/390/light: bottom nav has 4 destinations (expected 3)",
+      "calendar/en/390/light: settings affordance is not a 44px target",
+      "activity/en/390/light: bottom nav has 4 destinations (expected 3)",
+      "activity/en/390/light: settings affordance is not a 44px target",
+      "settings/en/390/light: bottom nav has 4 destinations (expected 3)",
+      "settings/en/390/light: settings affordance is not a 44px target",
+      "home/ar/360/light: contrast 1.23:1 < 4.5 on strong (“إنتاجية”) rgb(20, 20, 20) on rgb(40, 39, 32)",
+      "home/ar/360/light: contrast 2.25:1 < 4.5 on small (“1 خدمة”) rgb(98, 92, 75) on rgb(40, 39, 32)",
+      "home/ar/360/light: contrast 4.21:1 < 4.5 on small (“1 خدمة”) rgb(98, 92, 75) on rgb(239, 203, 56)",
+      "home/ar/360/light: bottom nav has 4 destinations (expected 3)",
+      "home/ar/360/light: settings affordance is not a 44px target",
+      "subscriptions/ar/360/light: bottom nav has 4 destinations (expected 3)",
+      "subscriptions/ar/360/light: settings affordance is not a 44px target",
+      "calendar/ar/360/light: bottom nav has 4 destinations (expected 3)",
+      "calendar/ar/360/light: settings affordance is not a 44px target",
+      "activity/ar/360/light: bottom nav has 4 destinations (expected 3)",
+      "activity/ar/360/light: settings affordance is not a 44px target",
+      "settings/ar/360/light: bottom nav has 4 destinations (expected 3)",
+      "settings/ar/360/light: settings affordance is not a 44px target",
+      "home/ar/390/light: contrast 1.23:1 < 4.5 on strong (“إنتاجية”) rgb(20, 20, 20) on rgb(40, 39, 32)",
+      "home/ar/390/light: contrast 2.25:1 < 4.5 on small (“1 خدمة”) rgb(98, 92, 75) on rgb(40, 39, 32)",
+      "home/ar/390/light: contrast 4.21:1 < 4.5 on small (“1 خدمة”) rgb(98, 92, 75) on rgb(239, 203, 56)",
+      "home/ar/390/light: bottom nav has 4 destinations (expected 3)",
+      "home/ar/390/light: settings affordance is not a 44px target",
+      "subscriptions/ar/390/light: bottom nav has 4 destinations (expected 3)",
+      "subscriptions/ar/390/light: settings affordance is not a 44px target",
+      "calendar/ar/390/light: bottom nav has 4 destinations (expected 3)",
+      "calendar/ar/390/light: settings affordance is not a 44px target",
+      "activity/ar/390/light: bottom nav has 4 destinations (expected 3)",
+      "activity/ar/390/light: settings affordance is not a 44px target",
+      "settings/ar/390/light: bottom nav has 4 destinations (expected 3)",
+      "settings/ar/390/light: settings affordance is not a 44px target",
+      "home/en/390/dark: contrast 1.41:1 < 4.5 on h2#categoryCardsTitle (“Browse by category”) rgb(255, 252, 242) on rgb(245, 213, 71)",
+      "home/en/390/dark: contrast 1.23:1 < 4.5 on strong (“Productivity”) rgb(20, 20, 20) on rgb(40, 39, 32)",
+      "home/en/390/dark: contrast 2.25:1 < 4.5 on small (“1 service”) rgb(98, 92, 75) on rgb(40, 39, 32)",
+      "home/en/390/dark: contrast 4.21:1 < 4.5 on small (“1 service”) rgb(98, 92, 75) on rgb(239, 203, 56)",
+      "home/en/390/dark: bottom nav has 4 destinations (expected 3)",
+      "home/en/390/dark: settings affordance is not a 44px target",
+      "editor/en/390/light: contrast 1.23:1 < 4.5 on strong (“Productivity”) rgb(20, 20, 20) on rgb(40, 39, 32)",
+      "editor/en/390/light: contrast 2.25:1 < 4.5 on small (“1 service”) rgb(98, 92, 75) on rgb(40, 39, 32)",
+      "editor/en/390/light: contrast 4.21:1 < 4.5 on small (“1 service”) rgb(98, 92, 75) on rgb(239, 203, 56)",
+      "editor/ar/360/light: contrast 1.23:1 < 4.5 on strong (“إنتاجية”) rgb(20, 20, 20) on rgb(40, 39, 32)",
+      "editor/ar/360/light: contrast 2.25:1 < 4.5 on small (“1 خدمة”) rgb(98, 92, 75) on rgb(40, 39, 32)",
+      "editor/ar/360/light: contrast 4.21:1 < 4.5 on small (“1 خدمة”) rgb(98, 92, 75) on rgb(239, 203, 56)"
+    ],
+    "screenshotCount": 23
+  }
+}
