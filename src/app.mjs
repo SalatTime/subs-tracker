@@ -35,6 +35,7 @@ let storageReadError = false;
 let editing = null;
 let selectedServiceId = null;
 let categoryFilter = null;
+let subscriptionSearchQuery = "";
 let calendarView = new Date(new Date().getFullYear(), new Date().getMonth(), 1);
 let selectedCalendarDate = localDateValue();
 
@@ -247,6 +248,8 @@ function applyLanguage() {
   $("name").placeholder = translate("servicePlaceholder", locale);
   $("serviceSearch").placeholder = translate("serviceSearchPlaceholder", locale);
   $("serviceSearch").setAttribute("aria-label", translate("serviceSearchLabel", locale));
+  $("subscriptionSearch").placeholder = translate("subscriptionSearchPlaceholder", locale);
+  $("subscriptionSearch").setAttribute("aria-label", translate("subscriptionSearchLabel", locale));
   $("serviceOptions").setAttribute("aria-label", translate("serviceDirectory", locale));
   $("bottomNav").setAttribute("aria-label", translate("navigationLabel", locale));
   $("overviewPeriod").textContent = new Date().toLocaleDateString(getIntlLocale(locale), { month: "long", year: "numeric" });
@@ -774,22 +777,35 @@ function render() {
     ? formatDate(sorted[0].date, { month: "short", day: "numeric" })
     : "—";
 
-  const visible = categoryFilter
-    ? sorted.filter((item) => effectiveCategory(item) === categoryFilter)
-    : sorted;
+  const searchQuery = $("subscriptionSearch").value.trim();
+  subscriptionSearchQuery = searchQuery;
+  const normalizedQuery = searchQuery.toLocaleLowerCase(getIntlLocale(locale));
+  const visible = sorted.filter((item) => {
+    const matchesCategory = !categoryFilter || effectiveCategory(item) === categoryFilter;
+    const matchesSearch = !normalizedQuery ||
+      item.name.toLocaleLowerCase(getIntlLocale(locale)).includes(normalizedQuery);
+    return matchesCategory && matchesSearch;
+  });
   $("listKicker").textContent = subscriptionCountText(visible.length);
-  $("listFilter").hidden = !categoryFilter;
-  if (categoryFilter) {
-    $("listFilterLabel").textContent = translate(categoryKey(categoryFilter), locale) +
-      " · " + subscriptionCountText(visible.length);
+  const hasActiveFilter = Boolean(categoryFilter || normalizedQuery);
+  $("listFilter").hidden = !hasActiveFilter;
+  if (hasActiveFilter) {
+    const labels = [];
+    if (categoryFilter) labels.push(translate(categoryKey(categoryFilter), locale));
+    if (normalizedQuery) labels.push("“" + searchQuery + "”");
+    $("listFilterLabel").textContent = labels.join(" · ") + " · " + subscriptionCountText(visible.length);
   }
 
-  const emptyTitle = categoryFilter
-    ? translate("categoryEmptyTitle", locale)
-    : translate("emptyTitle", locale);
-  const emptyBody = categoryFilter
-    ? translate("categoryEmptyBody", locale).replace("{category}", translate(categoryKey(categoryFilter), locale))
-    : translate("emptyBody", locale);
+  const emptyTitle = normalizedQuery
+    ? translate("subscriptionSearchEmptyTitle", locale)
+    : categoryFilter
+      ? translate("categoryEmptyTitle", locale)
+      : translate("emptyTitle", locale);
+  const emptyBody = normalizedQuery
+    ? translate("subscriptionSearchEmptyBody", locale)
+    : categoryFilter
+      ? translate("categoryEmptyBody", locale).replace("{category}", translate(categoryKey(categoryFilter), locale))
+      : translate("emptyBody", locale);
 
   $("list").innerHTML = visible.length
     ? visible.map((item) => {
@@ -910,6 +926,8 @@ $("categoryCards").addEventListener("click", (event) => {
 });
 $("clearFilter").addEventListener("click", () => {
   categoryFilter = null;
+  $("subscriptionSearch").value = "";
+  subscriptionSearchQuery = "";
   render();
 });
 for (const button of document.querySelectorAll("[data-view]")) {
@@ -922,6 +940,7 @@ $("upcomingList").addEventListener("click", (event) => {
   if (item) openEditor(item);
 });
 $("serviceSearch").addEventListener("input", () => renderServiceSuggestions($("serviceSearch").value));
+$("subscriptionSearch").addEventListener("input", () => render());
 
 $("serviceOptions").addEventListener("click", (event) => {
   const option = event.target.closest(".service-option");
