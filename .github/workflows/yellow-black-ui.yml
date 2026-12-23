@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - design/lopyra-yellow-black-direct
+      - integration/lopyra-ui-auth
 
 permissions:
   contents: read
@@ -23,6 +24,9 @@ jobs:
 
       - name: Install locked dependencies
         run: npm ci
+
+      - name: Verify installed capacitor-auth-manager native patch
+        run: node scripts/verify-auth-plugin-patch.mjs
 
       - name: Run complete test suite
         run: npm test
