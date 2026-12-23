@@ -976,6 +976,25 @@ dialog{border:0!important;border-radius:24px!important;box-shadow:0 24px 80px rg
 #calendarPanel.card{overflow:visible!important}
 #calendarEvents{display:block!important;min-height:44px}
 
+
+/* Lopyra's calendar markup uses the same legacy class names as Framework7's
+   calendar widget. It is our own CSS grid, not the F7 datepicker component. */
+#calendarPanel.calendar-sheet{
+  display:block!important;
+  height:auto!important;
+  min-height:0!important;
+  overflow:visible!important;
+}
+#calendarMonth.calendar-month{
+  display:block!important;
+  position:static!important;
+  width:auto!important;
+  height:auto!important;
+  inset:auto!important;
+  flex:1 1 auto!important;
+  transform:none!important;
+}
+
 </style>
 <script>
 if ("serviceWorker" in navigator) {
