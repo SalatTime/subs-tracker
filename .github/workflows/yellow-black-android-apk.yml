@@ -1,0 +1,145 @@
+name: Lopyra Yellow/Black Android debug APK
+
+on:
+  push:
+    branches:
+      - design/lopyra-yellow-black-direct
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Build Lopyra Yellow/Black debug APK (testing only)
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js 24
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+
+      - name: Set up Java 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - name: Set up Android SDK
+        shell: bash
+        run: |
+          set -euo pipefail
+          SDKMANAGER="$(find "$ANDROID_HOME/cmdline-tools" -type f -name sdkmanager | head -n 1)"
+          if [ -z "$SDKMANAGER" ]; then
+            echo "Android SDK command-line tools were not found."
+            exit 1
+          fi
+          set +o pipefail
+          yes | "$SDKMANAGER" --licenses
+          set -o pipefail
+          "$SDKMANAGER" --install "platform-tools" "platforms;android-36" "build-tools;36.0.0"
+
+      - name: Install locked npm dependencies
+        run: npm ci
+
+      - name: Run full application test suite
+        run: npm test
+
+      - name: Report dependency audit findings
+        shell: bash
+        run: |
+          set +e
+          npm audit --package-lock-only --audit-level=high
+          AUDIT_STATUS=$?
+          set -e
+          if [ "$AUDIT_STATUS" -ne 0 ]; then
+            echo "::warning::npm audit reports existing development dependency advisories; this test-only debug build continues without changing or suppressing the report."
+            {
+              echo '## Dependency audit warning'
+              echo 'npm audit reported vulnerabilities in the existing development dependency chain. This workflow does not modify dependencies or turn this debug APK into a release candidate.'
+            } >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo 'npm audit passed.' >> "$GITHUB_STEP_SUMMARY"
+          fi
+
+      - name: Verify patched native Google sign-in plugin
+        run: node scripts/verify-auth-plugin-patch.mjs
+
+      - name: Configure optional Google Sign-In Web client ID
+        env:
+          GOOGLE_WEB_CLIENT_ID: ${{ vars.GOOGLE_WEB_CLIENT_ID }}
+        run: python3 scripts/google-auth-setup.py configure index.html
+
+      - name: Stage offline PWA files
+        run: node scripts/build-web.mjs
+
+      - name: Generate PWA and Android icon sources
+        run: node scripts/make-icons.mjs
+
+      - name: Add Android platform if missing
+        run: |
+          if [ ! -d android ]; then
+            npx cap add android
+          else
+            echo "android/ exists; preserving it."
+          fi
+
+      - name: Generate Android launcher and splash resources
+        run: npx @capacitor/assets generate --android --iconBackgroundColor '#F5D547' --splashBackgroundColor '#F5D547'
+
+      - name: Sync Capacitor Android project
+        run: npx cap sync android
+
+      - name: Apply and verify Android backup policy
+        run: |
+          python3 scripts/patch-android-manifest.py android/app/src/main/AndroidManifest.xml
+          python3 scripts/patch-android-manifest.py --check android/app/src/main/AndroidManifest.xml
+
+      - name: Apply Android themed monochrome launcher icon
+        run: python3 scripts/patch-android-icons.py android/app/src/main/res
+
+      - name: Apply Android system bar and app theme colors
+        run: python3 scripts/patch-android-theme.py android/app/src/main/res/values/styles.xml
+
+      - name: Cache Gradle dependencies
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+          key: ${{ runner.os }}-gradle-yellow-black-${{ hashFiles('**/*.gradle*') }}-${{ hashFiles('**/gradle-wrapper.properties') }}
+
+      - name: Build unsigned-by-release-key debug APK
+        run: |
+          cd android
+          ./gradlew assembleDebug
+
+      - name: Verify APK metadata, debug signature and checksum
+        shell: bash
+        run: |
+          set -euo pipefail
+          APK="android/app/build/outputs/apk/debug/app-debug.apk"
+          AAPT="$ANDROID_HOME/build-tools/36.0.0/aapt"
+          APKSIGNER="$ANDROID_HOME/build-tools/36.0.0/apksigner"
+          test -s "$APK"
+          "$AAPT" dump badging "$APK" | grep -E '^package:|^sdkVersion:'
+          "$APKSIGNER" verify --verbose --print-certs "$APK"
+          (cd android/app/build/outputs/apk/debug && sha256sum app-debug.apk > app-debug.apk.sha256 && cat app-debug.apk.sha256)
+          {
+            echo '## APK safety'
+            echo 'This is a debug-signed testing build, not a release APK. Do not install it over a release-signed Lopyra installation; Android treats those signatures as different.'
+            echo 'Back up any important local Lopyra data before testing.'
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload Yellow/Black debug APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: lopyra-yellow-black-debug-apk
+          path: |
+            android/app/build/outputs/apk/debug/app-debug.apk
+            android/app/build/outputs/apk/debug/app-debug.apk.sha256
+          if-no-files-found: error
+          retention-days: 14
