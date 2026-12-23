@@ -995,6 +995,110 @@ dialog{border:0!important;border-radius:24px!important;box-shadow:0 24px 80px rg
   transform:none!important;
 }
 
+
+/* Final visual QA corrections: light cards need dark text, calendar uses our own grid,
+   and subscription search is an actual first-class list control. */
+.category-card:not(:nth-child(3)){
+  --card-ink:#141414;
+  --card-muted:#625C4B;
+  --card-warning:#973D24;
+}
+.category-copy strong{color:#141414!important}
+.category-copy small{color:#625C4B!important}
+#upcomingPanel,.settings-section,.activity-block,#insightsPanel{
+  --card-ink:#141414;
+  --card-muted:#6F6856;
+  --card-warning:#973D24;
+  --card-line:#DED8C8;
+}
+#upcomingList .upcoming-item{
+  --card-ink:#141414;
+  --card-muted:#6F6856;
+  --card-warning:#973D24;
+  color:#141414!important;
+}
+#upcomingList .upcoming-main b,#upcomingList .upcoming-side b{color:#141414!important}
+#upcomingList .upcoming-main small,#upcomingList .upcoming-side small{color:#6F6856!important}
+#list .item{
+  --card-ink:#141414;
+  --card-muted:#6F6856;
+  --card-warning:#973D24;
+  color:#141414!important;
+}
+#list .item-main b,#list .item-side b{color:#141414!important}
+#list .item-main small,#list .item-side small{color:#6F6856!important}
+#insightsView .activity-block,#insightsView #insightsPanel{color:#141414!important}
+#insightsView .activity-block h2,#insightsView #analyticsTitle,#insightsView .category-block h3{color:#141414!important}
+#insightsView #insightsPanel label,
+#insightsView .category-row .category-head strong,
+#insightsView .category-row .category-head span,
+#insightsView #budgetFeedback{color:#554E3D!important}
+#insightsView .activity-item{
+  --card-ink:#141414;
+  --card-muted:#6F6856;
+  color:#141414!important;
+}
+#insightsView .activity-copy strong,#insightsView .activity-amount b{color:#141414!important}
+#insightsView .activity-copy small{color:#6F6856!important}
+#settingsView .settings-section h2{color:#141414!important}
+#settingsView .settings-section .section-note{color:#625C4B!important}
+#settingsView .settings-section label{color:#4E493C!important}
+.budget-editor{color:#141414!important}
+.budget-editor label{color:#4E493C!important}
+.budget-editor input,.budget-editor select{color:#141414!important}
+#calendarPanel.calendar-sheet{
+  display:block!important;
+  height:auto!important;
+  min-height:0!important;
+  overflow:visible!important;
+}
+#calendarWeekdays.calendar-grid,#calendarGrid.calendar-grid{
+  display:grid!important;
+  grid-template-columns:repeat(7,minmax(0,1fr))!important;
+  width:100%!important;
+  gap:5px!important;
+}
+#calendarGrid .calendar-day{
+  display:grid!important;
+  width:auto!important;
+  max-width:none!important;
+  min-width:0!important;
+  flex:none!important;
+  justify-self:stretch!important;
+  box-sizing:border-box!important;
+}
+.subscription-search-wrap{
+  position:relative;
+  margin:-3px 0 14px;
+}
+.subscription-search-icon{
+  position:absolute;
+  inset-inline-start:15px;
+  top:50%;
+  width:18px;height:18px;
+  transform:translateY(-50%);
+  color:#716A56;
+  pointer-events:none;
+}
+#subscriptionSearch{
+  width:100%!important;
+  min-height:52px!important;
+  padding:12px 16px!important;
+  padding-inline-start:44px!important;
+  border:1px solid rgba(20,20,20,.16)!important;
+  border-radius:17px!important;
+  background:var(--lp-ivory)!important;
+  color:var(--lp-ink)!important;
+  font-size:14px!important;
+  box-shadow:0 6px 0 rgba(20,20,20,.06)!important;
+}
+#subscriptionSearch::placeholder{color:#716A56!important;opacity:1}
+#subscriptionSearch:focus-visible{outline:2px solid var(--lp-black)!important;outline-offset:2px!important}
+#bottomNav.toolbar{
+  z-index:2147483000!important;
+  pointer-events:auto!important;
+}
+
 </style>
 <script>
 if ("serviceWorker" in navigator) {
@@ -1096,6 +1200,10 @@ if ("serviceWorker" in navigator) {
       </div>
       <button class="button primary" id="add" type="button">Add</button>
     </header>
+    <div class="subscription-search-wrap">
+      <svg class="subscription-search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4 4"/></svg>
+      <input id="subscriptionSearch" type="search" autocomplete="off" dir="auto" aria-label="Search subscriptions" placeholder="Search your subscriptions...">
+    </div>
     <div id="listFilter" class="filter-bar" hidden>
       <span id="listFilterLabel"></span>
       <button class="text-action" id="clearFilter" type="button">Clear filter</button>
