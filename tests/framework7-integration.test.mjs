@@ -55,6 +55,7 @@ test("the shell keeps the black and solar-yellow identity instead of Framework7 
   assert.match(html, /#app\.framework7-root\{height:auto/);
   assert.match(html, /#app > \.view > \.page > \.page-content\{height:auto/);
   assert.match(html, /input\[type\],select,textarea\{/);
+  assert.match(html, /select\{appearance:auto\}/);
   assert.match(html, /\.button\{width:auto/);
   assert.match(html, /\.welcome-google-button\{width:100%\}/);
   assert.match(html, /--accent:#F5D547/);
