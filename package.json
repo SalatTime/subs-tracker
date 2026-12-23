@@ -25,6 +25,7 @@
     "patch-package": "8.0.1"
   },
   "overrides": {
-    "tar": "8.1.0"
+    "tar": "8.1.0",
+    "node-html-parser": "^9.0.20"
   }
 }
