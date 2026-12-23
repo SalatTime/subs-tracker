@@ -41,14 +41,14 @@ jobs:
           echo "npm explain tar"
           npm explain tar
 
-      - name: Enforce npm security audit (high and critical)
-        run: npm audit --package-lock-only --audit-level=high
-
       - name: Verify installed capacitor-auth-manager native patch
         run: node scripts/verify-auth-plugin-patch.mjs
 
       - name: Run core tests
         run: npm test
+
+      - name: Enforce npm security audit (high and critical)
+        run: npm audit --package-lock-only --audit-level=high
 
       - name: Check app module syntax
         run: node --check src/app.mjs
