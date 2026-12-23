@@ -338,6 +338,35 @@ jobs:
           "$ANDROID_HOME/build-tools/35.0.0/aapt" dump badging "$APK" | grep -E 'package|versionCode|versionName|sdkVersion'
           "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --verbose --print-certs "$APK"
 
+      - name: Publish APK signing fingerprint and Google OAuth registration note
+        shell: bash
+        run: |
+          set -euo pipefail
+          APK="android/app/build/outputs/apk/debug/app-debug.apk"
+          BUILD_TOOLS_VERSION="$(ls "$ANDROID_HOME/build-tools" | sort -V | tail -n 1)"
+          REPORT="$("$ANDROID_HOME/build-tools/$BUILD_TOOLS_VERSION/apksigner" verify --print-certs "$APK")"
+          SHA1="$(printf '%s\n' "$REPORT" | awk '/Signer #1 certificate SHA-1 digest:/{print toupper($NF); found=1} END {if (!found) exit 1}')"
+          SHA256="$(printf '%s\n' "$REPORT" | awk '/Signer #1 certificate SHA-256 digest:/{print toupper($NF); found=1} END {if (!found) exit 1}')"
+          APK_SHA256="$(sha256sum "$APK" | awk '{print $1}')"
+          {
+            echo ""
+            echo "## Debug APK signing identity"
+            echo ""
+            echo "- Package: \`com.salattime.lopyra\`"
+            echo "- APK SHA-256: \`$APK_SHA256\`"
+            echo "- Signer certificate SHA-1: \`$SHA1\`"
+            echo "- Signer certificate SHA-256: \`$SHA256\`"
+            echo ""
+            echo "Google Sign-In on Android needs an Android OAuth client registered for package"
+            echo "\`com.salattime.lopyra\` and this signer SHA-1 (or SHA-256) in the same Google Cloud"
+            echo "project as the Web OAuth client ID configured through GOOGLE_WEB_CLIENT_ID."
+            echo ""
+            echo "This Debug APK uses the runner's default Android Debug certificate, which is"
+            echo "generated per GitHub-hosted runner, so its fingerprint changes between runs."
+          } >> "$GITHUB_STEP_SUMMARY"
+          echo "Debug APK signer SHA-1: $SHA1"
+          echo "Debug APK signer SHA-256: $SHA256"
+
       - name: Add Debug APK safety notice to workflow summary
         if: always()
         run: |

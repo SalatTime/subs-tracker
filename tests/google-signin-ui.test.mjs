@@ -43,3 +43,10 @@ test("a stale local disabled flag is cleared on startup so upgraded users recove
   assert.match(app, /localStorage\.getItem\(GOOGLE_SIGN_IN_DISABLED_KEY\) === "1"/);
   assert.match(app, /setGoogleSignInEnabled\(true, localStorage\)/);
 });
+
+test("the app routes native auth failures through the actionable message classifier", async () => {
+  const app = await read("src/app.mjs");
+  assert.match(app, /googleSignInErrorMessageKey/);
+  assert.match(app, /translate\(googleSignInErrorMessageKey\(error\), locale\)/);
+  assert.doesNotMatch(app, /reason === "GOOGLE_SIGN_IN_ABANDONED"/);
+});
