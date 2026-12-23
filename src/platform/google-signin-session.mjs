@@ -12,14 +12,35 @@ export const GOOGLE_SIGN_IN_BUSY = "GOOGLE_SIGN_IN_BUSY";
 export function createSignInSession(correlationId) {
   let state = "pending";
   let nativeSettled = false;
+  let nativeStarted = false;
+  let resolveNativeSettled;
+  const nativeSettledPromise = new Promise((resolve) => { resolveNativeSettled = resolve; });
 
   const session = {
     correlationId,
     get state() { return state; },
     get nativeSettled() { return nativeSettled; },
+    /** True once the native plugin call was actually issued for this attempt. */
+    get nativeStarted() { return nativeStarted; },
+    markNativeStarted() { nativeStarted = true; },
     isPending() { return state === "pending"; },
     isAbandoned() { return state === "abandoned"; },
     isAwaitingNative() { return !nativeSettled; },
+    /**
+     * Resolves true when the native promise settles, or false after `timeoutMs`.
+     * A retry uses this to wait for the abandoned native call to be released so the
+     * vendor manager is no longer "in progress" and the native single-flight slot is free.
+     */
+    whenNativeSettled(timeoutMs = 0, timers = null) {
+      if (nativeSettled) return Promise.resolve(true);
+      if (!(timeoutMs > 0)) return nativeSettledPromise.then(() => true);
+      const setTimer = timers?.set || setTimeout;
+      const clearTimer = timers?.clear || clearTimeout;
+      return new Promise((resolve) => {
+        const timer = setTimer(() => resolve(false), timeoutMs);
+        nativeSettledPromise.then(() => { clearTimer(timer); resolve(true); });
+      });
+    },
     abandon() {
       if (state !== "pending") return false;
       state = "abandoned";
@@ -40,7 +61,10 @@ export function createSignInSession(correlationId) {
       state = "settled";
       return true;
     },
-    finishNative() { nativeSettled = true; }
+    finishNative() {
+      nativeSettled = true;
+      resolveNativeSettled();
+    }
   };
   return session;
 }
