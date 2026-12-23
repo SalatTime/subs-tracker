@@ -8,6 +8,7 @@ on:
       - phase-2-core
       - phase-2-backup-import
       - design/lopyra-yellow-black-direct
+      - experiment/framework7-lopyra
   workflow_dispatch:
 
 permissions:
