@@ -35,7 +35,6 @@ let storageReadError = false;
 let editing = null;
 let selectedServiceId = null;
 let categoryFilter = null;
-let subscriptionSearchQuery = "";
 let calendarView = new Date(new Date().getFullYear(), new Date().getMonth(), 1);
 let selectedCalendarDate = localDateValue();
 
@@ -778,7 +777,6 @@ function render() {
     : "—";
 
   const searchQuery = $("subscriptionSearch").value.trim();
-  subscriptionSearchQuery = searchQuery;
   const normalizedQuery = searchQuery.toLocaleLowerCase(getIntlLocale(locale));
   const visible = sorted.filter((item) => {
     const matchesCategory = !categoryFilter || effectiveCategory(item) === categoryFilter;
@@ -925,9 +923,8 @@ $("categoryCards").addEventListener("click", (event) => {
   render();
 });
 $("clearFilter").addEventListener("click", () => {
-  categoryFilter = null;
   $("subscriptionSearch").value = "";
-  subscriptionSearchQuery = "";
+  categoryFilter = null;
   render();
 });
 for (const button of document.querySelectorAll("[data-view]")) {
