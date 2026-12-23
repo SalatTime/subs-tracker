@@ -109,3 +109,28 @@ test("JavaScript abandonment does not fabricate native settlement", () => {
   session.finishNative();
   assert.equal(session.isAwaitingNative(), false);
 });
+
+test("a session reports native start and native settlement for retry gating", async () => {
+  const session = createSignInSession(ID);
+  assert.equal(session.nativeStarted, false);
+  session.markNativeStarted();
+  assert.equal(session.nativeStarted, true);
+  const wait = session.whenNativeSettled(0);
+  session.finishNative();
+  assert.equal(await wait, true);
+  assert.equal(session.isAwaitingNative(), false);
+});
+
+test("the native release wait times out instead of hanging on an unsettled call", async () => {
+  const session = createSignInSession(ID);
+  session.abandon();
+  let fireTimer = null;
+  const wait = session.whenNativeSettled(5000, {
+    set: (callback) => { fireTimer = callback; return 1; },
+    clear: () => {}
+  });
+  assert.equal(typeof fireTimer, "function");
+  fireTimer();
+  assert.equal(await wait, false);
+  assert.equal(session.isAwaitingNative(), true);
+});
