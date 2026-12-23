@@ -18,14 +18,17 @@ import {
 } from "./platform/notification-manager.mjs";
 import {
   getGoogleProfile, isGoogleSignInConfigured, isGoogleSignInSupported, isGoogleSignInEnabled,
-  createGoogleAuthDiagnosticReport, signInWithGoogle, signOutWithGoogle, abandonGoogleSignIn
+  createGoogleAuthDiagnosticReport, signInWithGoogle, signOutWithGoogle, abandonGoogleSignIn,
+  setGoogleSignInEnabled, GOOGLE_SIGN_IN_DISABLED_KEY
 } from "./platform/google-auth.mjs";
 import { initFramework7Shell } from "./ui/framework7-shell.mjs";
 
 const $ = (id) => document.getElementById(id);
 const WELCOME_KEY = "lopyra.welcome.completed.v1";
 let googleSignInInFlight = false;
-let googleSignInAbandoned = false;
+// Incremented for every user-visible attempt. A stale attempt may never mutate the
+// UI or clear the busy state of the attempt that replaced it.
+let googleSignInAttempt = 0;
 let locale = "en";
 let items = [];
 let storageReadError = false;
@@ -46,6 +49,12 @@ try {
 } catch {
   storageReadError = true;
 }
+
+// Earlier builds permanently disabled Google sign-in after the 60-second watchdog.
+// That watchdog is now recoverable, so drop the stale local flag once on startup.
+try {
+  if (localStorage.getItem(GOOGLE_SIGN_IN_DISABLED_KEY) === "1") setGoogleSignInEnabled(true, localStorage);
+} catch {}
 
 function money(amount, currency) {
   try {
@@ -294,7 +303,7 @@ function renderGoogleAccount(statusMessage = null) {
   $("googleProfile").hidden = !connected;
   $("googleSignIn").hidden = connected;
   $("googleSignOut").hidden = !connected;
-  $("googleSignIn").disabled = !isGoogleSignInEnabled();
+  $("googleSignIn").disabled = googleSignInInFlight || !isGoogleSignInEnabled();
   $("googleAccountName").textContent = profile?.name || profile?.email || "";
   $("googleAccountEmail").textContent = profile?.email || "";
   const avatar = $("googleAccountAvatar");
@@ -361,7 +370,8 @@ async function connectGoogleAccount(button, statusNode, fromWelcome = false) {
   }
   if (googleSignInInFlight) return;
 
-  googleSignInAbandoned = false;
+  const attempt = ++googleSignInAttempt;
+  const isCurrent = () => attempt === googleSignInAttempt;
   googleSignInInFlight = true;
   $("googleCopyDiagnosticReport").hidden = true;
   button.disabled = true;
@@ -375,30 +385,25 @@ async function connectGoogleAccount(button, statusNode, fromWelcome = false) {
     // The native provider owns the ActivityResult callback and resolves this
     // promise with the selected account or a real Google authentication error.
     await signInWithGoogle(localStorage);
-    if (googleSignInAbandoned) return;
+    if (!isCurrent()) return;
     renderGoogleAccount(translate("googleConnected", locale));
     if (fromWelcome) {
       completeFirstRunWelcome();
       $("welcomeDialog").close();
     }
   } catch (error) {
-    if (googleSignInAbandoned) {
-      statusNode.textContent = translate("googleSignInAbandoned", locale);
-      if (fromWelcome) {
-        completeFirstRunWelcome();
-        $("welcomeDialog").close();
-      }
-      return;
-    }
+    if (!isCurrent()) return;
     const reason = String(error?.code || error?.message || error);
     const message = translate(
-      /cancel/i.test(reason) ? "googleSignInCancelled" : "googleSignInError",
+      reason === "GOOGLE_SIGN_IN_ABANDONED" ? "googleSignInAbandoned"
+        : /cancel/i.test(reason) ? "googleSignInCancelled" : "googleSignInError",
       locale
     );
     statusNode.textContent = message;
     renderGoogleAccount(message);
     $("googleCopyDiagnosticReport").hidden = false;
   } finally {
+    if (!isCurrent()) return;
     googleSignInInFlight = false;
     button.disabled = !isGoogleSignInEnabled();
     $("googleCancelSignIn").hidden = true;
@@ -408,15 +413,15 @@ async function connectGoogleAccount(button, statusNode, fromWelcome = false) {
 
 async function abandonInFlightGoogleSignIn() {
   if (!googleSignInInFlight) return { abandoned: false };
-  googleSignInAbandoned = true;
-  const result = await abandonGoogleSignIn();
-  // Do not leave onboarding disabled while a native request is quarantined.
+  // Invalidate this attempt first: its late continuation must not touch the UI.
+  googleSignInAttempt += 1;
   googleSignInInFlight = false;
   $("googleCancelSignIn").hidden = true;
   $("googleSignIn").disabled = !isGoogleSignInEnabled();
   $("welcomeGoogleSignIn").disabled = !isGoogleSignInEnabled();
   $("welcomeContinueWithoutAccount").disabled = false;
-  return result;
+  // Awaited so the native PluginCall is rejected and the next tap can start cleanly.
+  return abandonGoogleSignIn();
 }
 
 function serviceOptionMarkup(service) {
@@ -1152,13 +1157,18 @@ $("googleCancelSignIn").addEventListener("click", async () => {
   $("googleAccountStatus").textContent = translate("googleSignInAbandoned", locale);
 });
 
-window.addEventListener("lopyra:google-signin-disabled", () => {
-  const message = translate("googleSignInDisabled", locale);
-  googleSignInAbandoned = true;
+window.addEventListener("lopyra:google-signin-timeout", () => {
+  if (!googleSignInInFlight) return;
+  // The attempt is already abandoned in the auth service, so a late result cannot
+  // commit. Exit the busy state so the user can deliberately try again.
+  googleSignInAttempt += 1;
+  googleSignInInFlight = false;
+  const message = translate("googleSignInTimeout", locale);
   renderGoogleAccount(message);
   $("googleCopyDiagnosticReport").hidden = false;
-  // A hung request must not trap the user in first-run onboarding.
-  $("welcomeGoogleSignIn").disabled = true;
+  $("googleCancelSignIn").hidden = true;
+  $("googleSignIn").disabled = !isGoogleSignInEnabled();
+  $("welcomeGoogleSignIn").disabled = !isGoogleSignInEnabled();
   $("welcomeStatus").textContent = message;
   $("welcomeContinueWithoutAccount").disabled = false;
 });
