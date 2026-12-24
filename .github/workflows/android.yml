@@ -9,6 +9,7 @@ on:
       - phase-2-backup-import
       - design/lopyra-yellow-black-direct
       - integration/lopyra-ui-auth
+      - fix/lopyra-google-return-diagnostic
       - experiment/framework7-lopyra
   workflow_dispatch:
 
@@ -111,6 +112,11 @@ jobs:
 
       - name: Sync Capacitor Android project
         run: npx cap sync android
+
+      - name: Run patched Android authentication unit tests
+        run: |
+          cd android
+          ./gradlew testDebugUnitTest
 
       - name: Add user-approved exact-alarm manifest permission
         run: python3 scripts/patch-android-manifest.py android/app/src/main/AndroidManifest.xml
