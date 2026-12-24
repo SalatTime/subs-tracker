@@ -1,6 +1,6 @@
 {
   "label": "f7-final",
-  "generatedAt": "2026-12-24T07:38:15.498Z",
+  "generatedAt": "2026-12-24T07:54:23.897Z",
   "scenarios": [
     {
       "locale": "en",
@@ -10,6 +10,7 @@
       "dark": false,
       "screenshot": "docs/design/evidence/framework7-modern-simple/f7-final-home-en-360-light.png",
       "measurements": {
+        "calendar": null,
         "layout": {
           "innerWidth": 360,
           "masthead": {
@@ -158,6 +159,7 @@
       "dark": false,
       "screenshot": "docs/design/evidence/framework7-modern-simple/f7-final-subscriptions-en-360-light.png",
       "measurements": {
+        "calendar": null,
         "layout": {
           "innerWidth": 360,
           "masthead": {
@@ -279,6 +281,55 @@
       "dark": false,
       "screenshot": "docs/design/evidence/framework7-modern-simple/f7-final-calendar-en-360-light.png",
       "measurements": {
+        "calendar": {
+          "card": {
+            "top": 1035,
+            "bottom": 1457
+          },
+          "grid": {
+            "top": 1132,
+            "bottom": 1411
+          },
+          "cells": 42,
+          "weekRows": 6,
+          "weekdays": [
+            {
+              "text": "Mon",
+              "clientWidth": 35,
+              "scrollWidth": 35
+            },
+            {
+              "text": "Tue",
+              "clientWidth": 35,
+              "scrollWidth": 35
+            },
+            {
+              "text": "Wed",
+              "clientWidth": 35,
+              "scrollWidth": 35
+            },
+            {
+              "text": "Thu",
+              "clientWidth": 35,
+              "scrollWidth": 35
+            },
+            {
+              "text": "Fri",
+              "clientWidth": 35,
+              "scrollWidth": 35
+            },
+            {
+              "text": "Sat",
+              "clientWidth": 35,
+              "scrollWidth": 35
+            },
+            {
+              "text": "Sun",
+              "clientWidth": 35,
+              "scrollWidth": 35
+            }
+          ]
+        },
         "layout": {
           "innerWidth": 360,
           "masthead": {
@@ -351,7 +402,7 @@
           "height": 68,
           "position": "fixed"
         },
-        "contrastChecked": 99,
+        "contrastChecked": 92,
         "contrastCheckedTexts": [
           "Skip to content",
           "Lopyra",
@@ -402,13 +453,6 @@
           "‹",
           "December 2026",
           "›",
-          "Mon",
-          "Tue",
-          "Wed",
-          "Thu",
-          "Fri",
-          "Sat",
-          "Sun",
           "30",
           "1",
           "2",
@@ -464,6 +508,7 @@
       "dark": false,
       "screenshot": "docs/design/evidence/framework7-modern-simple/f7-final-activity-en-360-light.png",
       "measurements": {
+        "calendar": null,
         "layout": {
           "innerWidth": 360,
           "masthead": {
@@ -606,6 +651,7 @@
       "dark": false,
       "screenshot": "docs/design/evidence/framework7-modern-simple/f7-final-settings-en-360-light.png",
       "measurements": {
+        "calendar": null,
         "layout": {
           "innerWidth": 360,
           "masthead": {
@@ -709,6 +755,7 @@
       "dark": false,
       "screenshot": "docs/design/evidence/framework7-modern-simple/f7-final-editor-en-360-light.png",
       "measurements": {
+        "calendar": null,
         "layout": {
           "innerWidth": 360,
           "masthead": {
@@ -914,10 +961,240 @@
       "locale": "en",
       "width": 360,
       "height": 800,
+      "destination": "calendar",
+      "open": "#calendarMonthSummary",
+      "sixWeekMonth": true,
+      "dark": false,
+      "screenshot": "docs/design/evidence/framework7-modern-simple/f7-final-calendar-open-en-360-light.png",
+      "measurements": {
+        "calendar": {
+          "card": {
+            "top": 257,
+            "bottom": 679
+          },
+          "grid": {
+            "top": 354,
+            "bottom": 633
+          },
+          "cells": 42,
+          "weekRows": 6,
+          "weekdays": [
+            {
+              "text": "Mon",
+              "clientWidth": 35,
+              "scrollWidth": 35
+            },
+            {
+              "text": "Tue",
+              "clientWidth": 35,
+              "scrollWidth": 35
+            },
+            {
+              "text": "Wed",
+              "clientWidth": 35,
+              "scrollWidth": 35
+            },
+            {
+              "text": "Thu",
+              "clientWidth": 35,
+              "scrollWidth": 35
+            },
+            {
+              "text": "Fri",
+              "clientWidth": 35,
+              "scrollWidth": 35
+            },
+            {
+              "text": "Sat",
+              "clientWidth": 35,
+              "scrollWidth": 35
+            },
+            {
+              "text": "Sun",
+              "clientWidth": 35,
+              "scrollWidth": 35
+            }
+          ]
+        },
+        "layout": {
+          "innerWidth": 360,
+          "masthead": {
+            "left": 0,
+            "right": 360,
+            "width": 360,
+            "height": 68
+          },
+          "mastheadInner": {
+            "left": 0,
+            "right": 360,
+            "width": 360,
+            "height": 68
+          },
+          "brand": {
+            "left": 14,
+            "right": 152,
+            "width": 138,
+            "height": 38
+          },
+          "settings": {
+            "left": 235,
+            "right": 346,
+            "width": 111,
+            "height": 44
+          },
+          "main": {
+            "left": 0,
+            "right": 360,
+            "width": 360,
+            "height": 1510
+          }
+        },
+        "viewportWidth": 360,
+        "scrollWidth": 360,
+        "clientWidth": 360,
+        "horizontalOverflow": false,
+        "overflowOffenders": [],
+        "tabs": [
+          {
+            "label": "Home",
+            "view": "overview",
+            "width": 107,
+            "height": 54,
+            "current": null
+          },
+          {
+            "label": "Subscriptions2",
+            "view": "subscriptions",
+            "width": 107,
+            "height": 54,
+            "current": null
+          },
+          {
+            "label": "Calendar",
+            "view": "calendar",
+            "width": 107,
+            "height": 54,
+            "current": "page"
+          }
+        ],
+        "settingsButton": {
+          "width": 111,
+          "height": 44,
+          "top": -766
+        },
+        "nav": {
+          "top": 724,
+          "bottom": 792,
+          "height": 68,
+          "position": "fixed"
+        },
+        "contrastChecked": 92,
+        "contrastCheckedTexts": [
+          "Skip to content",
+          "Lopyra",
+          "Subscriptions, in rhythm.",
+          "Settings",
+          "Home",
+          "Subscriptions",
+          "Calendar",
+          "Next 60 days",
+          "Calendar",
+          "Upcoming payments",
+          "Sat, Dec 26",
+          "in 2 days",
+          "Netflix",
+          "Monthly",
+          "€12.99",
+          "Mon, Dec 28",
+          "in 4 days",
+          "PlayStation Plus",
+          "Free trial ends",
+          "€8.99",
+          "Wed, Dec 30",
+          "in 6 days",
+          "Spotify",
+          "Monthly",
+          "€10.99",
+          "Sat, Jan 2",
+          "in 9 days",
+          "Neighbourhood gym",
+          "Monthly",
+          "€25.00",
+          "Tue, Jan 5",
+          "in 12 days",
+          "iCloud+",
+          "Monthly",
+          "€2.99",
+          "Tue, Jan 12",
+          "in 19 days",
+          "Microsoft 365",
+          "Yearly",
+          "€69.99",
+          "Wed, Jan 20",
+          "in 27 days",
+          "PlayStation Plus",
+          "Monthly",
+          "€8.99",
+          "Month view",
+          "‹",
+          "December 2026",
+          "›",
+          "30",
+          "1",
+          "2",
+          "3",
+          "4",
+          "5",
+          "6",
+          "7",
+          "8",
+          "9",
+          "10",
+          "11",
+          "12",
+          "13",
+          "14",
+          "15",
+          "16",
+          "17",
+          "18",
+          "19",
+          "20",
+          "21",
+          "22",
+          "23",
+          "24",
+          "25",
+          "26",
+          "27",
+          "28",
+          "29",
+          "30",
+          "31",
+          "1",
+          "2",
+          "3",
+          "4",
+          "5",
+          "6",
+          "7",
+          "8",
+          "9",
+          "10",
+          "No renewals or trial endings on this day."
+        ],
+        "contrastFailures": []
+      }
+    },
+    {
+      "locale": "en",
+      "width": 360,
+      "height": 800,
       "destination": "home",
       "dark": true,
       "screenshot": "docs/design/evidence/framework7-modern-simple/f7-final-home-en-360-dark.png",
       "measurements": {
+        "calendar": null,
         "layout": {
           "innerWidth": 360,
           "masthead": {
@@ -1066,6 +1343,7 @@
       "dark": true,
       "screenshot": "docs/design/evidence/framework7-modern-simple/f7-final-subscriptions-en-360-dark.png",
       "measurements": {
+        "calendar": null,
         "layout": {
           "innerWidth": 360,
           "masthead": {
@@ -1187,6 +1465,55 @@
       "dark": true,
       "screenshot": "docs/design/evidence/framework7-modern-simple/f7-final-calendar-en-360-dark.png",
       "measurements": {
+        "calendar": {
+          "card": {
+            "top": 1035,
+            "bottom": 1457
+          },
+          "grid": {
+            "top": 1132,
+            "bottom": 1411
+          },
+          "cells": 42,
+          "weekRows": 6,
+          "weekdays": [
+            {
+              "text": "Mon",
+              "clientWidth": 35,
+              "scrollWidth": 35
+            },
+            {
+              "text": "Tue",
+              "clientWidth": 35,
+              "scrollWidth": 35
+            },
+            {
+              "text": "Wed",
+              "clientWidth": 35,
+              "scrollWidth": 35
+            },
+            {
+              "text": "Thu",
+              "clientWidth": 35,
+              "scrollWidth": 35
+            },
+            {
+              "text": "Fri",
+              "clientWidth": 35,
+              "scrollWidth": 35
+            },
+            {
+              "text": "Sat",
+              "clientWidth": 35,
+              "scrollWidth": 35
+            },
+            {
+              "text": "Sun",
+              "clientWidth": 35,
+              "scrollWidth": 35
+            }
+          ]
+        },
         "layout": {
           "innerWidth": 360,
           "masthead": {
@@ -1259,7 +1586,7 @@
           "height": 68,
           "position": "fixed"
         },
-        "contrastChecked": 99,
+        "contrastChecked": 92,
         "contrastCheckedTexts": [
           "Skip to content",
           "Lopyra",
@@ -1310,13 +1637,6 @@
           "‹",
           "December 2026",
           "›",
-          "Mon",
-          "Tue",
-          "Wed",
-          "Thu",
-          "Fri",
-          "Sat",
-          "Sun",
           "30",
           "1",
           "2",
@@ -1372,6 +1692,7 @@
       "dark": true,
       "screenshot": "docs/design/evidence/framework7-modern-simple/f7-final-activity-en-360-dark.png",
       "measurements": {
+        "calendar": null,
         "layout": {
           "innerWidth": 360,
           "masthead": {
@@ -1514,6 +1835,7 @@
       "dark": true,
       "screenshot": "docs/design/evidence/framework7-modern-simple/f7-final-settings-en-360-dark.png",
       "measurements": {
+        "calendar": null,
         "layout": {
           "innerWidth": 360,
           "masthead": {
@@ -1617,6 +1939,7 @@
       "dark": true,
       "screenshot": "docs/design/evidence/framework7-modern-simple/f7-final-editor-en-360-dark.png",
       "measurements": {
+        "calendar": null,
         "layout": {
           "innerWidth": 360,
           "masthead": {
@@ -1820,12 +2143,242 @@
     },
     {
       "locale": "en",
+      "width": 360,
+      "height": 800,
+      "destination": "calendar",
+      "open": "#calendarMonthSummary",
+      "sixWeekMonth": true,
+      "dark": true,
+      "screenshot": "docs/design/evidence/framework7-modern-simple/f7-final-calendar-open-en-360-dark.png",
+      "measurements": {
+        "calendar": {
+          "card": {
+            "top": 257,
+            "bottom": 679
+          },
+          "grid": {
+            "top": 354,
+            "bottom": 633
+          },
+          "cells": 42,
+          "weekRows": 6,
+          "weekdays": [
+            {
+              "text": "Mon",
+              "clientWidth": 35,
+              "scrollWidth": 35
+            },
+            {
+              "text": "Tue",
+              "clientWidth": 35,
+              "scrollWidth": 35
+            },
+            {
+              "text": "Wed",
+              "clientWidth": 35,
+              "scrollWidth": 35
+            },
+            {
+              "text": "Thu",
+              "clientWidth": 35,
+              "scrollWidth": 35
+            },
+            {
+              "text": "Fri",
+              "clientWidth": 35,
+              "scrollWidth": 35
+            },
+            {
+              "text": "Sat",
+              "clientWidth": 35,
+              "scrollWidth": 35
+            },
+            {
+              "text": "Sun",
+              "clientWidth": 35,
+              "scrollWidth": 35
+            }
+          ]
+        },
+        "layout": {
+          "innerWidth": 360,
+          "masthead": {
+            "left": 0,
+            "right": 360,
+            "width": 360,
+            "height": 68
+          },
+          "mastheadInner": {
+            "left": 0,
+            "right": 360,
+            "width": 360,
+            "height": 68
+          },
+          "brand": {
+            "left": 14,
+            "right": 152,
+            "width": 138,
+            "height": 38
+          },
+          "settings": {
+            "left": 235,
+            "right": 346,
+            "width": 111,
+            "height": 44
+          },
+          "main": {
+            "left": 0,
+            "right": 360,
+            "width": 360,
+            "height": 1510
+          }
+        },
+        "viewportWidth": 360,
+        "scrollWidth": 360,
+        "clientWidth": 360,
+        "horizontalOverflow": false,
+        "overflowOffenders": [],
+        "tabs": [
+          {
+            "label": "Home",
+            "view": "overview",
+            "width": 107,
+            "height": 54,
+            "current": null
+          },
+          {
+            "label": "Subscriptions2",
+            "view": "subscriptions",
+            "width": 107,
+            "height": 54,
+            "current": null
+          },
+          {
+            "label": "Calendar",
+            "view": "calendar",
+            "width": 107,
+            "height": 54,
+            "current": "page"
+          }
+        ],
+        "settingsButton": {
+          "width": 111,
+          "height": 44,
+          "top": -766
+        },
+        "nav": {
+          "top": 724,
+          "bottom": 792,
+          "height": 68,
+          "position": "fixed"
+        },
+        "contrastChecked": 92,
+        "contrastCheckedTexts": [
+          "Skip to content",
+          "Lopyra",
+          "Subscriptions, in rhythm.",
+          "Settings",
+          "Home",
+          "Subscriptions",
+          "Calendar",
+          "Next 60 days",
+          "Calendar",
+          "Upcoming payments",
+          "Sat, Dec 26",
+          "in 2 days",
+          "Netflix",
+          "Monthly",
+          "€12.99",
+          "Mon, Dec 28",
+          "in 4 days",
+          "PlayStation Plus",
+          "Free trial ends",
+          "€8.99",
+          "Wed, Dec 30",
+          "in 6 days",
+          "Spotify",
+          "Monthly",
+          "€10.99",
+          "Sat, Jan 2",
+          "in 9 days",
+          "Neighbourhood gym",
+          "Monthly",
+          "€25.00",
+          "Tue, Jan 5",
+          "in 12 days",
+          "iCloud+",
+          "Monthly",
+          "€2.99",
+          "Tue, Jan 12",
+          "in 19 days",
+          "Microsoft 365",
+          "Yearly",
+          "€69.99",
+          "Wed, Jan 20",
+          "in 27 days",
+          "PlayStation Plus",
+          "Monthly",
+          "€8.99",
+          "Month view",
+          "‹",
+          "December 2026",
+          "›",
+          "30",
+          "1",
+          "2",
+          "3",
+          "4",
+          "5",
+          "6",
+          "7",
+          "8",
+          "9",
+          "10",
+          "11",
+          "12",
+          "13",
+          "14",
+          "15",
+          "16",
+          "17",
+          "18",
+          "19",
+          "20",
+          "21",
+          "22",
+          "23",
+          "24",
+          "25",
+          "26",
+          "27",
+          "28",
+          "29",
+          "30",
+          "31",
+          "1",
+          "2",
+          "3",
+          "4",
+          "5",
+          "6",
+          "7",
+          "8",
+          "9",
+          "10",
+          "No renewals or trial endings on this day."
+        ],
+        "contrastFailures": []
+      }
+    },
+    {
+      "locale": "en",
       "width": 390,
       "height": 844,
       "destination": "home",
       "dark": false,
       "screenshot": "docs/design/evidence/framework7-modern-simple/f7-final-home-en-390-light.png",
       "measurements": {
+        "calendar": null,
         "layout": {
           "innerWidth": 390,
           "masthead": {
@@ -1974,6 +2527,7 @@
       "dark": false,
       "screenshot": "docs/design/evidence/framework7-modern-simple/f7-final-subscriptions-en-390-light.png",
       "measurements": {
+        "calendar": null,
         "layout": {
           "innerWidth": 390,
           "masthead": {
@@ -2095,6 +2649,55 @@
       "dark": false,
       "screenshot": "docs/design/evidence/framework7-modern-simple/f7-final-calendar-en-390-light.png",
       "measurements": {
+        "calendar": {
+          "card": {
+            "top": 1063,
+            "bottom": 1485
+          },
+          "grid": {
+            "top": 1160,
+            "bottom": 1439
+          },
+          "cells": 42,
+          "weekRows": 6,
+          "weekdays": [
+            {
+              "text": "Mon",
+              "clientWidth": 38,
+              "scrollWidth": 38
+            },
+            {
+              "text": "Tue",
+              "clientWidth": 38,
+              "scrollWidth": 38
+            },
+            {
+              "text": "Wed",
+              "clientWidth": 38,
+              "scrollWidth": 38
+            },
+            {
+              "text": "Thu",
+              "clientWidth": 38,
+              "scrollWidth": 38
+            },
+            {
+              "text": "Fri",
+              "clientWidth": 38,
+              "scrollWidth": 38
+            },
+            {
+              "text": "Sat",
+              "clientWidth": 38,
+              "scrollWidth": 38
+            },
+            {
+              "text": "Sun",
+              "clientWidth": 38,
+              "scrollWidth": 38
+            }
+          ]
+        },
         "layout": {
           "innerWidth": 390,
           "masthead": {
@@ -2167,7 +2770,7 @@
           "height": 68,
           "position": "fixed"
         },
-        "contrastChecked": 99,
+        "contrastChecked": 92,
         "contrastCheckedTexts": [
           "Skip to content",
           "Lopyra",
@@ -2218,13 +2821,6 @@
           "‹",
           "December 2026",
           "›",
-          "Mon",
-          "Tue",
-          "Wed",
-          "Thu",
-          "Fri",
-          "Sat",
-          "Sun",
           "30",
           "1",
           "2",
@@ -2280,6 +2876,7 @@
       "dark": false,
       "screenshot": "docs/design/evidence/framework7-modern-simple/f7-final-activity-en-390-light.png",
       "measurements": {
+        "calendar": null,
         "layout": {
           "innerWidth": 390,
           "masthead": {
@@ -2422,6 +3019,7 @@
       "dark": false,
       "screenshot": "docs/design/evidence/framework7-modern-simple/f7-final-settings-en-390-light.png",
       "measurements": {
+        "calendar": null,
         "layout": {
           "innerWidth": 390,
           "masthead": {
@@ -2525,6 +3123,7 @@
       "dark": false,
       "screenshot": "docs/design/evidence/framework7-modern-simple/f7-final-editor-en-390-light.png",
       "measurements": {
+        "calendar": null,
         "layout": {
           "innerWidth": 390,
           "masthead": {
@@ -2730,10 +3329,240 @@
       "locale": "en",
       "width": 390,
       "height": 844,
+      "destination": "calendar",
+      "open": "#calendarMonthSummary",
+      "sixWeekMonth": true,
+      "dark": false,
+      "screenshot": "docs/design/evidence/framework7-modern-simple/f7-final-calendar-open-en-390-light.png",
+      "measurements": {
+        "calendar": {
+          "card": {
+            "top": 301,
+            "bottom": 723
+          },
+          "grid": {
+            "top": 398,
+            "bottom": 677
+          },
+          "cells": 42,
+          "weekRows": 6,
+          "weekdays": [
+            {
+              "text": "Mon",
+              "clientWidth": 38,
+              "scrollWidth": 38
+            },
+            {
+              "text": "Tue",
+              "clientWidth": 38,
+              "scrollWidth": 38
+            },
+            {
+              "text": "Wed",
+              "clientWidth": 38,
+              "scrollWidth": 38
+            },
+            {
+              "text": "Thu",
+              "clientWidth": 38,
+              "scrollWidth": 38
+            },
+            {
+              "text": "Fri",
+              "clientWidth": 38,
+              "scrollWidth": 38
+            },
+            {
+              "text": "Sat",
+              "clientWidth": 38,
+              "scrollWidth": 38
+            },
+            {
+              "text": "Sun",
+              "clientWidth": 38,
+              "scrollWidth": 38
+            }
+          ]
+        },
+        "layout": {
+          "innerWidth": 390,
+          "masthead": {
+            "left": 0,
+            "right": 390,
+            "width": 390,
+            "height": 68
+          },
+          "mastheadInner": {
+            "left": 0,
+            "right": 390,
+            "width": 390,
+            "height": 68
+          },
+          "brand": {
+            "left": 18,
+            "right": 168,
+            "width": 150,
+            "height": 42
+          },
+          "settings": {
+            "left": 252,
+            "right": 372,
+            "width": 120,
+            "height": 44
+          },
+          "main": {
+            "left": 0,
+            "right": 390,
+            "width": 390,
+            "height": 1538
+          }
+        },
+        "viewportWidth": 390,
+        "scrollWidth": 390,
+        "clientWidth": 390,
+        "horizontalOverflow": false,
+        "overflowOffenders": [],
+        "tabs": [
+          {
+            "label": "Home",
+            "view": "overview",
+            "width": 115,
+            "height": 54,
+            "current": null
+          },
+          {
+            "label": "Subscriptions2",
+            "view": "subscriptions",
+            "width": 115,
+            "height": 54,
+            "current": null
+          },
+          {
+            "label": "Calendar",
+            "view": "calendar",
+            "width": 115,
+            "height": 54,
+            "current": "page"
+          }
+        ],
+        "settingsButton": {
+          "width": 120,
+          "height": 44,
+          "top": -750
+        },
+        "nav": {
+          "top": 766,
+          "bottom": 834,
+          "height": 68,
+          "position": "fixed"
+        },
+        "contrastChecked": 92,
+        "contrastCheckedTexts": [
+          "Skip to content",
+          "Lopyra",
+          "Subscriptions, in rhythm.",
+          "Settings",
+          "Home",
+          "Subscriptions",
+          "Calendar",
+          "Next 60 days",
+          "Calendar",
+          "Upcoming payments",
+          "Sat, Dec 26",
+          "in 2 days",
+          "Netflix",
+          "Monthly",
+          "€12.99",
+          "Mon, Dec 28",
+          "in 4 days",
+          "PlayStation Plus",
+          "Free trial ends",
+          "€8.99",
+          "Wed, Dec 30",
+          "in 6 days",
+          "Spotify",
+          "Monthly",
+          "€10.99",
+          "Sat, Jan 2",
+          "in 9 days",
+          "Neighbourhood gym",
+          "Monthly",
+          "€25.00",
+          "Tue, Jan 5",
+          "in 12 days",
+          "iCloud+",
+          "Monthly",
+          "€2.99",
+          "Tue, Jan 12",
+          "in 19 days",
+          "Microsoft 365",
+          "Yearly",
+          "€69.99",
+          "Wed, Jan 20",
+          "in 27 days",
+          "PlayStation Plus",
+          "Monthly",
+          "€8.99",
+          "Month view",
+          "‹",
+          "December 2026",
+          "›",
+          "30",
+          "1",
+          "2",
+          "3",
+          "4",
+          "5",
+          "6",
+          "7",
+          "8",
+          "9",
+          "10",
+          "11",
+          "12",
+          "13",
+          "14",
+          "15",
+          "16",
+          "17",
+          "18",
+          "19",
+          "20",
+          "21",
+          "22",
+          "23",
+          "24",
+          "25",
+          "26",
+          "27",
+          "28",
+          "29",
+          "30",
+          "31",
+          "1",
+          "2",
+          "3",
+          "4",
+          "5",
+          "6",
+          "7",
+          "8",
+          "9",
+          "10",
+          "No renewals or trial endings on this day."
+        ],
+        "contrastFailures": []
+      }
+    },
+    {
+      "locale": "en",
+      "width": 390,
+      "height": 844,
       "destination": "home",
       "dark": true,
       "screenshot": "docs/design/evidence/framework7-modern-simple/f7-final-home-en-390-dark.png",
       "measurements": {
+        "calendar": null,
         "layout": {
           "innerWidth": 390,
           "masthead": {
@@ -2882,6 +3711,7 @@
       "dark": true,
       "screenshot": "docs/design/evidence/framework7-modern-simple/f7-final-subscriptions-en-390-dark.png",
       "measurements": {
+        "calendar": null,
         "layout": {
           "innerWidth": 390,
           "masthead": {
@@ -3003,6 +3833,55 @@
       "dark": true,
       "screenshot": "docs/design/evidence/framework7-modern-simple/f7-final-calendar-en-390-dark.png",
       "measurements": {
+        "calendar": {
+          "card": {
+            "top": 1063,
+            "bottom": 1485
+          },
+          "grid": {
+            "top": 1160,
+            "bottom": 1439
+          },
+          "cells": 42,
+          "weekRows": 6,
+          "weekdays": [
+            {
+              "text": "Mon",
+              "clientWidth": 38,
+              "scrollWidth": 38
+            },
+            {
+              "text": "Tue",
+              "clientWidth": 38,
+              "scrollWidth": 38
+            },
+            {
+              "text": "Wed",
+              "clientWidth": 38,
+              "scrollWidth": 38
+            },
+            {
+              "text": "Thu",
+              "clientWidth": 38,
+              "scrollWidth": 38
+            },
+            {
+              "text": "Fri",
+              "clientWidth": 38,
+              "scrollWidth": 38
+            },
+            {
+              "text": "Sat",
+              "clientWidth": 38,
+              "scrollWidth": 38
+            },
+            {
+              "text": "Sun",
+              "clientWidth": 38,
+              "scrollWidth": 38
+            }
+          ]
+        },
         "layout": {
           "innerWidth": 390,
           "masthead": {
@@ -3075,7 +3954,7 @@
           "height": 68,
           "position": "fixed"
         },
-        "contrastChecked": 99,
+        "contrastChecked": 92,
         "contrastCheckedTexts": [
           "Skip to content",
           "Lopyra",
@@ -3126,13 +4005,6 @@
           "‹",
           "December 2026",
           "›",
-          "Mon",
-          "Tue",
-          "Wed",
-          "Thu",
-          "Fri",
-          "Sat",
-          "Sun",
           "30",
           "1",
           "2",
@@ -3188,6 +4060,7 @@
       "dark": true,
       "screenshot": "docs/design/evidence/framework7-modern-simple/f7-final-activity-en-390-dark.png",
       "measurements": {
+        "calendar": null,
         "layout": {
           "innerWidth": 390,
           "masthead": {
@@ -3330,6 +4203,7 @@
       "dark": true,
       "screenshot": "docs/design/evidence/framework7-modern-simple/f7-final-settings-en-390-dark.png",
       "measurements": {
+        "calendar": null,
         "layout": {
           "innerWidth": 390,
           "masthead": {
@@ -3433,6 +4307,7 @@
       "dark": true,
       "screenshot": "docs/design/evidence/framework7-modern-simple/f7-final-editor-en-390-dark.png",
       "measurements": {
+        "calendar": null,
         "layout": {
           "innerWidth": 390,
           "masthead": {
@@ -3635,6 +4510,235 @@
       }
     },
     {
+      "locale": "en",
+      "width": 390,
+      "height": 844,
+      "destination": "calendar",
+      "open": "#calendarMonthSummary",
+      "sixWeekMonth": true,
+      "dark": true,
+      "screenshot": "docs/design/evidence/framework7-modern-simple/f7-final-calendar-open-en-390-dark.png",
+      "measurements": {
+        "calendar": {
+          "card": {
+            "top": 301,
+            "bottom": 723
+          },
+          "grid": {
+            "top": 398,
+            "bottom": 677
+          },
+          "cells": 42,
+          "weekRows": 6,
+          "weekdays": [
+            {
+              "text": "Mon",
+              "clientWidth": 38,
+              "scrollWidth": 38
+            },
+            {
+              "text": "Tue",
+              "clientWidth": 38,
+              "scrollWidth": 38
+            },
+            {
+              "text": "Wed",
+              "clientWidth": 38,
+              "scrollWidth": 38
+            },
+            {
+              "text": "Thu",
+              "clientWidth": 38,
+              "scrollWidth": 38
+            },
+            {
+              "text": "Fri",
+              "clientWidth": 38,
+              "scrollWidth": 38
+            },
+            {
+              "text": "Sat",
+              "clientWidth": 38,
+              "scrollWidth": 38
+            },
+            {
+              "text": "Sun",
+              "clientWidth": 38,
+              "scrollWidth": 38
+            }
+          ]
+        },
+        "layout": {
+          "innerWidth": 390,
+          "masthead": {
+            "left": 0,
+            "right": 390,
+            "width": 390,
+            "height": 68
+          },
+          "mastheadInner": {
+            "left": 0,
+            "right": 390,
+            "width": 390,
+            "height": 68
+          },
+          "brand": {
+            "left": 18,
+            "right": 168,
+            "width": 150,
+            "height": 42
+          },
+          "settings": {
+            "left": 252,
+            "right": 372,
+            "width": 120,
+            "height": 44
+          },
+          "main": {
+            "left": 0,
+            "right": 390,
+            "width": 390,
+            "height": 1538
+          }
+        },
+        "viewportWidth": 390,
+        "scrollWidth": 390,
+        "clientWidth": 390,
+        "horizontalOverflow": false,
+        "overflowOffenders": [],
+        "tabs": [
+          {
+            "label": "Home",
+            "view": "overview",
+            "width": 115,
+            "height": 54,
+            "current": null
+          },
+          {
+            "label": "Subscriptions2",
+            "view": "subscriptions",
+            "width": 115,
+            "height": 54,
+            "current": null
+          },
+          {
+            "label": "Calendar",
+            "view": "calendar",
+            "width": 115,
+            "height": 54,
+            "current": "page"
+          }
+        ],
+        "settingsButton": {
+          "width": 120,
+          "height": 44,
+          "top": -750
+        },
+        "nav": {
+          "top": 766,
+          "bottom": 834,
+          "height": 68,
+          "position": "fixed"
+        },
+        "contrastChecked": 92,
+        "contrastCheckedTexts": [
+          "Skip to content",
+          "Lopyra",
+          "Subscriptions, in rhythm.",
+          "Settings",
+          "Home",
+          "Subscriptions",
+          "Calendar",
+          "Next 60 days",
+          "Calendar",
+          "Upcoming payments",
+          "Sat, Dec 26",
+          "in 2 days",
+          "Netflix",
+          "Monthly",
+          "€12.99",
+          "Mon, Dec 28",
+          "in 4 days",
+          "PlayStation Plus",
+          "Free trial ends",
+          "€8.99",
+          "Wed, Dec 30",
+          "in 6 days",
+          "Spotify",
+          "Monthly",
+          "€10.99",
+          "Sat, Jan 2",
+          "in 9 days",
+          "Neighbourhood gym",
+          "Monthly",
+          "€25.00",
+          "Tue, Jan 5",
+          "in 12 days",
+          "iCloud+",
+          "Monthly",
+          "€2.99",
+          "Tue, Jan 12",
+          "in 19 days",
+          "Microsoft 365",
+          "Yearly",
+          "€69.99",
+          "Wed, Jan 20",
+          "in 27 days",
+          "PlayStation Plus",
+          "Monthly",
+          "€8.99",
+          "Month view",
+          "‹",
+          "December 2026",
+          "›",
+          "30",
+          "1",
+          "2",
+          "3",
+          "4",
+          "5",
+          "6",
+          "7",
+          "8",
+          "9",
+          "10",
+          "11",
+          "12",
+          "13",
+          "14",
+          "15",
+          "16",
+          "17",
+          "18",
+          "19",
+          "20",
+          "21",
+          "22",
+          "23",
+          "24",
+          "25",
+          "26",
+          "27",
+          "28",
+          "29",
+          "30",
+          "31",
+          "1",
+          "2",
+          "3",
+          "4",
+          "5",
+          "6",
+          "7",
+          "8",
+          "9",
+          "10",
+          "No renewals or trial endings on this day."
+        ],
+        "contrastFailures": []
+      }
+    },
+    {
       "locale": "ar",
       "width": 360,
       "height": 800,
@@ -3642,6 +4746,7 @@
       "dark": false,
       "screenshot": "docs/design/evidence/framework7-modern-simple/f7-final-home-ar-360-light.png",
       "measurements": {
+        "calendar": null,
         "layout": {
           "innerWidth": 360,
           "masthead": {
@@ -3790,6 +4895,7 @@
       "dark": false,
       "screenshot": "docs/design/evidence/framework7-modern-simple/f7-final-subscriptions-ar-360-light.png",
       "measurements": {
+        "calendar": null,
         "layout": {
           "innerWidth": 360,
           "masthead": {
@@ -3911,6 +5017,55 @@
       "dark": false,
       "screenshot": "docs/design/evidence/framework7-modern-simple/f7-final-calendar-ar-360-light.png",
       "measurements": {
+        "calendar": {
+          "card": {
+            "top": 1035,
+            "bottom": 1457
+          },
+          "grid": {
+            "top": 1132,
+            "bottom": 1411
+          },
+          "cells": 42,
+          "weekRows": 6,
+          "weekdays": [
+            {
+              "text": "اثن",
+              "clientWidth": 35,
+              "scrollWidth": 35
+            },
+            {
+              "text": "ثلا",
+              "clientWidth": 35,
+              "scrollWidth": 35
+            },
+            {
+              "text": "أرب",
+              "clientWidth": 35,
+              "scrollWidth": 35
+            },
+            {
+              "text": "خمي",
+              "clientWidth": 35,
+              "scrollWidth": 35
+            },
+            {
+              "text": "جمع",
+              "clientWidth": 35,
+              "scrollWidth": 35
+            },
+            {
+              "text": "سبت",
+              "clientWidth": 35,
+              "scrollWidth": 35
+            },
+            {
+              "text": "أحد",
+              "clientWidth": 35,
+              "scrollWidth": 35
+            }
+          ]
+        },
         "layout": {
           "innerWidth": 360,
           "masthead": {
@@ -3983,7 +5138,7 @@
           "height": 68,
           "position": "fixed"
         },
-        "contrastChecked": 99,
+        "contrastChecked": 92,
         "contrastCheckedTexts": [
           "تخطَّ إلى المحتوى",
           "Lopyra",
@@ -4034,13 +5189,6 @@
           "‹",
           "ديسمبر 2026",
           "›",
-          "الاثنين",
-          "الثلاثاء",
-          "الأربعاء",
-          "الخميس",
-          "الجمعة",
-          "السبت",
-          "الأحد",
           "30",
           "1",
           "2",
@@ -4096,6 +5244,7 @@
       "dark": false,
       "screenshot": "docs/design/evidence/framework7-modern-simple/f7-final-activity-ar-360-light.png",
       "measurements": {
+        "calendar": null,
         "layout": {
           "innerWidth": 360,
           "masthead": {
@@ -4238,6 +5387,7 @@
       "dark": false,
       "screenshot": "docs/design/evidence/framework7-modern-simple/f7-final-settings-ar-360-light.png",
       "measurements": {
+        "calendar": null,
         "layout": {
           "innerWidth": 360,
           "masthead": {
@@ -4341,6 +5491,7 @@
       "dark": false,
       "screenshot": "docs/design/evidence/framework7-modern-simple/f7-final-editor-ar-360-light.png",
       "measurements": {
+        "calendar": null,
         "layout": {
           "innerWidth": 360,
           "masthead": {
@@ -4546,10 +5697,240 @@
       "locale": "ar",
       "width": 360,
       "height": 800,
+      "destination": "calendar",
+      "open": "#calendarMonthSummary",
+      "sixWeekMonth": true,
+      "dark": false,
+      "screenshot": "docs/design/evidence/framework7-modern-simple/f7-final-calendar-open-ar-360-light.png",
+      "measurements": {
+        "calendar": {
+          "card": {
+            "top": 257,
+            "bottom": 679
+          },
+          "grid": {
+            "top": 354,
+            "bottom": 633
+          },
+          "cells": 42,
+          "weekRows": 6,
+          "weekdays": [
+            {
+              "text": "اثن",
+              "clientWidth": 35,
+              "scrollWidth": 35
+            },
+            {
+              "text": "ثلا",
+              "clientWidth": 35,
+              "scrollWidth": 35
+            },
+            {
+              "text": "أرب",
+              "clientWidth": 35,
+              "scrollWidth": 35
+            },
+            {
+              "text": "خمي",
+              "clientWidth": 35,
+              "scrollWidth": 35
+            },
+            {
+              "text": "جمع",
+              "clientWidth": 35,
+              "scrollWidth": 35
+            },
+            {
+              "text": "سبت",
+              "clientWidth": 35,
+              "scrollWidth": 35
+            },
+            {
+              "text": "أحد",
+              "clientWidth": 35,
+              "scrollWidth": 35
+            }
+          ]
+        },
+        "layout": {
+          "innerWidth": 360,
+          "masthead": {
+            "left": 0,
+            "right": 360,
+            "width": 360,
+            "height": 68
+          },
+          "mastheadInner": {
+            "left": 0,
+            "right": 360,
+            "width": 360,
+            "height": 68
+          },
+          "brand": {
+            "left": 224,
+            "right": 346,
+            "width": 122,
+            "height": 38
+          },
+          "settings": {
+            "left": 14,
+            "right": 123,
+            "width": 109,
+            "height": 44
+          },
+          "main": {
+            "left": 0,
+            "right": 360,
+            "width": 360,
+            "height": 1510
+          }
+        },
+        "viewportWidth": 360,
+        "scrollWidth": 360,
+        "clientWidth": 360,
+        "horizontalOverflow": false,
+        "overflowOffenders": [],
+        "tabs": [
+          {
+            "label": "الرئيسية",
+            "view": "overview",
+            "width": 107,
+            "height": 54,
+            "current": null
+          },
+          {
+            "label": "الاشتراكات2",
+            "view": "subscriptions",
+            "width": 107,
+            "height": 54,
+            "current": null
+          },
+          {
+            "label": "التقويم",
+            "view": "calendar",
+            "width": 107,
+            "height": 54,
+            "current": "page"
+          }
+        ],
+        "settingsButton": {
+          "width": 109,
+          "height": 44,
+          "top": -766
+        },
+        "nav": {
+          "top": 724,
+          "bottom": 792,
+          "height": 68,
+          "position": "fixed"
+        },
+        "contrastChecked": 92,
+        "contrastCheckedTexts": [
+          "تخطَّ إلى المحتوى",
+          "Lopyra",
+          "اشتراكاتك، بتنظيم ووضوح.",
+          "الإعدادات",
+          "الرئيسية",
+          "الاشتراكات",
+          "التقويم",
+          "الستون يومًا القادمة",
+          "التقويم",
+          "المدفوعات القادمة",
+          "السبت، 26 ديسمبر",
+          "خلال 2 أيام",
+          "Netflix",
+          "شهري",
+          "‏12,99 €",
+          "الاثنين، 28 ديسمبر",
+          "خلال 4 أيام",
+          "PlayStation Plus",
+          "نهاية التجربة المجانية",
+          "‏8,99 €",
+          "الأربعاء، 30 ديسمبر",
+          "خلال 6 أيام",
+          "Spotify",
+          "شهري",
+          "‏10,99 €",
+          "السبت، 2 جانفي",
+          "خلال 9 أيام",
+          "Neighbourhood gym",
+          "شهري",
+          "‏25,00 €",
+          "الثلاثاء، 5 جانفي",
+          "خلال 12 أيام",
+          "iCloud+",
+          "شهري",
+          "‏2,99 €",
+          "الثلاثاء، 12 جانفي",
+          "خلال 19 أيام",
+          "Microsoft 365",
+          "سنوي",
+          "‏69,99 €",
+          "الأربعاء، 20 جانفي",
+          "خلال 27 أيام",
+          "PlayStation Plus",
+          "شهري",
+          "‏8,99 €",
+          "عرض الشهر",
+          "‹",
+          "ديسمبر 2026",
+          "›",
+          "30",
+          "1",
+          "2",
+          "3",
+          "4",
+          "5",
+          "6",
+          "7",
+          "8",
+          "9",
+          "10",
+          "11",
+          "12",
+          "13",
+          "14",
+          "15",
+          "16",
+          "17",
+          "18",
+          "19",
+          "20",
+          "21",
+          "22",
+          "23",
+          "24",
+          "25",
+          "26",
+          "27",
+          "28",
+          "29",
+          "30",
+          "31",
+          "1",
+          "2",
+          "3",
+          "4",
+          "5",
+          "6",
+          "7",
+          "8",
+          "9",
+          "10",
+          "لا توجد تجديدات أو نهايات تجارب في هذا الي"
+        ],
+        "contrastFailures": []
+      }
+    },
+    {
+      "locale": "ar",
+      "width": 360,
+      "height": 800,
       "destination": "home",
       "dark": true,
       "screenshot": "docs/design/evidence/framework7-modern-simple/f7-final-home-ar-360-dark.png",
       "measurements": {
+        "calendar": null,
         "layout": {
           "innerWidth": 360,
           "masthead": {
@@ -4698,6 +6079,7 @@
       "dark": true,
       "screenshot": "docs/design/evidence/framework7-modern-simple/f7-final-subscriptions-ar-360-dark.png",
       "measurements": {
+        "calendar": null,
         "layout": {
           "innerWidth": 360,
           "masthead": {
@@ -4819,6 +6201,55 @@
       "dark": true,
       "screenshot": "docs/design/evidence/framework7-modern-simple/f7-final-calendar-ar-360-dark.png",
       "measurements": {
+        "calendar": {
+          "card": {
+            "top": 1035,
+            "bottom": 1457
+          },
+          "grid": {
+            "top": 1132,
+            "bottom": 1411
+          },
+          "cells": 42,
+          "weekRows": 6,
+          "weekdays": [
+            {
+              "text": "اثن",
+              "clientWidth": 35,
+              "scrollWidth": 35
+            },
+            {
+              "text": "ثلا",
+              "clientWidth": 35,
+              "scrollWidth": 35
+            },
+            {
+              "text": "أرب",
+              "clientWidth": 35,
+              "scrollWidth": 35
+            },
+            {
+              "text": "خمي",
+              "clientWidth": 35,
+              "scrollWidth": 35
+            },
+            {
+              "text": "جمع",
+              "clientWidth": 35,
+              "scrollWidth": 35
+            },
+            {
+              "text": "سبت",
+              "clientWidth": 35,
+              "scrollWidth": 35
+            },
+            {
+              "text": "أحد",
+              "clientWidth": 35,
+              "scrollWidth": 35
+            }
+          ]
+        },
         "layout": {
           "innerWidth": 360,
           "masthead": {
@@ -4891,7 +6322,7 @@
           "height": 68,
           "position": "fixed"
         },
-        "contrastChecked": 99,
+        "contrastChecked": 92,
         "contrastCheckedTexts": [
           "تخطَّ إلى المحتوى",
           "Lopyra",
@@ -4942,13 +6373,6 @@
           "‹",
           "ديسمبر 2026",
           "›",
-          "الاثنين",
-          "الثلاثاء",
-          "الأربعاء",
-          "الخميس",
-          "الجمعة",
-          "السبت",
-          "الأحد",
           "30",
           "1",
           "2",
@@ -5004,6 +6428,7 @@
       "dark": true,
       "screenshot": "docs/design/evidence/framework7-modern-simple/f7-final-activity-ar-360-dark.png",
       "measurements": {
+        "calendar": null,
         "layout": {
           "innerWidth": 360,
           "masthead": {
@@ -5146,6 +6571,7 @@
       "dark": true,
       "screenshot": "docs/design/evidence/framework7-modern-simple/f7-final-settings-ar-360-dark.png",
       "measurements": {
+        "calendar": null,
         "layout": {
           "innerWidth": 360,
           "masthead": {
@@ -5249,6 +6675,7 @@
       "dark": true,
       "screenshot": "docs/design/evidence/framework7-modern-simple/f7-final-editor-ar-360-dark.png",
       "measurements": {
+        "calendar": null,
         "layout": {
           "innerWidth": 360,
           "masthead": {
@@ -5452,12 +6879,242 @@
     },
     {
       "locale": "ar",
+      "width": 360,
+      "height": 800,
+      "destination": "calendar",
+      "open": "#calendarMonthSummary",
+      "sixWeekMonth": true,
+      "dark": true,
+      "screenshot": "docs/design/evidence/framework7-modern-simple/f7-final-calendar-open-ar-360-dark.png",
+      "measurements": {
+        "calendar": {
+          "card": {
+            "top": 257,
+            "bottom": 679
+          },
+          "grid": {
+            "top": 354,
+            "bottom": 633
+          },
+          "cells": 42,
+          "weekRows": 6,
+          "weekdays": [
+            {
+              "text": "اثن",
+              "clientWidth": 35,
+              "scrollWidth": 35
+            },
+            {
+              "text": "ثلا",
+              "clientWidth": 35,
+              "scrollWidth": 35
+            },
+            {
+              "text": "أرب",
+              "clientWidth": 35,
+              "scrollWidth": 35
+            },
+            {
+              "text": "خمي",
+              "clientWidth": 35,
+              "scrollWidth": 35
+            },
+            {
+              "text": "جمع",
+              "clientWidth": 35,
+              "scrollWidth": 35
+            },
+            {
+              "text": "سبت",
+              "clientWidth": 35,
+              "scrollWidth": 35
+            },
+            {
+              "text": "أحد",
+              "clientWidth": 35,
+              "scrollWidth": 35
+            }
+          ]
+        },
+        "layout": {
+          "innerWidth": 360,
+          "masthead": {
+            "left": 0,
+            "right": 360,
+            "width": 360,
+            "height": 68
+          },
+          "mastheadInner": {
+            "left": 0,
+            "right": 360,
+            "width": 360,
+            "height": 68
+          },
+          "brand": {
+            "left": 224,
+            "right": 346,
+            "width": 122,
+            "height": 38
+          },
+          "settings": {
+            "left": 14,
+            "right": 123,
+            "width": 109,
+            "height": 44
+          },
+          "main": {
+            "left": 0,
+            "right": 360,
+            "width": 360,
+            "height": 1510
+          }
+        },
+        "viewportWidth": 360,
+        "scrollWidth": 360,
+        "clientWidth": 360,
+        "horizontalOverflow": false,
+        "overflowOffenders": [],
+        "tabs": [
+          {
+            "label": "الرئيسية",
+            "view": "overview",
+            "width": 107,
+            "height": 54,
+            "current": null
+          },
+          {
+            "label": "الاشتراكات2",
+            "view": "subscriptions",
+            "width": 107,
+            "height": 54,
+            "current": null
+          },
+          {
+            "label": "التقويم",
+            "view": "calendar",
+            "width": 107,
+            "height": 54,
+            "current": "page"
+          }
+        ],
+        "settingsButton": {
+          "width": 109,
+          "height": 44,
+          "top": -766
+        },
+        "nav": {
+          "top": 724,
+          "bottom": 792,
+          "height": 68,
+          "position": "fixed"
+        },
+        "contrastChecked": 92,
+        "contrastCheckedTexts": [
+          "تخطَّ إلى المحتوى",
+          "Lopyra",
+          "اشتراكاتك، بتنظيم ووضوح.",
+          "الإعدادات",
+          "الرئيسية",
+          "الاشتراكات",
+          "التقويم",
+          "الستون يومًا القادمة",
+          "التقويم",
+          "المدفوعات القادمة",
+          "السبت، 26 ديسمبر",
+          "خلال 2 أيام",
+          "Netflix",
+          "شهري",
+          "‏12,99 €",
+          "الاثنين، 28 ديسمبر",
+          "خلال 4 أيام",
+          "PlayStation Plus",
+          "نهاية التجربة المجانية",
+          "‏8,99 €",
+          "الأربعاء، 30 ديسمبر",
+          "خلال 6 أيام",
+          "Spotify",
+          "شهري",
+          "‏10,99 €",
+          "السبت، 2 جانفي",
+          "خلال 9 أيام",
+          "Neighbourhood gym",
+          "شهري",
+          "‏25,00 €",
+          "الثلاثاء، 5 جانفي",
+          "خلال 12 أيام",
+          "iCloud+",
+          "شهري",
+          "‏2,99 €",
+          "الثلاثاء، 12 جانفي",
+          "خلال 19 أيام",
+          "Microsoft 365",
+          "سنوي",
+          "‏69,99 €",
+          "الأربعاء، 20 جانفي",
+          "خلال 27 أيام",
+          "PlayStation Plus",
+          "شهري",
+          "‏8,99 €",
+          "عرض الشهر",
+          "‹",
+          "ديسمبر 2026",
+          "›",
+          "30",
+          "1",
+          "2",
+          "3",
+          "4",
+          "5",
+          "6",
+          "7",
+          "8",
+          "9",
+          "10",
+          "11",
+          "12",
+          "13",
+          "14",
+          "15",
+          "16",
+          "17",
+          "18",
+          "19",
+          "20",
+          "21",
+          "22",
+          "23",
+          "24",
+          "25",
+          "26",
+          "27",
+          "28",
+          "29",
+          "30",
+          "31",
+          "1",
+          "2",
+          "3",
+          "4",
+          "5",
+          "6",
+          "7",
+          "8",
+          "9",
+          "10",
+          "لا توجد تجديدات أو نهايات تجارب في هذا الي"
+        ],
+        "contrastFailures": []
+      }
+    },
+    {
+      "locale": "ar",
       "width": 390,
       "height": 844,
       "destination": "home",
       "dark": false,
       "screenshot": "docs/design/evidence/framework7-modern-simple/f7-final-home-ar-390-light.png",
       "measurements": {
+        "calendar": null,
         "layout": {
           "innerWidth": 390,
           "masthead": {
@@ -5606,6 +7263,7 @@
       "dark": false,
       "screenshot": "docs/design/evidence/framework7-modern-simple/f7-final-subscriptions-ar-390-light.png",
       "measurements": {
+        "calendar": null,
         "layout": {
           "innerWidth": 390,
           "masthead": {
@@ -5727,6 +7385,55 @@
       "dark": false,
       "screenshot": "docs/design/evidence/framework7-modern-simple/f7-final-calendar-ar-390-light.png",
       "measurements": {
+        "calendar": {
+          "card": {
+            "top": 1063,
+            "bottom": 1485
+          },
+          "grid": {
+            "top": 1160,
+            "bottom": 1439
+          },
+          "cells": 42,
+          "weekRows": 6,
+          "weekdays": [
+            {
+              "text": "اثن",
+              "clientWidth": 38,
+              "scrollWidth": 38
+            },
+            {
+              "text": "ثلا",
+              "clientWidth": 38,
+              "scrollWidth": 38
+            },
+            {
+              "text": "أرب",
+              "clientWidth": 38,
+              "scrollWidth": 38
+            },
+            {
+              "text": "خمي",
+              "clientWidth": 38,
+              "scrollWidth": 38
+            },
+            {
+              "text": "جمع",
+              "clientWidth": 38,
+              "scrollWidth": 38
+            },
+            {
+              "text": "سبت",
+              "clientWidth": 38,
+              "scrollWidth": 38
+            },
+            {
+              "text": "أحد",
+              "clientWidth": 38,
+              "scrollWidth": 38
+            }
+          ]
+        },
         "layout": {
           "innerWidth": 390,
           "masthead": {
@@ -5799,7 +7506,7 @@
           "height": 68,
           "position": "fixed"
         },
-        "contrastChecked": 99,
+        "contrastChecked": 92,
         "contrastCheckedTexts": [
           "تخطَّ إلى المحتوى",
           "Lopyra",
@@ -5850,13 +7557,6 @@
           "‹",
           "ديسمبر 2026",
           "›",
-          "الاثنين",
-          "الثلاثاء",
-          "الأربعاء",
-          "الخميس",
-          "الجمعة",
-          "السبت",
-          "الأحد",
           "30",
           "1",
           "2",
@@ -5912,6 +7612,7 @@
       "dark": false,
       "screenshot": "docs/design/evidence/framework7-modern-simple/f7-final-activity-ar-390-light.png",
       "measurements": {
+        "calendar": null,
         "layout": {
           "innerWidth": 390,
           "masthead": {
@@ -6054,6 +7755,7 @@
       "dark": false,
       "screenshot": "docs/design/evidence/framework7-modern-simple/f7-final-settings-ar-390-light.png",
       "measurements": {
+        "calendar": null,
         "layout": {
           "innerWidth": 390,
           "masthead": {
@@ -6157,6 +7859,7 @@
       "dark": false,
       "screenshot": "docs/design/evidence/framework7-modern-simple/f7-final-editor-ar-390-light.png",
       "measurements": {
+        "calendar": null,
         "layout": {
           "innerWidth": 390,
           "masthead": {
@@ -6362,10 +8065,240 @@
       "locale": "ar",
       "width": 390,
       "height": 844,
+      "destination": "calendar",
+      "open": "#calendarMonthSummary",
+      "sixWeekMonth": true,
+      "dark": false,
+      "screenshot": "docs/design/evidence/framework7-modern-simple/f7-final-calendar-open-ar-390-light.png",
+      "measurements": {
+        "calendar": {
+          "card": {
+            "top": 301,
+            "bottom": 723
+          },
+          "grid": {
+            "top": 398,
+            "bottom": 677
+          },
+          "cells": 42,
+          "weekRows": 6,
+          "weekdays": [
+            {
+              "text": "اثن",
+              "clientWidth": 38,
+              "scrollWidth": 38
+            },
+            {
+              "text": "ثلا",
+              "clientWidth": 38,
+              "scrollWidth": 38
+            },
+            {
+              "text": "أرب",
+              "clientWidth": 38,
+              "scrollWidth": 38
+            },
+            {
+              "text": "خمي",
+              "clientWidth": 38,
+              "scrollWidth": 38
+            },
+            {
+              "text": "جمع",
+              "clientWidth": 38,
+              "scrollWidth": 38
+            },
+            {
+              "text": "سبت",
+              "clientWidth": 38,
+              "scrollWidth": 38
+            },
+            {
+              "text": "أحد",
+              "clientWidth": 38,
+              "scrollWidth": 38
+            }
+          ]
+        },
+        "layout": {
+          "innerWidth": 390,
+          "masthead": {
+            "left": 0,
+            "right": 390,
+            "width": 390,
+            "height": 68
+          },
+          "mastheadInner": {
+            "left": 0,
+            "right": 390,
+            "width": 390,
+            "height": 68
+          },
+          "brand": {
+            "left": 239,
+            "right": 372,
+            "width": 133,
+            "height": 42
+          },
+          "settings": {
+            "left": 18,
+            "right": 136,
+            "width": 118,
+            "height": 44
+          },
+          "main": {
+            "left": 0,
+            "right": 390,
+            "width": 390,
+            "height": 1538
+          }
+        },
+        "viewportWidth": 390,
+        "scrollWidth": 390,
+        "clientWidth": 390,
+        "horizontalOverflow": false,
+        "overflowOffenders": [],
+        "tabs": [
+          {
+            "label": "الرئيسية",
+            "view": "overview",
+            "width": 115,
+            "height": 54,
+            "current": null
+          },
+          {
+            "label": "الاشتراكات2",
+            "view": "subscriptions",
+            "width": 115,
+            "height": 54,
+            "current": null
+          },
+          {
+            "label": "التقويم",
+            "view": "calendar",
+            "width": 115,
+            "height": 54,
+            "current": "page"
+          }
+        ],
+        "settingsButton": {
+          "width": 118,
+          "height": 44,
+          "top": -750
+        },
+        "nav": {
+          "top": 766,
+          "bottom": 834,
+          "height": 68,
+          "position": "fixed"
+        },
+        "contrastChecked": 92,
+        "contrastCheckedTexts": [
+          "تخطَّ إلى المحتوى",
+          "Lopyra",
+          "اشتراكاتك، بتنظيم ووضوح.",
+          "الإعدادات",
+          "الرئيسية",
+          "الاشتراكات",
+          "التقويم",
+          "الستون يومًا القادمة",
+          "التقويم",
+          "المدفوعات القادمة",
+          "السبت، 26 ديسمبر",
+          "خلال 2 أيام",
+          "Netflix",
+          "شهري",
+          "‏12,99 €",
+          "الاثنين، 28 ديسمبر",
+          "خلال 4 أيام",
+          "PlayStation Plus",
+          "نهاية التجربة المجانية",
+          "‏8,99 €",
+          "الأربعاء، 30 ديسمبر",
+          "خلال 6 أيام",
+          "Spotify",
+          "شهري",
+          "‏10,99 €",
+          "السبت، 2 جانفي",
+          "خلال 9 أيام",
+          "Neighbourhood gym",
+          "شهري",
+          "‏25,00 €",
+          "الثلاثاء، 5 جانفي",
+          "خلال 12 أيام",
+          "iCloud+",
+          "شهري",
+          "‏2,99 €",
+          "الثلاثاء، 12 جانفي",
+          "خلال 19 أيام",
+          "Microsoft 365",
+          "سنوي",
+          "‏69,99 €",
+          "الأربعاء، 20 جانفي",
+          "خلال 27 أيام",
+          "PlayStation Plus",
+          "شهري",
+          "‏8,99 €",
+          "عرض الشهر",
+          "‹",
+          "ديسمبر 2026",
+          "›",
+          "30",
+          "1",
+          "2",
+          "3",
+          "4",
+          "5",
+          "6",
+          "7",
+          "8",
+          "9",
+          "10",
+          "11",
+          "12",
+          "13",
+          "14",
+          "15",
+          "16",
+          "17",
+          "18",
+          "19",
+          "20",
+          "21",
+          "22",
+          "23",
+          "24",
+          "25",
+          "26",
+          "27",
+          "28",
+          "29",
+          "30",
+          "31",
+          "1",
+          "2",
+          "3",
+          "4",
+          "5",
+          "6",
+          "7",
+          "8",
+          "9",
+          "10",
+          "لا توجد تجديدات أو نهايات تجارب في هذا الي"
+        ],
+        "contrastFailures": []
+      }
+    },
+    {
+      "locale": "ar",
+      "width": 390,
+      "height": 844,
       "destination": "home",
       "dark": true,
       "screenshot": "docs/design/evidence/framework7-modern-simple/f7-final-home-ar-390-dark.png",
       "measurements": {
+        "calendar": null,
         "layout": {
           "innerWidth": 390,
           "masthead": {
@@ -6514,6 +8447,7 @@
       "dark": true,
       "screenshot": "docs/design/evidence/framework7-modern-simple/f7-final-subscriptions-ar-390-dark.png",
       "measurements": {
+        "calendar": null,
         "layout": {
           "innerWidth": 390,
           "masthead": {
@@ -6635,6 +8569,55 @@
       "dark": true,
       "screenshot": "docs/design/evidence/framework7-modern-simple/f7-final-calendar-ar-390-dark.png",
       "measurements": {
+        "calendar": {
+          "card": {
+            "top": 1063,
+            "bottom": 1485
+          },
+          "grid": {
+            "top": 1160,
+            "bottom": 1439
+          },
+          "cells": 42,
+          "weekRows": 6,
+          "weekdays": [
+            {
+              "text": "اثن",
+              "clientWidth": 38,
+              "scrollWidth": 38
+            },
+            {
+              "text": "ثلا",
+              "clientWidth": 38,
+              "scrollWidth": 38
+            },
+            {
+              "text": "أرب",
+              "clientWidth": 38,
+              "scrollWidth": 38
+            },
+            {
+              "text": "خمي",
+              "clientWidth": 38,
+              "scrollWidth": 38
+            },
+            {
+              "text": "جمع",
+              "clientWidth": 38,
+              "scrollWidth": 38
+            },
+            {
+              "text": "سبت",
+              "clientWidth": 38,
+              "scrollWidth": 38
+            },
+            {
+              "text": "أحد",
+              "clientWidth": 38,
+              "scrollWidth": 38
+            }
+          ]
+        },
         "layout": {
           "innerWidth": 390,
           "masthead": {
@@ -6707,7 +8690,7 @@
           "height": 68,
           "position": "fixed"
         },
-        "contrastChecked": 99,
+        "contrastChecked": 92,
         "contrastCheckedTexts": [
           "تخطَّ إلى المحتوى",
           "Lopyra",
@@ -6758,13 +8741,6 @@
           "‹",
           "ديسمبر 2026",
           "›",
-          "الاثنين",
-          "الثلاثاء",
-          "الأربعاء",
-          "الخميس",
-          "الجمعة",
-          "السبت",
-          "الأحد",
           "30",
           "1",
           "2",
@@ -6820,6 +8796,7 @@
       "dark": true,
       "screenshot": "docs/design/evidence/framework7-modern-simple/f7-final-activity-ar-390-dark.png",
       "measurements": {
+        "calendar": null,
         "layout": {
           "innerWidth": 390,
           "masthead": {
@@ -6962,6 +8939,7 @@
       "dark": true,
       "screenshot": "docs/design/evidence/framework7-modern-simple/f7-final-settings-ar-390-dark.png",
       "measurements": {
+        "calendar": null,
         "layout": {
           "innerWidth": 390,
           "masthead": {
@@ -7065,6 +9043,7 @@
       "dark": true,
       "screenshot": "docs/design/evidence/framework7-modern-simple/f7-final-editor-ar-390-dark.png",
       "measurements": {
+        "calendar": null,
         "layout": {
           "innerWidth": 390,
           "masthead": {
@@ -7267,6 +9246,235 @@
       }
     },
     {
+      "locale": "ar",
+      "width": 390,
+      "height": 844,
+      "destination": "calendar",
+      "open": "#calendarMonthSummary",
+      "sixWeekMonth": true,
+      "dark": true,
+      "screenshot": "docs/design/evidence/framework7-modern-simple/f7-final-calendar-open-ar-390-dark.png",
+      "measurements": {
+        "calendar": {
+          "card": {
+            "top": 301,
+            "bottom": 723
+          },
+          "grid": {
+            "top": 398,
+            "bottom": 677
+          },
+          "cells": 42,
+          "weekRows": 6,
+          "weekdays": [
+            {
+              "text": "اثن",
+              "clientWidth": 38,
+              "scrollWidth": 38
+            },
+            {
+              "text": "ثلا",
+              "clientWidth": 38,
+              "scrollWidth": 38
+            },
+            {
+              "text": "أرب",
+              "clientWidth": 38,
+              "scrollWidth": 38
+            },
+            {
+              "text": "خمي",
+              "clientWidth": 38,
+              "scrollWidth": 38
+            },
+            {
+              "text": "جمع",
+              "clientWidth": 38,
+              "scrollWidth": 38
+            },
+            {
+              "text": "سبت",
+              "clientWidth": 38,
+              "scrollWidth": 38
+            },
+            {
+              "text": "أحد",
+              "clientWidth": 38,
+              "scrollWidth": 38
+            }
+          ]
+        },
+        "layout": {
+          "innerWidth": 390,
+          "masthead": {
+            "left": 0,
+            "right": 390,
+            "width": 390,
+            "height": 68
+          },
+          "mastheadInner": {
+            "left": 0,
+            "right": 390,
+            "width": 390,
+            "height": 68
+          },
+          "brand": {
+            "left": 239,
+            "right": 372,
+            "width": 133,
+            "height": 42
+          },
+          "settings": {
+            "left": 18,
+            "right": 136,
+            "width": 118,
+            "height": 44
+          },
+          "main": {
+            "left": 0,
+            "right": 390,
+            "width": 390,
+            "height": 1538
+          }
+        },
+        "viewportWidth": 390,
+        "scrollWidth": 390,
+        "clientWidth": 390,
+        "horizontalOverflow": false,
+        "overflowOffenders": [],
+        "tabs": [
+          {
+            "label": "الرئيسية",
+            "view": "overview",
+            "width": 115,
+            "height": 54,
+            "current": null
+          },
+          {
+            "label": "الاشتراكات2",
+            "view": "subscriptions",
+            "width": 115,
+            "height": 54,
+            "current": null
+          },
+          {
+            "label": "التقويم",
+            "view": "calendar",
+            "width": 115,
+            "height": 54,
+            "current": "page"
+          }
+        ],
+        "settingsButton": {
+          "width": 118,
+          "height": 44,
+          "top": -750
+        },
+        "nav": {
+          "top": 766,
+          "bottom": 834,
+          "height": 68,
+          "position": "fixed"
+        },
+        "contrastChecked": 92,
+        "contrastCheckedTexts": [
+          "تخطَّ إلى المحتوى",
+          "Lopyra",
+          "اشتراكاتك، بتنظيم ووضوح.",
+          "الإعدادات",
+          "الرئيسية",
+          "الاشتراكات",
+          "التقويم",
+          "الستون يومًا القادمة",
+          "التقويم",
+          "المدفوعات القادمة",
+          "السبت، 26 ديسمبر",
+          "خلال 2 أيام",
+          "Netflix",
+          "شهري",
+          "‏12,99 €",
+          "الاثنين، 28 ديسمبر",
+          "خلال 4 أيام",
+          "PlayStation Plus",
+          "نهاية التجربة المجانية",
+          "‏8,99 €",
+          "الأربعاء، 30 ديسمبر",
+          "خلال 6 أيام",
+          "Spotify",
+          "شهري",
+          "‏10,99 €",
+          "السبت، 2 جانفي",
+          "خلال 9 أيام",
+          "Neighbourhood gym",
+          "شهري",
+          "‏25,00 €",
+          "الثلاثاء، 5 جانفي",
+          "خلال 12 أيام",
+          "iCloud+",
+          "شهري",
+          "‏2,99 €",
+          "الثلاثاء، 12 جانفي",
+          "خلال 19 أيام",
+          "Microsoft 365",
+          "سنوي",
+          "‏69,99 €",
+          "الأربعاء، 20 جانفي",
+          "خلال 27 أيام",
+          "PlayStation Plus",
+          "شهري",
+          "‏8,99 €",
+          "عرض الشهر",
+          "‹",
+          "ديسمبر 2026",
+          "›",
+          "30",
+          "1",
+          "2",
+          "3",
+          "4",
+          "5",
+          "6",
+          "7",
+          "8",
+          "9",
+          "10",
+          "11",
+          "12",
+          "13",
+          "14",
+          "15",
+          "16",
+          "17",
+          "18",
+          "19",
+          "20",
+          "21",
+          "22",
+          "23",
+          "24",
+          "25",
+          "26",
+          "27",
+          "28",
+          "29",
+          "30",
+          "31",
+          "1",
+          "2",
+          "3",
+          "4",
+          "5",
+          "6",
+          "7",
+          "8",
+          "9",
+          "10",
+          "لا توجد تجديدات أو نهايات تجارب في هذا الي"
+        ],
+        "contrastFailures": []
+      }
+    },
+    {
       "locale": "en",
       "width": 390,
       "height": 844,
@@ -7274,6 +9482,7 @@
       "open": "#homeMoreSummary",
       "screenshot": "docs/design/evidence/framework7-modern-simple/f7-final-home-open-en-390-light.png",
       "measurements": {
+        "calendar": null,
         "layout": {
           "innerWidth": 390,
           "masthead": {
@@ -7422,6 +9631,7 @@
       "open": "#insightsBudgetPanel > summary",
       "screenshot": "docs/design/evidence/framework7-modern-simple/f7-final-activity-open-en-390-light.png",
       "measurements": {
+        "calendar": null,
         "layout": {
           "innerWidth": 390,
           "masthead": {
@@ -7560,195 +9770,11 @@
       "locale": "en",
       "width": 390,
       "height": 844,
-      "destination": "calendar",
-      "open": "#calendarMonthSummary",
-      "screenshot": "docs/design/evidence/framework7-modern-simple/f7-final-calendar-open-en-390-light.png",
-      "measurements": {
-        "layout": {
-          "innerWidth": 390,
-          "masthead": {
-            "left": 0,
-            "right": 390,
-            "width": 390,
-            "height": 68
-          },
-          "mastheadInner": {
-            "left": 0,
-            "right": 390,
-            "width": 390,
-            "height": 68
-          },
-          "brand": {
-            "left": 18,
-            "right": 168,
-            "width": 150,
-            "height": 42
-          },
-          "settings": {
-            "left": 252,
-            "right": 372,
-            "width": 120,
-            "height": 44
-          },
-          "main": {
-            "left": 0,
-            "right": 390,
-            "width": 390,
-            "height": 1456
-          }
-        },
-        "viewportWidth": 390,
-        "scrollWidth": 390,
-        "clientWidth": 390,
-        "horizontalOverflow": false,
-        "overflowOffenders": [],
-        "tabs": [
-          {
-            "label": "Home",
-            "view": "overview",
-            "width": 115,
-            "height": 54,
-            "current": null
-          },
-          {
-            "label": "Subscriptions2",
-            "view": "subscriptions",
-            "width": 115,
-            "height": 54,
-            "current": null
-          },
-          {
-            "label": "Calendar",
-            "view": "calendar",
-            "width": 115,
-            "height": 54,
-            "current": "page"
-          }
-        ],
-        "settingsButton": {
-          "width": 120,
-          "height": 44,
-          "top": -668
-        },
-        "nav": {
-          "top": 766,
-          "bottom": 834,
-          "height": 68,
-          "position": "fixed"
-        },
-        "contrastChecked": 99,
-        "contrastCheckedTexts": [
-          "Skip to content",
-          "Lopyra",
-          "Subscriptions, in rhythm.",
-          "Settings",
-          "Home",
-          "Subscriptions",
-          "Calendar",
-          "Next 60 days",
-          "Calendar",
-          "Upcoming payments",
-          "Sat, Dec 26",
-          "in 2 days",
-          "Netflix",
-          "Monthly",
-          "€12.99",
-          "Mon, Dec 28",
-          "in 4 days",
-          "PlayStation Plus",
-          "Free trial ends",
-          "€8.99",
-          "Wed, Dec 30",
-          "in 6 days",
-          "Spotify",
-          "Monthly",
-          "€10.99",
-          "Sat, Jan 2",
-          "in 9 days",
-          "Neighbourhood gym",
-          "Monthly",
-          "€25.00",
-          "Tue, Jan 5",
-          "in 12 days",
-          "iCloud+",
-          "Monthly",
-          "€2.99",
-          "Tue, Jan 12",
-          "in 19 days",
-          "Microsoft 365",
-          "Yearly",
-          "€69.99",
-          "Wed, Jan 20",
-          "in 27 days",
-          "PlayStation Plus",
-          "Monthly",
-          "€8.99",
-          "Month view",
-          "‹",
-          "December 2026",
-          "›",
-          "Mon",
-          "Tue",
-          "Wed",
-          "Thu",
-          "Fri",
-          "Sat",
-          "Sun",
-          "30",
-          "1",
-          "2",
-          "3",
-          "4",
-          "5",
-          "6",
-          "7",
-          "8",
-          "9",
-          "10",
-          "11",
-          "12",
-          "13",
-          "14",
-          "15",
-          "16",
-          "17",
-          "18",
-          "19",
-          "20",
-          "21",
-          "22",
-          "23",
-          "24",
-          "25",
-          "26",
-          "27",
-          "28",
-          "29",
-          "30",
-          "31",
-          "1",
-          "2",
-          "3",
-          "4",
-          "5",
-          "6",
-          "7",
-          "8",
-          "9",
-          "10",
-          "No renewals or trial endings on this day."
-        ],
-        "contrastFailures": []
-      }
-    },
-    {
-      "locale": "en",
-      "width": 390,
-      "height": 844,
       "destination": "home",
       "empty": true,
       "screenshot": "docs/design/evidence/framework7-modern-simple/f7-final-home-empty-en-390-light.png",
       "measurements": {
+        "calendar": null,
         "layout": {
           "innerWidth": 390,
           "masthead": {
@@ -7853,6 +9879,7 @@
       "open": "#moreOptionsSummary",
       "screenshot": "docs/design/evidence/framework7-modern-simple/f7-final-editor-open-en-390-light.png",
       "measurements": {
+        "calendar": null,
         "layout": {
           "innerWidth": 390,
           "masthead": {
@@ -8062,6 +10089,7 @@
       "search": "net",
       "screenshot": "docs/design/evidence/framework7-modern-simple/f7-final-subscriptions-search-en-390-light.png",
       "measurements": {
+        "calendar": null,
         "layout": {
           "innerWidth": 390,
           "masthead": {
@@ -8164,6 +10192,7 @@
       "itemIndex": 0,
       "screenshot": "docs/design/evidence/framework7-modern-simple/f7-final-edit-en-390-light.png",
       "measurements": {
+        "calendar": null,
         "layout": {
           "innerWidth": 390,
           "masthead": {
@@ -8311,6 +10340,7 @@
       "open": "#homeMoreSummary",
       "screenshot": "docs/design/evidence/framework7-modern-simple/f7-final-home-open-ar-360-light.png",
       "measurements": {
+        "calendar": null,
         "layout": {
           "innerWidth": 360,
           "masthead": {
@@ -8459,6 +10489,7 @@
       "open": "#insightsBudgetPanel > summary",
       "screenshot": "docs/design/evidence/framework7-modern-simple/f7-final-activity-open-ar-360-light.png",
       "measurements": {
+        "calendar": null,
         "layout": {
           "innerWidth": 360,
           "masthead": {
@@ -8597,195 +10628,11 @@
       "locale": "ar",
       "width": 360,
       "height": 800,
-      "destination": "calendar",
-      "open": "#calendarMonthSummary",
-      "screenshot": "docs/design/evidence/framework7-modern-simple/f7-final-calendar-open-ar-360-light.png",
-      "measurements": {
-        "layout": {
-          "innerWidth": 360,
-          "masthead": {
-            "left": 0,
-            "right": 360,
-            "width": 360,
-            "height": 68
-          },
-          "mastheadInner": {
-            "left": 0,
-            "right": 360,
-            "width": 360,
-            "height": 68
-          },
-          "brand": {
-            "left": 224,
-            "right": 346,
-            "width": 122,
-            "height": 38
-          },
-          "settings": {
-            "left": 14,
-            "right": 123,
-            "width": 109,
-            "height": 44
-          },
-          "main": {
-            "left": 0,
-            "right": 360,
-            "width": 360,
-            "height": 1428
-          }
-        },
-        "viewportWidth": 360,
-        "scrollWidth": 360,
-        "clientWidth": 360,
-        "horizontalOverflow": false,
-        "overflowOffenders": [],
-        "tabs": [
-          {
-            "label": "الرئيسية",
-            "view": "overview",
-            "width": 107,
-            "height": 54,
-            "current": null
-          },
-          {
-            "label": "الاشتراكات2",
-            "view": "subscriptions",
-            "width": 107,
-            "height": 54,
-            "current": null
-          },
-          {
-            "label": "التقويم",
-            "view": "calendar",
-            "width": 107,
-            "height": 54,
-            "current": "page"
-          }
-        ],
-        "settingsButton": {
-          "width": 109,
-          "height": 44,
-          "top": -684
-        },
-        "nav": {
-          "top": 724,
-          "bottom": 792,
-          "height": 68,
-          "position": "fixed"
-        },
-        "contrastChecked": 99,
-        "contrastCheckedTexts": [
-          "تخطَّ إلى المحتوى",
-          "Lopyra",
-          "اشتراكاتك، بتنظيم ووضوح.",
-          "الإعدادات",
-          "الرئيسية",
-          "الاشتراكات",
-          "التقويم",
-          "الستون يومًا القادمة",
-          "التقويم",
-          "المدفوعات القادمة",
-          "السبت، 26 ديسمبر",
-          "خلال 2 أيام",
-          "Netflix",
-          "شهري",
-          "‏12,99 €",
-          "الاثنين، 28 ديسمبر",
-          "خلال 4 أيام",
-          "PlayStation Plus",
-          "نهاية التجربة المجانية",
-          "‏8,99 €",
-          "الأربعاء، 30 ديسمبر",
-          "خلال 6 أيام",
-          "Spotify",
-          "شهري",
-          "‏10,99 €",
-          "السبت، 2 جانفي",
-          "خلال 9 أيام",
-          "Neighbourhood gym",
-          "شهري",
-          "‏25,00 €",
-          "الثلاثاء، 5 جانفي",
-          "خلال 12 أيام",
-          "iCloud+",
-          "شهري",
-          "‏2,99 €",
-          "الثلاثاء، 12 جانفي",
-          "خلال 19 أيام",
-          "Microsoft 365",
-          "سنوي",
-          "‏69,99 €",
-          "الأربعاء، 20 جانفي",
-          "خلال 27 أيام",
-          "PlayStation Plus",
-          "شهري",
-          "‏8,99 €",
-          "عرض الشهر",
-          "‹",
-          "ديسمبر 2026",
-          "›",
-          "الاثنين",
-          "الثلاثاء",
-          "الأربعاء",
-          "الخميس",
-          "الجمعة",
-          "السبت",
-          "الأحد",
-          "30",
-          "1",
-          "2",
-          "3",
-          "4",
-          "5",
-          "6",
-          "7",
-          "8",
-          "9",
-          "10",
-          "11",
-          "12",
-          "13",
-          "14",
-          "15",
-          "16",
-          "17",
-          "18",
-          "19",
-          "20",
-          "21",
-          "22",
-          "23",
-          "24",
-          "25",
-          "26",
-          "27",
-          "28",
-          "29",
-          "30",
-          "31",
-          "1",
-          "2",
-          "3",
-          "4",
-          "5",
-          "6",
-          "7",
-          "8",
-          "9",
-          "10",
-          "لا توجد تجديدات أو نهايات تجارب في هذا الي"
-        ],
-        "contrastFailures": []
-      }
-    },
-    {
-      "locale": "ar",
-      "width": 360,
-      "height": 800,
       "destination": "home",
       "empty": true,
       "screenshot": "docs/design/evidence/framework7-modern-simple/f7-final-home-empty-ar-360-light.png",
       "measurements": {
+        "calendar": null,
         "layout": {
           "innerWidth": 360,
           "masthead": {
@@ -8890,6 +10737,7 @@
       "open": "#moreOptionsSummary",
       "screenshot": "docs/design/evidence/framework7-modern-simple/f7-final-editor-open-ar-360-light.png",
       "measurements": {
+        "calendar": null,
         "layout": {
           "innerWidth": 360,
           "masthead": {
@@ -9099,6 +10947,7 @@
       "search": "spo",
       "screenshot": "docs/design/evidence/framework7-modern-simple/f7-final-subscriptions-search-ar-360-light.png",
       "measurements": {
+        "calendar": null,
         "layout": {
           "innerWidth": 360,
           "masthead": {
@@ -9201,6 +11050,7 @@
       "itemIndex": 0,
       "screenshot": "docs/design/evidence/framework7-modern-simple/f7-final-edit-ar-360-light.png",
       "measurements": {
+        "calendar": null,
         "layout": {
           "innerWidth": 360,
           "masthead": {
@@ -9348,64 +11198,71 @@
     "docs/design/evidence/framework7-modern-simple/f7-final-activity-en-360-light.png",
     "docs/design/evidence/framework7-modern-simple/f7-final-settings-en-360-light.png",
     "docs/design/evidence/framework7-modern-simple/f7-final-editor-en-360-light.png",
+    "docs/design/evidence/framework7-modern-simple/f7-final-calendar-open-en-360-light.png",
     "docs/design/evidence/framework7-modern-simple/f7-final-home-en-360-dark.png",
     "docs/design/evidence/framework7-modern-simple/f7-final-subscriptions-en-360-dark.png",
     "docs/design/evidence/framework7-modern-simple/f7-final-calendar-en-360-dark.png",
     "docs/design/evidence/framework7-modern-simple/f7-final-activity-en-360-dark.png",
     "docs/design/evidence/framework7-modern-simple/f7-final-settings-en-360-dark.png",
     "docs/design/evidence/framework7-modern-simple/f7-final-editor-en-360-dark.png",
+    "docs/design/evidence/framework7-modern-simple/f7-final-calendar-open-en-360-dark.png",
     "docs/design/evidence/framework7-modern-simple/f7-final-home-en-390-light.png",
     "docs/design/evidence/framework7-modern-simple/f7-final-subscriptions-en-390-light.png",
     "docs/design/evidence/framework7-modern-simple/f7-final-calendar-en-390-light.png",
     "docs/design/evidence/framework7-modern-simple/f7-final-activity-en-390-light.png",
     "docs/design/evidence/framework7-modern-simple/f7-final-settings-en-390-light.png",
     "docs/design/evidence/framework7-modern-simple/f7-final-editor-en-390-light.png",
+    "docs/design/evidence/framework7-modern-simple/f7-final-calendar-open-en-390-light.png",
     "docs/design/evidence/framework7-modern-simple/f7-final-home-en-390-dark.png",
     "docs/design/evidence/framework7-modern-simple/f7-final-subscriptions-en-390-dark.png",
     "docs/design/evidence/framework7-modern-simple/f7-final-calendar-en-390-dark.png",
     "docs/design/evidence/framework7-modern-simple/f7-final-activity-en-390-dark.png",
     "docs/design/evidence/framework7-modern-simple/f7-final-settings-en-390-dark.png",
     "docs/design/evidence/framework7-modern-simple/f7-final-editor-en-390-dark.png",
+    "docs/design/evidence/framework7-modern-simple/f7-final-calendar-open-en-390-dark.png",
     "docs/design/evidence/framework7-modern-simple/f7-final-home-ar-360-light.png",
     "docs/design/evidence/framework7-modern-simple/f7-final-subscriptions-ar-360-light.png",
     "docs/design/evidence/framework7-modern-simple/f7-final-calendar-ar-360-light.png",
     "docs/design/evidence/framework7-modern-simple/f7-final-activity-ar-360-light.png",
     "docs/design/evidence/framework7-modern-simple/f7-final-settings-ar-360-light.png",
     "docs/design/evidence/framework7-modern-simple/f7-final-editor-ar-360-light.png",
+    "docs/design/evidence/framework7-modern-simple/f7-final-calendar-open-ar-360-light.png",
     "docs/design/evidence/framework7-modern-simple/f7-final-home-ar-360-dark.png",
     "docs/design/evidence/framework7-modern-simple/f7-final-subscriptions-ar-360-dark.png",
     "docs/design/evidence/framework7-modern-simple/f7-final-calendar-ar-360-dark.png",
     "docs/design/evidence/framework7-modern-simple/f7-final-activity-ar-360-dark.png",
     "docs/design/evidence/framework7-modern-simple/f7-final-settings-ar-360-dark.png",
     "docs/design/evidence/framework7-modern-simple/f7-final-editor-ar-360-dark.png",
+    "docs/design/evidence/framework7-modern-simple/f7-final-calendar-open-ar-360-dark.png",
     "docs/design/evidence/framework7-modern-simple/f7-final-home-ar-390-light.png",
     "docs/design/evidence/framework7-modern-simple/f7-final-subscriptions-ar-390-light.png",
     "docs/design/evidence/framework7-modern-simple/f7-final-calendar-ar-390-light.png",
     "docs/design/evidence/framework7-modern-simple/f7-final-activity-ar-390-light.png",
     "docs/design/evidence/framework7-modern-simple/f7-final-settings-ar-390-light.png",
     "docs/design/evidence/framework7-modern-simple/f7-final-editor-ar-390-light.png",
+    "docs/design/evidence/framework7-modern-simple/f7-final-calendar-open-ar-390-light.png",
     "docs/design/evidence/framework7-modern-simple/f7-final-home-ar-390-dark.png",
     "docs/design/evidence/framework7-modern-simple/f7-final-subscriptions-ar-390-dark.png",
     "docs/design/evidence/framework7-modern-simple/f7-final-calendar-ar-390-dark.png",
     "docs/design/evidence/framework7-modern-simple/f7-final-activity-ar-390-dark.png",
     "docs/design/evidence/framework7-modern-simple/f7-final-settings-ar-390-dark.png",
     "docs/design/evidence/framework7-modern-simple/f7-final-editor-ar-390-dark.png",
+    "docs/design/evidence/framework7-modern-simple/f7-final-calendar-open-ar-390-dark.png",
     "docs/design/evidence/framework7-modern-simple/f7-final-home-open-en-390-light.png",
     "docs/design/evidence/framework7-modern-simple/f7-final-activity-open-en-390-light.png",
-    "docs/design/evidence/framework7-modern-simple/f7-final-calendar-open-en-390-light.png",
     "docs/design/evidence/framework7-modern-simple/f7-final-home-empty-en-390-light.png",
     "docs/design/evidence/framework7-modern-simple/f7-final-editor-open-en-390-light.png",
     "docs/design/evidence/framework7-modern-simple/f7-final-subscriptions-search-en-390-light.png",
     "docs/design/evidence/framework7-modern-simple/f7-final-edit-en-390-light.png",
     "docs/design/evidence/framework7-modern-simple/f7-final-home-open-ar-360-light.png",
     "docs/design/evidence/framework7-modern-simple/f7-final-activity-open-ar-360-light.png",
-    "docs/design/evidence/framework7-modern-simple/f7-final-calendar-open-ar-360-light.png",
     "docs/design/evidence/framework7-modern-simple/f7-final-home-empty-ar-360-light.png",
     "docs/design/evidence/framework7-modern-simple/f7-final-editor-open-ar-360-light.png",
     "docs/design/evidence/framework7-modern-simple/f7-final-subscriptions-search-ar-360-light.png",
     "docs/design/evidence/framework7-modern-simple/f7-final-edit-ar-360-light.png",
     "docs/design/evidence/framework7-modern-simple/f7-final-delete-dialog-xss.png",
-    "docs/design/evidence/framework7-modern-simple/f7-final-import-dialog.png"
+    "docs/design/evidence/framework7-modern-simple/f7-final-import-dialog.png",
+    "docs/design/evidence/framework7-modern-simple/f7-final-offline-home.png"
   ],
   "cycleKeyboard": {
     "afterRight": {
@@ -9596,11 +11453,24 @@
     "import": "Backup restored successfully.",
     "save": "Subscription saved."
   },
+  "offline": {
+    "installed": true,
+    "scope": "http://127.0.0.1:45969/",
+    "state": "activated",
+    "controlled": true,
+    "rendered": {
+      "title": "Lopyra: Subscriptions & Bills",
+      "readyState": "complete",
+      "hasApp": true,
+      "homeVisible": true,
+      "text": "Skip to content\nLopyra\nSubscriptions, in rhythm.\nSettings\nHome\nSubscriptions\n1\nCalendar\n\nDecember 2026\n\nHome\n\nNext payme"
+    }
+  },
   "summary": {
-    "scenarioCount": 62,
-    "passCount": 62,
+    "scenarioCount": 68,
+    "passCount": 68,
     "failCount": 0,
-    "screenshotCount": 64,
+    "screenshotCount": 71,
     "problemCount": 0,
     "passed": true,
     "problems": []

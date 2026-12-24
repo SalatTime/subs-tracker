@@ -1,12 +1,12 @@
 {
   "label": "f7-final",
-  "sha": "848a2582dfcd154787ce102efdd5c6ac06e49f31",
-  "generatedAt": "2026-12-24T07:40:34+00:00",
-  "scenarioCount": 62,
-  "passCount": 62,
+  "sha": "beaf364",
+  "generatedAt": "2026-12-24T07:54:23.897Z",
+  "scenarioCount": 68,
+  "passCount": 68,
   "failCount": 0,
   "problemCount": 0,
-  "screenshotCount": 64,
+  "screenshotCount": 71,
   "matrix": {
     "locales": [
       "en",
@@ -29,7 +29,8 @@
       "subscriptions"
     ],
     "populatedAndEmptyHome": true,
-    "editorOpenStates": true
+    "editorOpenStates": true,
+    "sixWeekCalendarBothThemes": true
   },
   "regressions": {
     "keyboard": {
@@ -73,8 +74,8 @@
     },
     "dialogXss": {
       "rendered": true,
-      "text": "Delete \u201c<img src=x onerror=\"window.__xss=1\">\u201d? This cannot be undone.",
-      "html": "Delete \u201c&lt;img src=x onerror=\"window.__xss=1\"&gt;\u201d? This cannot be undone.",
+      "text": "Delete “<img src=x onerror=\"window.__xss=1\">”? This cannot be undone.",
+      "html": "Delete “&lt;img src=x onerror=\"window.__xss=1\"&gt;”? This cannot be undone.",
       "imgCount": 0,
       "xss": null,
       "importedVia": "backup"
@@ -214,18 +215,107 @@
           "homeAdd"
         ]
       }
+    },
+    "calendar": [
+      {
+        "locale": "en",
+        "width": 360,
+        "theme": "light",
+        "weekRows": 6,
+        "gridBottom": 633,
+        "cardBottom": 679,
+        "weekdayMaxOverflow": 0
+      },
+      {
+        "locale": "en",
+        "width": 360,
+        "theme": "dark",
+        "weekRows": 6,
+        "gridBottom": 633,
+        "cardBottom": 679,
+        "weekdayMaxOverflow": 0
+      },
+      {
+        "locale": "en",
+        "width": 390,
+        "theme": "light",
+        "weekRows": 6,
+        "gridBottom": 677,
+        "cardBottom": 723,
+        "weekdayMaxOverflow": 0
+      },
+      {
+        "locale": "en",
+        "width": 390,
+        "theme": "dark",
+        "weekRows": 6,
+        "gridBottom": 677,
+        "cardBottom": 723,
+        "weekdayMaxOverflow": 0
+      },
+      {
+        "locale": "ar",
+        "width": 360,
+        "theme": "light",
+        "weekRows": 6,
+        "gridBottom": 633,
+        "cardBottom": 679,
+        "weekdayMaxOverflow": 0
+      },
+      {
+        "locale": "ar",
+        "width": 360,
+        "theme": "dark",
+        "weekRows": 6,
+        "gridBottom": 633,
+        "cardBottom": 679,
+        "weekdayMaxOverflow": 0
+      },
+      {
+        "locale": "ar",
+        "width": 390,
+        "theme": "light",
+        "weekRows": 6,
+        "gridBottom": 677,
+        "cardBottom": 723,
+        "weekdayMaxOverflow": 0
+      },
+      {
+        "locale": "ar",
+        "width": 390,
+        "theme": "dark",
+        "weekRows": 6,
+        "gridBottom": 677,
+        "cardBottom": 723,
+        "weekdayMaxOverflow": 0
+      }
+    ],
+    "offline": {
+      "installed": true,
+      "scope": "http://127.0.0.1:45969/",
+      "state": "activated",
+      "controlled": true,
+      "rendered": {
+        "title": "Lopyra: Subscriptions & Bills",
+        "readyState": "complete",
+        "hasApp": true,
+        "homeVisible": true,
+        "text": "Skip to content\nLopyra\nSubscriptions, in rhythm.\nSettings\nHome\nSubscriptions\n1\nCalendar\n\nDecember 2026\n\nHome\n\nNext payme"
+      }
     }
   },
   "report": "docs/design/evidence/framework7-modern-simple/f7-final-qa-report.json",
   "contactSheet": "docs/design/evidence/framework7-modern-simple/f7-final-contact-sheet.png",
-  "testedSha": "c7b24a8",
+  "testedSha": "beaf364",
   "gates": {
     "npm ci": "exit 0",
-    "npm test": "289 passed / 0 failed",
+    "npm test": "291 passed / 0 failed",
     "npm run build:web": "exit 0",
     "npm audit --package-lock-only --audit-level=high": "0 vulnerabilities",
     "node scripts/a11y-audit.mjs": "44 PASS / 0 FAIL",
     "node scripts/verify-auth-plugin-patch.mjs": "exit 0",
-    "syntax checks": "src/app.mjs, src/ui/*.mjs, scripts/visual-qa.mjs exit 0"
+    "syntax checks": "src/app.mjs, src/ui/*.mjs, scripts/visual-qa.mjs exit 0",
+    "node scripts/visual-qa.mjs": "68/68 scenarios passed, 0 problems, 71 screenshots",
+    "PWA precache": "all sw.js precache URLs exist in www/, including generated app.css and icon-192/512.png"
   }
 }
