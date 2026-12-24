@@ -28,8 +28,8 @@ test("the add menu opens with recognizable services already rendered", () => {
   assert.match(html, /id="serviceOptions" class="service-grid" role="group"/);
   assert.doesNotMatch(html, /id="servicePicker"[^>]*hidden/);
   assert.match(app, /renderServiceSuggestions\(\$?\("serviceSearch"\)\.value\)/);
-  const openEditor = app.slice(app.indexOf("function openEditor("), app.indexOf("function openEditor(") + 900);
-  assert.ok(openEditor.indexOf('renderServiceSuggestions("")') < openEditor.indexOf("showModal()"));
+  const openEditor = app.slice(app.indexOf("function openEditor("), app.indexOf("function openEditor(") + 1200);
+  assert.ok(openEditor.indexOf('renderServiceSuggestions("")') < openEditor.indexOf("openEditorSheet()"));
   assert.match(app, /serviceIconMarkup\(service, "service-icon"\)/);
   assert.match(app, /data-service-custom/);
   assert.match(app, /translate\("serviceManual", locale\)/);

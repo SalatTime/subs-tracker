@@ -21,7 +21,7 @@ import {
   createGoogleAuthDiagnosticReport, signInWithGoogle, signOutWithGoogle, abandonGoogleSignIn,
   setGoogleSignInEnabled, googleSignInErrorMessageKey, GOOGLE_SIGN_IN_DISABLED_KEY
 } from "./platform/google-auth.mjs";
-import { initFramework7Shell } from "./ui/framework7-shell.mjs";
+import { initFramework7Shell, getFramework7 } from "./ui/framework7-shell.mjs";
 
 const $ = (id) => document.getElementById(id);
 const WELCOME_KEY = "lopyra.welcome.completed.v1";
@@ -37,6 +37,11 @@ let selectedServiceId = null;
 let categoryFilter = null;
 let calendarView = new Date(new Date().getFullYear(), new Date().getMonth(), 1);
 let selectedCalendarDate = localDateValue();
+let f7App = null;
+let editorSheet = null;
+let editorOpen = false;
+let editorHistoryPushed = false;
+let lastEditorFocus = null;
 
 try {
   locale = resolveLocale(localStorage.getItem(LOCALE_KEY) || navigator.language);
@@ -297,6 +302,138 @@ function showFormNotice(message) {
   const notice = $("formNotice");
   notice.textContent = message;
   notice.hidden = !message;
+}
+
+function showToast(message) {
+  if (!message) return;
+  if (!f7App) {
+    showNotice(message);
+    return;
+  }
+  f7App.toast.show({ text: message, position: "bottom", horizontalPosition: "center", closeTimeout: 2600 });
+}
+
+function confirmAction({ title, text, okText }) {
+  if (!f7App) return Promise.resolve(window.confirm(text));
+  return new Promise((resolve) => {
+    f7App.dialog.create({
+      title,
+      text,
+      cssClass: "lopyra-dialog",
+      destroyOnClose: true,
+      buttons: [
+        { text: translate("cancel", locale), onClick: () => resolve(false) },
+        { text: okText, strong: true, onClick: () => resolve(true) }
+      ],
+      on: { closed: () => resolve(false) }
+    }).open();
+  });
+}
+
+function syncCycleSegmented(value) {
+  const cycle = ["week", "year", "month"].includes(value) ? value : "month";
+  $("cycle").value = cycle;
+  for (const button of $("cycleSegmented").querySelectorAll("[data-cycle]")) {
+    const active = button.dataset.cycle === cycle;
+    button.classList.toggle("button-active", active);
+    button.setAttribute("aria-checked", String(active));
+  }
+}
+
+function trapEditorFocus(event) {
+  if (event.key !== "Tab" || !editorOpen) return;
+  const focusable = [...$("editor").querySelectorAll(
+    'button:not([disabled]):not([hidden]),a[href],input:not([type="hidden"]):not([disabled]),select:not([disabled]),textarea:not([disabled]),summary,[tabindex]:not([tabindex="-1"])'
+  )].filter((element) => element.getClientRects().length > 0);
+  if (!focusable.length) return;
+  const first = focusable[0];
+  const last = focusable[focusable.length - 1];
+  if (event.shiftKey && document.activeElement === first) {
+    event.preventDefault();
+    last.focus();
+  } else if (!event.shiftKey && document.activeElement === last) {
+    event.preventDefault();
+    first.focus();
+  }
+}
+
+function openEditorSheet() {
+  lastEditorFocus = document.activeElement;
+  editorOpen = true;
+  if (editorSheet) {
+    editorSheet.open();
+  } else {
+    $("editor").classList.add("modal-in");
+  }
+  if (!editorHistoryPushed) {
+    try {
+      history.pushState({ lopyraEditor: true }, "");
+      editorHistoryPushed = true;
+    } catch {}
+  }
+}
+
+function closeEditorSheet({ fromHistory = false } = {}) {
+  editorOpen = false;
+  if (editorSheet) {
+    editorSheet.close();
+  } else {
+    $("editor").classList.remove("modal-in");
+  }
+  if (editorHistoryPushed) {
+    editorHistoryPushed = false;
+    if (!fromHistory) {
+      try { history.back(); } catch {}
+    }
+  }
+  const restore = lastEditorFocus;
+  lastEditorFocus = null;
+  if (restore && document.contains(restore)) {
+    try { restore.focus({ preventScroll: true }); } catch {}
+  }
+}
+
+function initFramework7Components() {
+  f7App = getFramework7();
+  if (!f7App) return;
+  editorSheet = f7App.sheet.create({
+    el: "#editor",
+    backdrop: true,
+    closeByBackdropClick: true,
+    closeOnEscape: true,
+    swipeToClose: false,
+    on: {
+      opened() {
+        editorOpen = true;
+        $("editor").focus({ preventScroll: true });
+      },
+      closed() {
+        editorOpen = false;
+      }
+    }
+  });
+  f7App.searchbar.create({
+    el: "#subscriptionSearchbar",
+    inputEl: "#subscriptionSearch",
+    customSearch: true,
+    disableButton: false,
+    backdrop: false,
+    inline: true
+  });
+  f7App.searchbar.create({
+    el: "#serviceSearchbar",
+    inputEl: "#serviceSearch",
+    customSearch: true,
+    disableButton: false,
+    backdrop: false,
+    inline: true
+  });
+  $("editor").addEventListener("keydown", trapEditorFocus);
+  window.addEventListener("popstate", () => {
+    if (!editorHistoryPushed) return;
+    editorHistoryPushed = false;
+    closeEditorSheet({ fromHistory: true });
+  });
 }
 
 function renderGoogleAccount(statusMessage = null) {
@@ -811,6 +948,14 @@ function render() {
   $("monthly").textContent = monthlyTotalText(totals, budget.currency || "DZD");
   $("count").textContent = String(items.length);
 
+  const dueSoon = items.filter((item) => {
+    const remaining = daysUntil(item.date);
+    return remaining >= 0 && remaining <= 7;
+  }).length;
+  const badge = $("navDueBadge");
+  badge.textContent = dueSoon > 9 ? "9+" : String(dueSoon);
+  badge.hidden = dueSoon === 0;
+
   const sorted = [...items].sort((a, b) => a.date.localeCompare(b.date));
   const nextItem = sorted[0] || null;
   const due = nextItem ? dueState(nextItem.date) : { text: "", className: "" };
@@ -963,8 +1108,9 @@ function openEditor(item) {
     channel: item?.channel || "unknown", manageUrl: item?.manageUrl || "", cancelUrl: item?.cancelUrl || ""
   };
   for (const [id, value] of Object.entries(values)) $(id).value = value;
+  syncCycleSegmented(values.cycle);
   $("editorMore").open = usesAdvancedEditorFields(item);
-  $("editor").showModal();
+  openEditorSheet();
   renderManagementLinks();
 }
 
@@ -1033,21 +1179,33 @@ $("language").addEventListener("change", () => {
   applyLanguage();
 });
 
-$("cancel").addEventListener("click", () => $("editor").close());
-$("closeEditor").addEventListener("click", () => $("editor").close());
+$("cycleSegmented").addEventListener("click", (event) => {
+  const button = event.target.closest("[data-cycle]");
+  if (!button) return;
+  syncCycleSegmented(button.dataset.cycle);
+});
 
-$("deleteSubscription").addEventListener("click", () => {
+$("cancel").addEventListener("click", () => closeEditorSheet());
+$("closeEditor").addEventListener("click", () => closeEditorSheet());
+
+$("deleteSubscription").addEventListener("click", async () => {
   if (editing === null) return;
   const item = items.find((candidate) => candidate.id === editing);
   if (!item) return;
-  if (!window.confirm(translate("deleteConfirm", locale).replace("{name}", () => item.name))) return;
+  const confirmed = await confirmAction({
+    title: translate("deleteSubscription", locale),
+    text: translate("deleteConfirm", locale).replace("{name}", item.name),
+    okText: translate("deleteAction", locale)
+  });
+  if (!confirmed) return;
   try {
     const result = deleteSubscription(localStorage, editing);
     items = result.subscriptions;
     editing = null;
-    $("editor").close();
+    closeEditorSheet();
     render();
-    showNotice(translate("deleteSuccess", locale));
+    showNotice("");
+    showToast(translate("deleteSuccess", locale));
     if (areRemindersEnabled(localStorage)) {
       synchronizeReminders(items, locale).then(renderReminderStatus).catch(() => {});
     }
@@ -1099,8 +1257,9 @@ $("form").addEventListener("submit", async (event) => {
     if (editing === null) categoryFilter = null;
     showNotice("");
     showFormNotice("");
-    $("editor").close();
+    closeEditorSheet();
     render();
+    showToast(translate("subscriptionSaved", locale));
     if (areRemindersEnabled(localStorage)) {
       synchronizeReminders(items, locale).then(renderReminderStatus).catch(() => {});
     }
@@ -1136,6 +1295,7 @@ $("saveBudget").addEventListener("click", () => {
     showNotice("");
     renderSpendingInsights();
     renderSpendingSnapshot();
+    showToast(translate("budgetSaved", locale));
   } catch {
     showNotice(translate("saveError", locale));
   }
@@ -1177,7 +1337,12 @@ $("importBackupFile").addEventListener("change", async (event) => {
     // envelope fields. Older backups may be a bare array or use legacy wrapper keys.
     const backup = parseBackupDocument(serialized);
     const imported = backup.subscriptions;
-    if (!window.confirm(translate("backupConfirm", locale) + " (" + imported.length + ")")) return;
+    const confirmed = await confirmAction({
+      title: translate("backupTitle", locale),
+      text: translate("backupConfirm", locale) + " (" + imported.length + ")",
+      okText: translate("backupImport", locale)
+    });
+    if (!confirmed) return;
     // All records, budget and locale values were validated by parseBackupDocument
     // before this confirmation, so a rejected file cannot mutate existing data.
     const applied = applyBackupDocument(localStorage, backup, {
@@ -1195,6 +1360,7 @@ $("importBackupFile").addEventListener("change", async (event) => {
     }
     $("backupFeedback").textContent = translate("backupImported", locale);
     showNotice("");
+    showToast(translate("backupImported", locale));
   } catch {
     $("backupFeedback").textContent = translate("backupImportError", locale);
   } finally {
@@ -1264,6 +1430,7 @@ $("googleCopyDiagnosticReport").addEventListener("click", async () => {
       if (!copied) throw new Error("Clipboard unavailable");
     }
     $("googleAccountStatus").textContent = translate("googleReportCopied", locale);
+    showToast(translate("googleReportCopied", locale));
   } catch {
     $("googleAccountStatus").textContent = translate("googleSignInError", locale);
   }
@@ -1381,6 +1548,7 @@ if ("serviceWorker" in navigator && location.protocol.startsWith("http")) {
 
 initFramework7Shell();
 setActiveView("overview");
+initFramework7Components();
 applyLanguage();
 refreshDeviceReminders();
 showFirstRunWelcome();

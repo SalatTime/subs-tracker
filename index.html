@@ -181,12 +181,18 @@ main{position:relative;z-index:0;width:min(100%,var(--page));margin:0 auto;paddi
 .item-main .item-trial{color:var(--warning)}
 [dir="rtl"] .upcoming-main,[dir="rtl"] .item-main{text-align:right}
 
-/* Subscriptions: one scannable list, one add action, a quiet search field */
+/* Subscriptions: one scannable list, one add action, a quiet F7 searchbar */
 .subscription-search-wrap{position:relative;margin:0 0 12px}
-.subscription-search-icon,.service-search-icon{position:absolute;inset-inline-start:14px;top:50%;width:18px;height:18px;transform:translateY(-50%);color:var(--muted);pointer-events:none}
-#subscriptionSearch{width:100%;min-height:46px;padding:10px 14px;padding-inline-start:42px;border:1px solid var(--line);border-radius:14px;background:var(--surface);color:var(--ink);font-size:15px}
-#subscriptionSearch::placeholder{color:var(--muted);opacity:1}
-#subscriptionSearch:hover,#subscriptionSearch:focus-visible{border-color:var(--ink)}
+.lopyra-searchbar{--f7-searchbar-input-bg-color:var(--surface);--f7-searchbar-input-text-color:var(--ink);--f7-searchbar-placeholder-color:var(--muted);--f7-searchbar-search-icon-color:var(--muted);--f7-searchbar-input-clear-button-color:var(--muted);--f7-searchbar-input-border-color:var(--line);--f7-searchbar-input-border-width:1px;--f7-searchbar-input-border-radius:14px;--f7-searchbar-inline-input-height:46px;--f7-searchbar-inline-input-font-size:15px;--f7-searchbar-inline-input-padding-horizontal:14px}
+.lopyra-searchbar .searchbar-input-wrap{flex:1}
+.lopyra-searchbar input[type=search]{font:inherit;font-size:15px}
+.lopyra-searchbar input[type=search]:hover{border-color:var(--muted)}
+.lopyra-searchbar input[type=search]:focus-visible{border-color:var(--ink);outline:3px solid var(--ink);outline-offset:2px}
+.lopyra-searchbar .searchbar-icon{width:40px;height:46px;color:var(--muted)}
+.lopyra-searchbar .input-clear-button{width:40px;height:46px;margin-top:-23px}
+[dir="rtl"] .lopyra-searchbar{--f7-searchbar-input-extra-padding-left:0px;--f7-searchbar-input-extra-padding-right:32px}
+[dir="rtl"] .lopyra-searchbar .searchbar-icon{left:auto;right:0}
+[dir="rtl"] .lopyra-searchbar .input-clear-button{right:auto;left:0}
 #list{display:block;padding:2px 14px;border:1px solid var(--line);border-radius:20px;background:var(--surface)}
 .filter-bar{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:0 0 12px;padding:6px 14px;border:1px solid var(--line);border-radius:14px;background:var(--surface);color:var(--ink);font-size:14px;font-weight:700}
 .empty-state{padding:28px 20px;border:1px solid var(--line);border-radius:20px;background:var(--surface)}
@@ -309,11 +315,27 @@ main{position:relative;z-index:0;width:min(100%,var(--page));margin:0 auto;paddi
 .google-account-profile small{display:block;margin-top:1px;color:var(--muted);font-size:12px}
 .google-account-actions{display:flex;flex-wrap:wrap;gap:10px;margin-top:12px}
 
-/* Editor dialog */
+/* Welcome dialog (still a native dialog so Android back/Escape stay native) */
 dialog{width:min(94vw,620px);max-height:calc(100dvh - 20px);padding:0;border:1px solid var(--line-strong);border-radius:22px;background:var(--surface);color:var(--ink);box-shadow:0 24px 60px rgba(19,19,19,.28)}
 dialog::backdrop{background:rgba(19,19,19,.6)}
 dialog[open]{display:flex;flex-direction:column}
-#editor form{display:flex;min-height:0;max-height:calc(100dvh - 22px);flex-direction:column}
+
+/* Editor: Framework7 Sheet, fixed to the viewport because the app root uses document flow */
+#editor.sheet-modal{position:fixed;left:0;right:0;top:auto;bottom:0;width:100%;max-width:640px;height:auto;max-height:calc(100dvh - 12px);margin:0 auto;padding:0;border:1px solid var(--line-strong);border-bottom:0;border-radius:26px 26px 0 0;background:var(--surface);color:var(--ink);box-shadow:0 -18px 48px rgba(19,19,19,.32);z-index:2147483020}
+#editor .sheet-modal-inner{display:flex;flex-direction:column;height:auto;min-height:0;max-height:calc(100dvh - 12px);overflow:hidden}
+#editor form{position:relative;display:flex;min-height:0;max-height:calc(100dvh - 12px);flex-direction:column;padding-top:10px}
+.sheet-grab{position:absolute;top:6px;left:50%;width:42px;height:4px;transform:translateX(-50%);border-radius:999px;background:var(--line-strong);content:""}
+#app > .sheet-backdrop{position:fixed;inset:0;width:100%;height:100%;background:rgba(19,19,19,.55);z-index:2147483010}
+#editor .dialog-head{padding-top:16px}
+#editor .form-body{flex:1 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain}
+#editor .dialog-foot{flex:0 0 auto;background:var(--surface)}
+.cycle-field{margin-top:12px}
+.cycle-field .field-label-inline{display:block;margin:0 0 6px}
+.cycle-segmented{width:100%;padding:4px;border-radius:16px;background:var(--surface-soft)}
+.cycle-segmented .button{min-width:0;min-height:44px;padding:8px 10px;border:0;border-radius:12px;background:transparent;color:var(--muted);font-size:14px;font-weight:700}
+.cycle-segmented .button:hover{color:var(--ink)}
+.cycle-segmented .button.button-active{background:var(--ink);color:var(--surface);box-shadow:0 6px 14px rgba(19,19,19,.18)}
+.cycle-segmented .button:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
 .dialog-head{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:16px 18px 12px;border-bottom:1px solid var(--line)}
 .dialog-head h2{font-family:var(--display);font-size:22px;font-weight:800;letter-spacing:-.02em;line-height:1.15}
 .form-body{padding:16px 18px 6px;overflow-y:auto;overscroll-behavior:contain}
@@ -330,7 +352,7 @@ input:hover,select:hover{border-color:var(--muted)}
 .field-note{margin-top:6px;color:var(--muted);font-size:13px;line-height:1.5}
 .service-directory-title{margin:2px 0 6px;color:var(--ink);font-family:var(--display);font-size:19px;font-weight:800;letter-spacing:-.02em;line-height:1.2}
 .service-search-wrap{position:relative;margin-top:6px}
-#serviceSearch{padding-inline-start:42px}
+#serviceSearchbar{width:100%}
 .service-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;max-height:300px;overflow-y:auto;margin-top:10px;padding:2px;overscroll-behavior:contain}
 .service-option{display:grid;grid-template-columns:38px minmax(0,1fr);align-items:center;gap:9px;min-height:60px;padding:8px;border:1px solid var(--line);border-radius:14px;background:var(--surface);color:var(--ink);font-size:13px;line-height:1.2;text-align:start}
 .service-option:hover{border-color:var(--ink)}
@@ -373,6 +395,8 @@ summary{cursor:pointer;color:var(--accent-text);font-size:14px;font-weight:700}
 .tab:hover{color:var(--card-ink)}
 .tab[aria-current=page]{background:var(--card-accent);color:var(--accent-ink)}
 .tab-icon{width:22px;height:22px;flex:0 0 22px}
+.nav-badge{position:absolute;top:6px;inset-inline-end:16px;min-width:17px;height:17px;padding:0 4px;border-radius:999px;background:var(--card-accent);color:var(--accent-ink);font:800 10px/17px var(--sans);font-variant-numeric:tabular-nums;text-align:center}
+.tab[aria-current=page] .nav-badge{background:var(--card);color:var(--card-accent)}
 
 /* Framework7 shell: keep the document-flow layout inside the app root */
 :root{--f7-theme-color:#F5D547;--f7-theme-color-rgb:245,213,71}
@@ -392,6 +416,24 @@ input[type]:focus-visible,select:focus-visible,textarea:focus-visible{border-col
 #main > .view{position:static!important;display:block;width:100%;height:auto!important;min-height:0!important;overflow:visible!important;z-index:auto!important;transform:none!important}
 #main > .view[hidden]{display:none!important}
 #bottomNav .tab{position:relative;z-index:1;pointer-events:auto}
+
+/* Framework7 dialogs and toasts sit above the fixed dock and use the dark/yellow identity */
+#app > .dialog-backdrop{position:fixed;inset:0;width:100%;height:100%;background:rgba(19,19,19,.6);z-index:2147483030}
+#app > .dialog{position:fixed;left:50%;top:50%;z-index:2147483040;border:1px solid var(--line-strong);border-radius:22px;background:var(--surface);color:var(--ink);box-shadow:0 24px 60px rgba(19,19,19,.32)}
+#app > .dialog .dialog-title{color:var(--ink);font-family:var(--display);font-size:20px;font-weight:800;letter-spacing:-.02em}
+#app > .dialog .dialog-text{color:var(--muted);font-size:15px;line-height:1.5}
+#app > .dialog .dialog-button{min-height:44px;font-size:15px;font-weight:700;color:var(--muted)}
+#app > .dialog .dialog-button.dialog-button-bold,#app > .dialog .dialog-button-strong{color:var(--ink);font-weight:800}
+#app > .toast{position:fixed;left:12px;right:12px;bottom:calc(96px + env(safe-area-inset-bottom));max-width:420px;margin:0 auto;border:1px solid var(--card-line);border-radius:16px;background:var(--card);color:var(--card-ink);box-shadow:0 14px 34px rgba(19,19,19,.3);font-size:14px;font-weight:600;z-index:2147483050}
+#app > .toast .toast-content{padding:12px 16px}
+
+/* Raised, slightly offset panels keep the page from reading as a centred dashboard */
+.statement{box-shadow:0 18px 40px rgba(19,19,19,.22)}
+.section.card,#list,.activity-hero,.activity-block,.settings-section.card{box-shadow:0 10px 26px rgba(19,19,19,.07)}
+@media(min-width:600px){
+  .overview-grid > #upcomingPanel{margin-top:10px}
+  .overview-grid > .link-row{margin-top:22px}
+}
 
 @media(min-width:600px){
   .budget-fields{grid-template-columns:minmax(0,1fr) 110px auto}
@@ -478,7 +520,7 @@ if ("serviceWorker" in navigator) {
 </header>
 <nav class="toolbar toolbar-bottom tabbar f7-bottom-toolbar" id="bottomNav" aria-label="Main navigation">
   <button class="tab" type="button" data-view="overview" aria-current="page"><svg class="tab-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V21h14V9.5"/><path d="M9.5 21v-6h5v6"/></svg><span id="navHome">Home</span></button>
-  <button class="tab" type="button" data-view="subscriptions"><svg class="tab-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6.5h16"/><path d="M4 12h16"/><path d="M4 17.5h10"/></svg><span id="navSubscriptions">Subscriptions</span></button>
+  <button class="tab" type="button" data-view="subscriptions"><svg class="tab-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6.5h16"/><path d="M4 12h16"/><path d="M4 17.5h10"/></svg><span id="navSubscriptions">Subscriptions</span><span class="nav-badge" id="navDueBadge" aria-hidden="true" hidden></span></button>
   <button class="tab" type="button" data-view="calendar"><svg class="tab-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15.5" rx="2"/><path d="M7.5 3v4M16.5 3v4M3.5 9.5h17"/><path d="M8 13h.01M12 13h.01M16 13h.01M8 17h.01M12 17h.01M16 17h.01"/></svg><span id="navCalendar">Calendar</span></button>
 </nav>
 <p id="notice" class="notice" role="status" hidden></p>
@@ -572,8 +614,15 @@ if ("serviceWorker" in navigator) {
       <button class="button primary" id="add" type="button">Add</button>
     </header>
     <div class="subscription-search-wrap">
-      <svg class="subscription-search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4 4"/></svg>
-      <input id="subscriptionSearch" type="search" autocomplete="off" dir="auto" aria-label="Search subscriptions" placeholder="Search your subscriptions...">
+      <div class="searchbar searchbar-inline lopyra-searchbar" id="subscriptionSearchbar">
+        <div class="searchbar-inner">
+          <div class="searchbar-input-wrap">
+            <input id="subscriptionSearch" type="search" autocomplete="off" dir="auto" class="searchbar-input" aria-label="Search subscriptions" placeholder="Search your subscriptions...">
+            <i class="searchbar-icon" aria-hidden="true"></i>
+            <span class="input-clear-button" aria-hidden="true"></span>
+          </div>
+        </div>
+      </div>
     </div>
     <div id="listFilter" class="filter-bar" hidden>
       <span id="listFilterLabel"></span>
@@ -726,8 +775,10 @@ if ("serviceWorker" in navigator) {
   </div>
 </dialog>
 
-<dialog id="editor" aria-labelledby="formTitle">
-  <form id="form" method="dialog">
+<div class="sheet-modal lopyra-sheet" id="editor" role="dialog" aria-modal="true" aria-labelledby="formTitle" tabindex="-1">
+  <div class="sheet-modal-inner">
+  <form id="form">
+    <span class="sheet-grab" aria-hidden="true"></span>
     <header class="dialog-head">
       <h2 id="formTitle">Add subscription</h2>
       <button class="text-action" id="closeEditor" type="button">Close</button>
@@ -738,8 +789,15 @@ if ("serviceWorker" in navigator) {
         <p class="field-note" id="servicePickerNote">Pick a service below, or type your own name.</p>
         <label class="field-label-inline" id="suggestionsLabel" for="serviceSearch">Search the app directory</label>
         <div class="service-search-wrap">
-          <svg class="service-search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4 4"/></svg>
-          <input id="serviceSearch" type="search" autocomplete="off" dir="auto" placeholder="Search services..." aria-label="Search services">
+          <div class="searchbar searchbar-inline lopyra-searchbar" id="serviceSearchbar">
+            <div class="searchbar-inner">
+              <div class="searchbar-input-wrap">
+                <input id="serviceSearch" type="search" autocomplete="off" dir="auto" class="searchbar-input" placeholder="Search services..." aria-label="Search services">
+                <i class="searchbar-icon" aria-hidden="true"></i>
+                <span class="input-clear-button" aria-hidden="true"></span>
+              </div>
+            </div>
+          </div>
         </div>
         <div id="serviceOptions" class="service-grid" role="group" aria-label="Apps and services"></div>
         <p class="field-note service-trademark-note" id="serviceTrademarkNote">App names and logos belong to their owners. Choosing an app only fills in its name.</p>
@@ -752,9 +810,18 @@ if ("serviceWorker" in navigator) {
         <div><label id="priceLabel" for="price">Amount</label><input id="price" type="number" min="0.01" step="any" required></div>
         <div><label id="currencyLabel" for="currency">Currency</label><select id="currency"><option>USD</option><option>EUR</option><option>GBP</option><option>DZD</option><option>MAD</option><option>TND</option><option>CAD</option></select></div>
       </div>
-      <div class="grid">
-        <div><label id="cycleLabel" for="cycle">How often you pay</label><select id="cycle"><option id="cycleMonth" value="month">Monthly</option><option id="cycleYear" value="year">Yearly</option><option id="cycleWeek" value="week">Weekly</option></select></div>
-        <div><label id="dateLabel" for="date">Next payment date</label><input id="date" type="date" required></div>
+      <div class="cycle-field">
+        <p class="field-label-inline" id="cycleLabel">How often you pay</p>
+        <div class="segmented segmented-strong cycle-segmented" id="cycleSegmented" role="radiogroup" aria-labelledby="cycleLabel">
+          <button type="button" class="button cycle-option button-active" data-cycle="month" role="radio" aria-checked="true"><span id="cycleMonth">Monthly</span></button>
+          <button type="button" class="button cycle-option" data-cycle="year" role="radio" aria-checked="false"><span id="cycleYear">Yearly</span></button>
+          <button type="button" class="button cycle-option" data-cycle="week" role="radio" aria-checked="false"><span id="cycleWeek">Weekly</span></button>
+        </div>
+        <input id="cycle" type="hidden" value="month">
+      </div>
+      <div>
+        <label id="dateLabel" for="date">Next payment date</label>
+        <input id="date" type="date" required>
       </div>
       <details class="more-panel" id="editorMore">
         <summary id="moreOptionsSummary">More options</summary>
@@ -791,7 +858,8 @@ if ("serviceWorker" in navigator) {
       <div class="dialog-actions"><button class="button secondary" type="button" id="cancel">Cancel</button><button class="button primary" id="saveButton" type="submit">Save</button></div>
     </footer>
   </form>
-</dialog>
+  </div>
+</div>
 
       </div>
     </div>

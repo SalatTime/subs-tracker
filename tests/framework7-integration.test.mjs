@@ -31,9 +31,10 @@ test("the app boots a Material Framework7 shell with routing and link handling d
   assert.match(shell, /darkMode: false/);
   assert.match(shell, /externalLinks: EXTERNAL_LINKS/);
   assert.match(shell, /el: root/);
-  assert.match(app, /import \{ initFramework7Shell \} from "\.\/ui\/framework7-shell\.mjs"/);
+  assert.match(app, /import \{ initFramework7Shell, getFramework7 \} from "\.\/ui\/framework7-shell\.mjs"/);
   assert.equal(app.split("initFramework7Shell();").length - 1, 1);
   assert.match(app, /initFramework7Shell\(\);\s*setActiveView\("overview"\)/);
+  assert.match(app, /initFramework7Components\(\);/);
 });
 
 test("the existing shell keeps its IDs inside a Framework7 app view page", () => {

@@ -39,7 +39,7 @@ test("app renders channel-aware links and validates custom URLs before saving", 
 
 test("management links render for a new subscription, not only while editing", () => {
   assert.doesNotMatch(app, /if \(!editing\)/);
-  assert.match(app, /showModal\(\);\s*renderManagementLinks\(\)/);
+  assert.match(app, /openEditorSheet\(\);\s*renderManagementLinks\(\)/);
   assert.match(app, /addEventListener\("input", renderManagementLinks\)/);
 });
 

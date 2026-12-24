@@ -5,10 +5,13 @@ import "framework7/css/bundle";
 // anchors as external keeps the existing skip link and management links native.
 const EXTERNAL_LINKS = "a[href]";
 
+let app = null;
+
 export function initFramework7Shell() {
+  if (app) return app;
   const root = document.getElementById("app");
   if (!root) return null;
-  return new Framework7({
+  app = new Framework7({
     el: root,
     theme: "md",
     darkMode: false,
@@ -16,4 +19,9 @@ export function initFramework7Shell() {
     clicks: { externalLinks: EXTERNAL_LINKS },
     touch: { tapHold: false }
   });
+  return app;
+}
+
+export function getFramework7() {
+  return app;
 }

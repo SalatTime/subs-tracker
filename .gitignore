@@ -13,3 +13,6 @@ node_modules/
 # Python bytecode from local test runs.
 __pycache__/
 *.pyc
+
+# Local visual-QA scratch output.
+.agent_tmp/
