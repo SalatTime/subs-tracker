@@ -28,12 +28,14 @@ Subscription data is stored in the browser's `localStorage` on the device. Optio
 
 ## Google sign-in setup (one time)
 
-Google sign-in uses `capacitor-auth-manager` 3.2.2, which starts with the GoogleSignIn account chooser and falls back to Android Credential Manager if the legacy flow reports an error. This release is compatible with the app's Capacitor 7 runtime. It requests only basic OpenID/email/profile identity. The Android OAuth client and Web OAuth client must belong to the same Google Cloud project.
+Google sign-in uses `capacitor-auth-manager` 3.2.2 with the app's Capacitor 7 runtime and requests only basic OpenID/email/profile identity. Android starts with the legacy GoogleSignIn flow and uses Android Credential Manager only as a fallback for recoverable legacy failures. It does **not** open a second chooser after the user cancels or after `auth/missing-configuration` (an Android OAuth package/signing-certificate mismatch). Repeating the chooser cannot repair an OAuth configuration error. The Android OAuth client and Web OAuth client must belong to the same Google Cloud project.
 
 1. In Google Cloud Console, create a **Web application** OAuth client and copy its client ID.
-2. Create an **Android** OAuth client using package name `com.salattime.lopyra` and the release SHA-1 fingerprint printed in the signed-release workflow log.
+2. Create an **Android** OAuth client using package name `com.salattime.lopyra` and the SHA-1 of the signing certificate used by the installed APK.
 3. In this GitHub repository, open **Settings → Secrets and variables → Actions → Variables** and add `GOOGLE_WEB_CLIENT_ID` with the Web application client ID. This is a public OAuth client identifier, not a private key.
 4. Re-run the signed-release workflow. If the Google consent screen is in Testing mode, add your Google account to its test-user list.
+
+A GitHub Actions **Debug** APK is signed with a temporary runner certificate. Its SHA-1 is useful only for testing that exact APK and can change on a later run; do not treat it as the stable Release or Play certificate. For a Play-installed app, use the Play App Signing certificate SHA-1. For a locally distributed Release build, use the certificate that actually signs that APK. The package name must remain exactly `com.salattime.lopyra`.
 
 Do not put an Android client ID into `GOOGLE_WEB_CLIENT_ID`; the app needs the **Web** client ID there. Google sign-in remains disabled in builds where this variable is empty. No Firebase project, Firebase SDK, or `google-services.json` is required for this device-only identity connection.
 
