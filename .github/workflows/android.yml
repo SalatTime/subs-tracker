@@ -153,18 +153,19 @@ jobs:
       - name: Publish APK signing fingerprint and Google OAuth registration note
         shell: bash
         run: |
-          set -euxo pipefail
+          set -euo pipefail
           APK_PATH="android/app/build/outputs/apk/debug/app-debug.apk"
           APKSIGNER="$(find "$ANDROID_HOME/build-tools" -type f -name apksigner | sort -V | tail -n 1)"
-          echo "Using apksigner: $APKSIGNER"
           REPORT_FILE="$RUNNER_TEMP/apk-cert-report.txt"
           "$APKSIGNER" verify --verbose --print-certs "$APK_PATH" > "$REPORT_FILE" 2>&1 || {
             echo "::error::apksigner could not verify $APK_PATH"
             cat "$REPORT_FILE"
             exit 1
           }
-          SHA1="$(grep -m1 'Signer #1 certificate SHA-1 digest:' "$REPORT_FILE" | awk '{print toupper($NF)}')"
-          SHA256="$(grep -m1 'Signer #1 certificate SHA-256 digest:' "$REPORT_FILE" | awk '{print toupper($NF)}')"
+          # apksigner labels these lines "Signer #1 certificate ..." before build-tools 37
+          # and "V2 Signer: certificate ..." from 37 onward; match the stable suffix.
+          SHA1="$(awk '/certificate SHA-1 digest:/{print toupper($NF); exit}' "$REPORT_FILE")"
+          SHA256="$(awk '/certificate SHA-256 digest:/{print toupper($NF); exit}' "$REPORT_FILE")"
           if [ -z "$SHA1" ] || [ -z "$SHA256" ]; then
             echo "::error::Could not read the APK signer fingerprints"
             cat "$REPORT_FILE"

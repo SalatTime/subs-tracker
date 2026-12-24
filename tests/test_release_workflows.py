@@ -139,8 +139,12 @@ class AndroidReleaseArtifactTests(unittest.TestCase):
         for name, text in (("android.yml", self.debug), ("android-auth-patch.yml", self.auth)):
             self.assertIn("Publish APK signing fingerprint", text, name)
             self.assertIn("--print-certs", text, name)
-            self.assertIn("Signer #1 certificate SHA-1 digest:", text, name)
-            self.assertIn("Signer #1 certificate SHA-256 digest:", text, name)
+            # apksigner changed its label in build-tools 37, so the parser must use the
+            # stable suffix that both "Signer #1 certificate ..." and "V2 Signer: certificate ..."
+            # formats contain.
+            self.assertIn("certificate SHA-1 digest:", text, name)
+            self.assertIn("certificate SHA-256 digest:", text, name)
+            self.assertNotIn("Signer #1 certificate SHA-1 digest:", text, name)
             self.assertIn("$GITHUB_STEP_SUMMARY", text, name)
             self.assertIn("com.salattime.lopyra", text, name)
             self.assertIn("Android OAuth client", text, name)

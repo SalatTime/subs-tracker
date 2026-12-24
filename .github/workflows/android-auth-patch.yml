@@ -343,10 +343,22 @@ jobs:
         run: |
           set -euo pipefail
           APK="android/app/build/outputs/apk/debug/app-debug.apk"
-          BUILD_TOOLS_VERSION="$(ls "$ANDROID_HOME/build-tools" | sort -V | tail -n 1)"
-          REPORT="$("$ANDROID_HOME/build-tools/$BUILD_TOOLS_VERSION/apksigner" verify --print-certs "$APK")"
-          SHA1="$(printf '%s\n' "$REPORT" | awk '/Signer #1 certificate SHA-1 digest:/{print toupper($NF); found=1} END {if (!found) exit 1}')"
-          SHA256="$(printf '%s\n' "$REPORT" | awk '/Signer #1 certificate SHA-256 digest:/{print toupper($NF); found=1} END {if (!found) exit 1}')"
+          APKSIGNER="$(find "$ANDROID_HOME/build-tools" -type f -name apksigner | sort -V | tail -n 1)"
+          REPORT_FILE="$RUNNER_TEMP/apk-cert-report.txt"
+          "$APKSIGNER" verify --verbose --print-certs "$APK" > "$REPORT_FILE" 2>&1 || {
+            echo "::error::apksigner could not verify $APK"
+            cat "$REPORT_FILE"
+            exit 1
+          }
+          # apksigner labels these lines "Signer #1 certificate ..." before build-tools 37
+          # and "V2 Signer: certificate ..." from 37 onward; match the stable suffix.
+          SHA1="$(awk '/certificate SHA-1 digest:/{print toupper($NF); exit}' "$REPORT_FILE")"
+          SHA256="$(awk '/certificate SHA-256 digest:/{print toupper($NF); exit}' "$REPORT_FILE")"
+          if [ -z "$SHA1" ] || [ -z "$SHA256" ]; then
+            echo "::error::Could not read the APK signer fingerprints"
+            cat "$REPORT_FILE"
+            exit 1
+          fi
           APK_SHA256="$(sha256sum "$APK" | awk '{print $1}')"
           {
             echo ""
