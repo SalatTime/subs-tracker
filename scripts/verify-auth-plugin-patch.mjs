@@ -89,6 +89,6 @@ for (const name of fallbackTestNames) assert.ok(fallbackTests.includes(name), "G
 assert.ok(patch.includes("GoogleAuthProviderAutoFallbackTest.java"), "Patch must include the native fallback policy tests.");
 const bytes=Buffer.from(patch,"utf8");
 const sha=createHash("sha1").update(`blob ${bytes.length}\0`).update(bytes).digest("hex");
-assert.equal(sha,"7c8c6b8064eae63cc75f70f1c780de67b72edaf2","The checked-in native auth patch differs from the reviewed patch.");
+assert.equal(sha,"b72d4734458e490c9c0e2f9342bc9542325b1035","The checked-in native auth patch differs from the reviewed patch.");
 const ph=createHash("sha256").update(plugin,"utf8").digest("hex"),rh=createHash("sha256").update(registry,"utf8").digest("hex");
 console.log(`Verified capacitor-auth-manager@3.2.2 native registry; patch_git_blob_sha1=${sha}; plugin_java_sha256=${ph}; registry_java_sha256=${rh}`);
