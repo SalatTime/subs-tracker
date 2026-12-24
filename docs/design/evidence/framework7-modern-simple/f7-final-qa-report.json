@@ -1,6 +1,6 @@
 {
   "label": "f7-final",
-  "generatedAt": "2026-12-24T07:54:23.897Z",
+  "generatedAt": "2026-12-24T08:04:03.413Z",
   "scenarios": [
     {
       "locale": "en",
@@ -9513,7 +9513,7 @@
             "left": 0,
             "right": 390,
             "width": 390,
-            "height": 1751
+            "height": 1770
           }
         },
         "viewportWidth": 390,
@@ -11455,7 +11455,7 @@
   },
   "offline": {
     "installed": true,
-    "scope": "http://127.0.0.1:45969/",
+    "scope": "http://127.0.0.1:40709/",
     "state": "activated",
     "controlled": true,
     "rendered": {

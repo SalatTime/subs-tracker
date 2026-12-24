@@ -1,7 +1,7 @@
 {
   "label": "f7-final",
-  "sha": "beaf364",
-  "generatedAt": "2026-12-24T07:54:23.897Z",
+  "sha": "6aabec3",
+  "generatedAt": "2026-12-24T08:04:03.413Z",
   "scenarioCount": 68,
   "passCount": 68,
   "failCount": 0,
@@ -292,7 +292,7 @@
     ],
     "offline": {
       "installed": true,
-      "scope": "http://127.0.0.1:45969/",
+      "scope": "http://127.0.0.1:40709/",
       "state": "activated",
       "controlled": true,
       "rendered": {
@@ -306,7 +306,7 @@
   },
   "report": "docs/design/evidence/framework7-modern-simple/f7-final-qa-report.json",
   "contactSheet": "docs/design/evidence/framework7-modern-simple/f7-final-contact-sheet.png",
-  "testedSha": "beaf364",
+  "testedSha": "6aabec3",
   "gates": {
     "npm ci": "exit 0",
     "npm test": "291 passed / 0 failed",

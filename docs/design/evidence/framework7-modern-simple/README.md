@@ -1,6 +1,6 @@
 # Framework7 modern/simple visual evidence
 
-Tested code SHA: `beaf364` (`ux/lopyra-framework7-modern-simple`).
+Tested code SHA: `6aabec3` (`ux/lopyra-framework7-modern-simple`).
 
 ## Artifacts
 
@@ -18,7 +18,7 @@ Tested code SHA: `beaf364` (`ux/lopyra-framework7-modern-simple`).
 - 8 empty-Home scenarios: 2 locales × 2 widths × 2 themes.
 - 4 remaining open-state scenarios: Activity budget, Home totals, Add/Edit advanced options and subscription search/edit.
 
-## Results on `beaf364`
+## Results on `6aabec3`
 
 - `npm ci` — exit 0.
 - `npm test` — 291 passed, 0 failed.
