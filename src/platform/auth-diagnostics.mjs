@@ -116,7 +116,7 @@ export function buildAuthDiagnosticReport(options = {}) {
     ci_apk_signing_sha1_status: safeSha1 === "unavailable" ? "not-embedded" : "embedded",
     oauth_configuration: options.oauthConfigured === true ? "configured" : "not-confirmed",
     redirect_uri_mode: "native-google-sdk; no custom redirect URI",
-    android_oauth_client_requirement: "Register an Android OAuth client for this app's package and this APK's signing certificate SHA-1/SHA-256 in the same Google Cloud project as the Web OAuth client ID. Google sign-in fails before the account chooser without it.",
+    android_oauth_client_requirement: "Register an Android OAuth client for this app's package and this APK's signing certificate SHA-1 in the same Google Cloud project as the Web OAuth client ID. Google OAuth uses the certificate SHA-1 fingerprint; SHA-256 is only an artifact-integrity diagnostic and is not accepted for OAuth registration. Google sign-in fails before the account chooser without it.",
     correlation_id: options.correlationId && SAFE_CORRELATION.test(options.correlationId)
       ? options.correlationId : fallbackCorrelation,
     events: selectedEvents

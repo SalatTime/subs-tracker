@@ -6,7 +6,8 @@ import { SUPPORTED_LOCALES, hasTranslation, translate } from "../src/i18n/messag
 
 const MESSAGE_KEYS = new Set([
   "googleSignInError", "googleSignInCancelled", "googleSignInAbandoned", "googleSignInBusy",
-  "googleSignInConfigError", "googleSignInNetworkError", "googleSignInPlayServicesError"
+  "googleSignInConfigError", "googleSignInNetworkError", "googleSignInPlayServicesError",
+  "googleSignInNoAccount"
 ]);
 
 function errorWith(code, message = "") {
@@ -33,15 +34,18 @@ test("native auth codes map to the actionable message the user needs", () => {
   }
 });
 
-test("a DEVELOPER_ERROR or empty chooser explains the package/signing registration gap", () => {
+test("a DEVELOPER_ERROR explains the package/signing registration gap", () => {
   assert.equal(
     googleSignInErrorMessageKey(errorWith("auth/sign-in-failed",
       "Legacy Google Sign-In status 10 (DEVELOPER_ERROR)")),
     "googleSignInConfigError");
+});
+
+test("an empty chooser is a recoverable account problem, not a registration claim", () => {
   assert.equal(
     googleSignInErrorMessageKey(errorWith("auth/sign-in-failed",
       "No Google account was offered (NoCredentialException; package com.salattime.lopyra)")),
-    "googleSignInConfigError");
+    "googleSignInNoAccount");
 });
 
 test("an unknown or malformed result falls back to the generic recoverable message", () => {
@@ -82,4 +86,8 @@ test("every message the classifier can return is translated in all six locales",
   assert.match(translate("googleSignInNetworkError", "en"), /internet/i);
   assert.match(translate("googleSignInPlayServicesError", "en"), /Play services/i);
   assert.match(translate("googleSignInBusy", "en"), /still finishing/i);
+  // The no-account message is recoverable device guidance, not a registration claim.
+  assert.match(translate("googleSignInNoAccount", "en"), /account/i);
+  assert.doesNotMatch(translate("googleSignInNoAccount", "en"), /SHA-1|OAuth client/i);
+  assert.notEqual(translate("googleSignInNoAccount", "en"), translate("googleSignInConfigError", "en"));
 });

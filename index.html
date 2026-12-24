@@ -219,6 +219,10 @@ main{position:relative;z-index:0;width:min(100%,var(--page));margin:0 auto;paddi
 .calendar-day.outside{color:var(--muted);opacity:.6}
 .calendar-day.selected{background:var(--ink);color:var(--bg);font-weight:800}
 .calendar-day.today{border-color:var(--ink)}
+/* Framework7's bundled .calendar-day sets width:14.2857% (a flex-calendar assumption).
+   On our 7-column grid that resolves to ~1/49 of a cell, collapsing the cell and its
+   .selected background to a sliver. Re-assert full-cell sizing. */
+#calendarGrid .calendar-day{width:100%;height:auto;max-width:none;min-width:0;justify-self:stretch;flex:none;box-sizing:border-box}
 .calendar-day.has-events:after{position:absolute;bottom:4px;left:50%;width:5px;height:5px;transform:translateX(-50%);border-radius:50%;background:var(--accent-text);content:""}
 .calendar-day.has-trial:after{background:var(--warning)}
 .calendar-day.selected:after{background:var(--bg)}

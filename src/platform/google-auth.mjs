@@ -62,8 +62,9 @@ const SIGN_IN_MESSAGE_KEYS = Object.freeze({
   "auth/provider-not-initialized": "googleSignInPlayServicesError",
   "auth/operation-not-allowed": "googleSignInBusy"
 });
-// Native DEVELOPER_ERROR (no Android OAuth client for this package + signing certificate)
-// and Credential Manager's empty chooser both need the same package/SHA registration advice.
+// A native DEVELOPER_ERROR means no Android OAuth client matches this package + signing
+// certificate. Credential Manager's empty chooser is different: it usually means no eligible
+// account/credential is on the device, which is recoverable without touching OAuth config.
 const NO_CREDENTIAL_MESSAGE = /no google account was offered/i;
 const OAUTH_CLIENT_MESSAGE = /developer_error|android oauth client/i;
 
@@ -74,9 +75,8 @@ export function googleSignInErrorMessageKey(error) {
   const code = typeof error?.code === "string" ? error.code : "";
   if (SIGN_IN_MESSAGE_KEYS[code]) return SIGN_IN_MESSAGE_KEYS[code];
   const message = typeof error?.message === "string" ? error.message : "";
-  if (NO_CREDENTIAL_MESSAGE.test(message) || OAUTH_CLIENT_MESSAGE.test(message)) {
-    return "googleSignInConfigError";
-  }
+  if (OAUTH_CLIENT_MESSAGE.test(message)) return "googleSignInConfigError";
+  if (NO_CREDENTIAL_MESSAGE.test(message)) return "googleSignInNoAccount";
   if (/cancel/i.test(message)) return "googleSignInCancelled";
   return "googleSignInError";
 }

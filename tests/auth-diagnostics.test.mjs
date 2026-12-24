@@ -57,7 +57,9 @@ test("problem report is allow-listed and omits tokens, email, user ID and OAuth 
   assert.equal(parsed.ci_apk_signing_sha1, "AA:BB:CC:DD:EE:FF:00:11:22:33:44:55:66:77:88:99:AA:BB:CC:DD");
   assert.equal(parsed.ci_apk_signing_sha1_status, "embedded");
   assert.match(parsed.android_oauth_client_requirement, /Android OAuth client/);
-  assert.match(parsed.android_oauth_client_requirement, /SHA-1\/SHA-256/);
+  assert.match(parsed.android_oauth_client_requirement, /SHA-1/);
+  assert.doesNotMatch(parsed.android_oauth_client_requirement, /SHA-1\/SHA-256/);
+  assert.match(parsed.android_oauth_client_requirement, /SHA-256 is only an artifact-integrity diagnostic/);
   assert.equal(parsed.oauth_configuration, "configured");
   for (const secret of [
     "secret-token-should-never-appear", "another-secret-token", "private.person@example.com",
