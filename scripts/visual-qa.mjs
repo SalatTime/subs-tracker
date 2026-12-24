@@ -266,7 +266,23 @@ const MEASURE = String.raw`
     settings: rectOf("#settingsOpen"),
     main: rectOf("main")
   };
+  const calendarCard = document.getElementById("calendarPanel");
+  const calendarGrid = document.getElementById("calendarGrid");
+  const calendar = calendarCard && calendarCard.getBoundingClientRect().height
+    ? {
+        card: { top: Math.round(calendarCard.getBoundingClientRect().top), bottom: Math.round(calendarCard.getBoundingClientRect().bottom) },
+        grid: calendarGrid ? { top: Math.round(calendarGrid.getBoundingClientRect().top), bottom: Math.round(calendarGrid.getBoundingClientRect().bottom) } : null,
+        cells: calendarGrid ? calendarGrid.children.length : 0,
+        weekRows: calendarGrid ? Math.ceil(calendarGrid.children.length / 7) : 0,
+        weekdays: [...document.querySelectorAll("#calendarWeekdays .calendar-weekday")].map((label) => ({
+          text: label.textContent,
+          clientWidth: label.clientWidth,
+          scrollWidth: label.scrollWidth
+        }))
+      }
+    : null;
   return {
+    calendar,
     layout,
     viewportWidth,
     scrollWidth: scroller.scrollWidth,
@@ -324,6 +340,7 @@ async function run() {
           for (const destination of primaryViews) {
             scenarios.push({ locale, width, height: width === 360 ? 800 : 844, destination, dark });
           }
+          scenarios.push({ locale, width, height: width === 360 ? 800 : 844, destination: "calendar", open: "#calendarMonthSummary", sixWeekMonth: true, dark });
         }
       }
     }
@@ -332,7 +349,6 @@ async function run() {
       const height = width === 360 ? 800 : 844;
       scenarios.push({ locale, width, height, destination: "home", open: "#homeMoreSummary" });
       scenarios.push({ locale, width, height, destination: "activity", open: "#insightsBudgetPanel > summary" });
-      scenarios.push({ locale, width, height, destination: "calendar", open: "#calendarMonthSummary" });
       scenarios.push({ locale, width, height, destination: "home", empty: true });
       scenarios.push({ locale, width, height, destination: "editor", open: "#moreOptionsSummary" });
       scenarios.push({ locale, width, height, destination: "subscriptions", search: locale === "ar" ? "spo" : "net" });
@@ -402,6 +418,18 @@ async function run() {
         await new Promise((resolve) => setTimeout(resolve, 200));
         await evaluate(client, sessionId, 'document.querySelector(' + JSON.stringify(scenario.open) + ').scrollIntoView({ block: "start" }); window.scrollBy(0, -70)');
         await new Promise((resolve) => setTimeout(resolve, 150));
+      }
+      if (scenario.sixWeekMonth) {
+        await evaluate(client, sessionId, `(async () => {
+          const grid = document.getElementById("calendarGrid");
+          for (let index = 0; index < 14 && grid.children.length !== 42; index += 1) {
+            document.getElementById("calendarNext").click();
+            await new Promise((resolve) => setTimeout(resolve, 120));
+          }
+          document.getElementById("calendarPanel").scrollIntoView({ block: "center" });
+          return { cells: grid.children.length, month: document.getElementById("calendarMonth").textContent };
+        })()`);
+        await new Promise((resolve) => setTimeout(resolve, 250));
       }
       const measurements = await evaluate(client, sessionId, MEASURE);
       const name = [label, scenario.destination + (scenario.empty ? "-empty" : "") + (scenario.search ? "-search" : "") + (scenario.open ? "-open" : ""), scenario.locale, scenario.width, scenario.dark ? "dark" : "light"].join("-");
@@ -729,6 +757,17 @@ function summarize(report) {
     }
     for (const offender of m.overflowOffenders) problems.push(where + ": element past viewport " + offender.element + " right=" + offender.right);
     for (const failure of m.contrastFailures) problems.push(where + ": contrast " + failure.ratio + ":1 < " + failure.required + " on " + failure.element + " (“" + failure.text + "”) " + failure.color + " on " + failure.background);
+    if (m.calendar) {
+      if (scenario.sixWeekMonth && m.calendar.weekRows !== 6) problems.push(where + ": expected a six-week month, got " + m.calendar.weekRows + " rows");
+      if (m.calendar.grid && m.calendar.grid.bottom > m.calendar.card.bottom + 1) {
+        problems.push(where + ": calendar grid bottom " + m.calendar.grid.bottom + " > card bottom " + m.calendar.card.bottom);
+      }
+      for (const label of m.calendar.weekdays) {
+        if (label.scrollWidth > label.clientWidth + 1) {
+          problems.push(where + ": weekday “" + label.text + "” overflows cell " + label.scrollWidth + ">" + label.clientWidth);
+        }
+      }
+    }
     if (scenario.destination !== "editor") {
       if (m.tabs.length !== 3) problems.push(where + ": bottom nav has " + m.tabs.length + " destinations (expected 3)");
       for (const tab of m.tabs) {

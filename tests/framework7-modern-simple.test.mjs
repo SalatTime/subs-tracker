@@ -69,6 +69,14 @@ test("nested confirmation dialogs own Escape, focus and ARIA", () => {
   assert.match(app, /const target = resolveReturnFocus\(returnFocus, confirmed\);/);
 });
 
+test("month view avoids Framework7 calendar classes and keeps compact Arabic weekdays", () => {
+  const markup = readFileSync(new URL("../index.html", import.meta.url), "utf8");
+  const app = readFileSync(new URL("../src/app.mjs", import.meta.url), "utf8");
+  assert.doesNotMatch(markup, /class="calendar-sheet/);
+  assert.match(markup, /class="calendar-month-card card" id="calendarPanel"/);
+  assert.match(app, /full\.replace\(\/\^ال\/, ""\)\.slice\(0, 3\)/);
+});
+
 test("dialog cleanup resolves cancel and confirm focus targets without errors", () => {
   const cancel = { id: "deleteSubscription" };
   const confirm = { id: "navSubscriptionsTab" };

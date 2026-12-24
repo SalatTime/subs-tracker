@@ -923,9 +923,10 @@ function renderCalendar() {
 
   const weekdays = Array.from({ length: 7 }, (_, index) => {
     const day = new Date(2025, 5, 2 + index);
-    return '<span class="calendar-weekday">' +
-      escapeHtml(day.toLocaleDateString(getIntlLocale(locale), { weekday: "short" })) +
-      "</span>";
+    const full = day.toLocaleDateString(getIntlLocale(locale), { weekday: "long" });
+    const short = locale === "ar" ? full.replace(/^ال/, "").slice(0, 3) : day.toLocaleDateString(getIntlLocale(locale), { weekday: "short" });
+    return '<span class="calendar-weekday" aria-label="' + escapeHtml(full) + '"><span aria-hidden="true">' +
+      escapeHtml(short) + "</span></span>";
   }).join("");
   $("calendarWeekdays").innerHTML = weekdays;
 
