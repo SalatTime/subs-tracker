@@ -672,6 +672,35 @@ async function run() {
     await new Promise((resolve) => setTimeout(resolve, 600));
     report.liveRegion.save = await evaluate(client, sessionId, 'document.getElementById("liveStatus").textContent');
 
+    report.offline = await evaluate(client, sessionId, `Promise.race([
+      navigator.serviceWorker.ready.then((registration) => ({
+        installed: true,
+        scope: registration.scope,
+        state: registration.active ? registration.active.state : null
+      })),
+      new Promise((resolve) => setTimeout(() => resolve({ installed: false, reason: "timeout" }), 7000))
+    ])`);
+    const pageUrl = "http://127.0.0.1:" + port + "/index.html";
+    await client.send("Page.navigate", { url: pageUrl }, sessionId);
+    await new Promise((resolve) => setTimeout(resolve, 1200));
+    report.offline.controlled = await evaluate(client, sessionId, "Boolean(navigator.serviceWorker.controller)");
+    await client.send("Network.enable", {}, sessionId);
+    await client.send("Network.emulateNetworkConditions", { offline: true, latency: 0, downloadThroughput: 0, uploadThroughput: 0 }, sessionId);
+    await client.send("Page.navigate", { url: pageUrl }, sessionId);
+    await new Promise((resolve) => setTimeout(resolve, 1400));
+    report.offline.rendered = await evaluate(client, sessionId, `({
+      title: document.title,
+      readyState: document.readyState,
+      hasApp: Boolean(document.getElementById("app")),
+      homeVisible: Boolean(document.querySelector('[data-view="overview"]')),
+      text: document.body.innerText.slice(0, 120)
+    })`);
+    const offlineShot = await client.send("Page.captureScreenshot", { format: "png", captureBeyondViewport: false }, sessionId);
+    const offlineFile = path.join(outDir, label + "-offline-home.png");
+    await writeFile(offlineFile, Buffer.from(offlineShot.data, "base64"));
+    report.screenshots.push(path.relative(root, offlineFile));
+    await client.send("Network.emulateNetworkConditions", { offline: false, latency: 0, downloadThroughput: -1, uploadThroughput: -1 }, sessionId);
+
     await client.send("Target.closeTarget", { targetId: target.targetId });
   } finally {
     browser.kill("SIGKILL");
@@ -777,6 +806,11 @@ function summarize(report) {
       problems.push("dialog a11y (import): focus was not restored to #chooseBackup after confirm (got " + report.dialogA11y.import.afterConfirmFocus + ")");
     }
   }
+  if (!report.offline) {
+    problems.push("offline: service worker install and offline reload were not inspected");
+  } else if (!report.offline.installed || !report.offline.controlled || !report.offline.rendered?.hasApp || !report.offline.rendered?.homeVisible) {
+    problems.push("offline: " + JSON.stringify(report.offline));
+  }
   if (!report.liveRegion) {
     problems.push("live region: save/delete/budget/import announcements were not inspected");
   } else {
@@ -825,6 +859,7 @@ function printReport(report, reportFile) {
   if (report.liveRegion) console.log("  live region: " + JSON.stringify(report.liveRegion));
   if (report.localeRefresh) console.log("  locale refresh: " + JSON.stringify(report.localeRefresh));
   if (report.externalClose) console.log("  external close: " + JSON.stringify(report.externalClose));
+  if (report.offline) console.log("  offline: " + JSON.stringify(report.offline));
   console.log("\nProblems (" + report.summary.problemCount + "):");
   for (const problem of report.summary.problems) console.log("  - " + problem);
   console.log("\nReport: " + reportFile);

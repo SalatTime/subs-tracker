@@ -9,7 +9,7 @@ const out = path.join(root, "www");
 await rm(out, { recursive: true, force: true });
 await mkdir(out, { recursive: true });
 
-for (const file of ["index.html", "manifest.webmanifest", "sw.js", "icon.svg", "logo.svg"]) {
+for (const file of ["index.html", "manifest.webmanifest", "sw.js", "icon.svg", "logo.svg", "icon-192.png", "icon-512.png"]) {
   await cp(path.join(root, file), path.join(out, file));
 }
 await cp(path.join(root, "assets"), path.join(out, "assets"), { recursive: true });
