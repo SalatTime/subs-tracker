@@ -75,7 +75,7 @@ test("backup export warns in every language about data and settings it does not 
   assert.match(fallback, /not included/i);
 
   const required = {
-    en: [/subscriptions/i, /budget/i, /language/i, /reminder/i, /android/i, /google/i, /not included/i],
+    en: [/subscriptions/i, /budget/i, /language/i, /reminder/i, /android/i, /google/i, /does not include/i],
     ar: [/الاشتراكات/, /الميزانية/, /اللغة/, /التذكير/, /android/i, /google/i, /لا يشمل/],
     fr: [/abonnements/i, /budget/i, /langue/i, /rappel/i, /android/i, /google/i, /ne sont pas inclus/i],
     es: [/suscripciones/i, /presupuesto/i, /idioma/i, /recordatorios/i, /android/i, /google/i, /no incluye/i],
