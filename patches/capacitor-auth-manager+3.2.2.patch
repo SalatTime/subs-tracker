@@ -5387,7 +5387,6 @@ new file mode 100644
 +                any(Executor.class), any(CredentialManagerCallback.class));
 +    }
 +}
-
 diff --git a/node_modules/capacitor-auth-manager/android/src/test/java/com/aoneahsan/capacitor_auth_manager/GoogleAuthProviderAutoFallbackTest.java b/node_modules/capacitor-auth-manager/android/src/test/java/com/aoneahsan/capacitor_auth_manager/GoogleAuthProviderAutoFallbackTest.java
 new file mode 100644
 --- /dev/null
