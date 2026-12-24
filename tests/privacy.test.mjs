@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import { readdir } from "node:fs/promises";
 import path from "node:path";
+import { SUPPORTED_LOCALES, translate } from "../src/i18n/messages.mjs";
 
 const root = path.resolve(import.meta.dirname, "..");
 
@@ -57,6 +58,35 @@ test("application source does not open its own network connections", async () =>
     const text = await readFile(file, "utf8");
     for (const pattern of networkPrimitives) {
       assert.doesNotMatch(text, pattern, `${path.relative(root, file)} opened a network connection`);
+    }
+  }
+});
+
+
+test("backup export warns in every language about data and settings it does not include", async () => {
+  const html = await readFile(path.join(root, "index.html"), "utf8");
+  const fallback = html.match(/<p id="backupDescription"[^>]*>([\\s\\S]*?)<\\/p>/)?.[1] || "";
+  assert.match(fallback, /subscriptions/i);
+  assert.match(fallback, /budget/i);
+  assert.match(fallback, /language/i);
+  assert.match(fallback, /reminder/i);
+  assert.match(fallback, /Android/i);
+  assert.match(fallback, /Google/i);
+  assert.match(fallback, /not included/i);
+
+  const required = {
+    en: [/subscriptions/i, /budget/i, /language/i, /reminder/i, /android/i, /google/i, /not included/i],
+    ar: [/الاشتراكات/, /الميزانية/, /اللغة/, /التذكير/, /android/i, /google/i, /لا يشمل/],
+    fr: [/abonnements/i, /budget/i, /langue/i, /rappel/i, /android/i, /google/i, /ne sont pas inclus/i],
+    es: [/suscripciones/i, /presupuesto/i, /idioma/i, /recordatorios/i, /android/i, /google/i, /no incluye/i],
+    de: [/abos/i, /budget/i, /sprache/i, /erinnerungs/i, /android/i, /google/i, /nicht enthalten/i],
+    pt: [/subscrições/i, /orçamento/i, /idioma/i, /lembretes/i, /android/i, /google/i, /não inclui/i]
+  };
+  assert.deepEqual([...SUPPORTED_LOCALES].sort(), Object.keys(required).sort());
+  for (const locale of SUPPORTED_LOCALES) {
+    const notice = translate("backupDescription", locale);
+    for (const pattern of required[locale]) {
+      assert.match(notice, pattern, locale + " backup disclosure is missing " + pattern);
     }
   }
 });
