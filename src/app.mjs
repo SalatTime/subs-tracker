@@ -19,7 +19,7 @@ import {
 import {
   getGoogleProfile, isGoogleSignInConfigured, isGoogleSignInSupported, isGoogleSignInEnabled,
   createGoogleAuthDiagnosticReport, signInWithGoogle, signOutWithGoogle, abandonGoogleSignIn,
-  setGoogleSignInEnabled, GOOGLE_SIGN_IN_DISABLED_KEY
+  setGoogleSignInEnabled, googleSignInErrorMessageKey, GOOGLE_SIGN_IN_DISABLED_KEY
 } from "./platform/google-auth.mjs";
 import { initFramework7Shell } from "./ui/framework7-shell.mjs";
 
@@ -118,7 +118,7 @@ function serviceIconMarkup(service, className = "service-mark", fallback = "") {
       '<img src="' + escapeHtml(service.asset) + '" alt="" width="48" height="48" loading="eager" decoding="async"></span>';
   }
   const color = service?.color || "var(--accent)";
-  const iconColor = service?.iconColor || "#ffffff";
+  const iconColor = service?.iconColor || (service ? "#ffffff" : "var(--accent-ink)");
   const glyph = service?.icon || fallback || "+";
   return '<span class="' + classes + '" style="--service-color:' + color +
     ";--service-icon-color:" + iconColor + '" aria-hidden="true">' + escapeHtml(glyph) + "</span>";
@@ -147,14 +147,18 @@ function applyLanguage() {
   const textFields = {
     "skipLink": "skipToContent",
     "tagline": "tagline",
-    "summaryLabel": "monthlySpend",
+    "summaryLabel": "nextPaymentLabel",
+    "monthlyLabel": "homeMonthlyLabel",
     "activeLabel": "activeSubscriptions",
-    "nextLabel": "nextRenewal",
     "overviewTitle": "homeHeadline",
-    "upcomingKicker": "upcomingKicker",
     "upcomingTitle": "upcomingTitle",
     "overviewViewAll": "viewAll",
     "homeAddLabel": "addFromList",
+    "homeEmptyTitle": "homeEmptyTitle",
+    "homeEmptyBody": "homeEmptyBody",
+    "homeEmptyAddLabel": "homeEmptyAdd",
+    "homeActivityLabel": "homeActivity",
+    "homeMoreSummary": "homeMore",
     "categoryCardsTitle": "categoryCardsTitle",
     "snapshotKicker": "snapshotKicker",
     "listKicker": "listKicker",
@@ -162,30 +166,28 @@ function applyLanguage() {
     "add": "add",
     "calendarKicker": "calendarKicker",
     "calendarPageTitle": "calendarPageTitle",
+    "calendarAgendaTitle": "calendarAgendaTitle",
+    "calendarMonthSummary": "calendarMonthToggle",
     "insightsKicker": "insightsKicker",
     "insightsPageTitle": "activityTitle",
     "activitySubhead": "activitySubhead",
     "activityTotalLabel": "activityTotalLabel",
-    "activityRecentKicker": "activityRecentKicker",
     "activityRecentTitle": "activityRecentTitle",
     "clearFilter": "filterClear",
     "navHome": "navOverview",
     "navSubscriptions": "navServices",
     "navCalendar": "navCalendar",
-    "navInsights": "navActivity",
-    "settingsOpen": "settingsTitle",
+    "settingsOpenLabel": "settingsTitle",
     "settingsKicker": "settingsKicker",
     "settingsTitle": "settingsTitle",
     "languageTitle": "languageTitle",
     "languageDescription": "languageDescription",
-    "languageLabel": "languageLabel",
     "privacyTitle": "privacyTitle",
     "privacyBody": "privacyBody",
-    "serviceSectionTitle": "serviceSection",
     "serviceDirectoryTitle": "serviceDirectory",
+    "servicePickerNote": "servicePickerNote",
     "serviceTrademarkNote": "serviceTrademarkNote",
-    "billingSectionTitle": "billingSection",
-    "renewalSectionTitle": "renewalSection",
+    "moreOptionsSummary": "moreOptions",
     "closeEditor": "close",
     "ledgerService": "serviceSection",
     "ledgerNext": "nextPayment",
@@ -239,7 +241,7 @@ function applyLanguage() {
     "cancel": "cancel",
     "saveButton": "save",
     "deleteSubscription": "deleteSubscription"
-};
+  };
   for (const [id, key] of Object.entries(textFields)) {
     const element = $(id);
     if (element) element.textContent = translate(key, locale);
@@ -251,6 +253,7 @@ function applyLanguage() {
   $("subscriptionSearch").setAttribute("aria-label", translate("subscriptionSearchLabel", locale));
   $("serviceOptions").setAttribute("aria-label", translate("serviceDirectory", locale));
   $("bottomNav").setAttribute("aria-label", translate("navigationLabel", locale));
+  $("settingsOpen").setAttribute("aria-label", translate("settingsTitle", locale));
   $("overviewPeriod").textContent = new Date().toLocaleDateString(getIntlLocale(locale), { month: "long", year: "numeric" });
   $("language").value = locale;
   $("language").setAttribute("aria-label", translate("languageLabel", locale));
@@ -395,12 +398,7 @@ async function connectGoogleAccount(button, statusNode, fromWelcome = false) {
     }
   } catch (error) {
     if (!isCurrent()) return;
-    const reason = String(error?.code || error?.message || error);
-    const message = translate(
-      reason === "GOOGLE_SIGN_IN_ABANDONED" ? "googleSignInAbandoned"
-        : /cancel/i.test(reason) ? "googleSignInCancelled" : "googleSignInError",
-      locale
-    );
+    const message = translate(googleSignInErrorMessageKey(error), locale);
     statusNode.textContent = message;
     renderGoogleAccount(message);
     $("googleCopyDiagnosticReport").hidden = false;
@@ -433,8 +431,7 @@ function serviceOptionMarkup(service) {
     '" aria-pressed="' + String(selected) + '">' +
     serviceIconMarkup(service, "service-icon") +
     '<span class="service-copy"><span class="service-name" dir="auto">' +
-    escapeHtml(service.name) + '</span><span class="service-choose">' +
-    escapeHtml(translate("serviceChoose", locale)) + "</span></span></button>";
+    escapeHtml(service.name) + "</span></span></button>";
 }
 
 function customServiceOptionMarkup() {
@@ -455,13 +452,15 @@ function renderServiceSuggestions(query = "") {
   const noResults = query.trim() && matches.length === 0
     ? '<p class="service-empty">' + escapeHtml(translate("serviceNoResults", locale)) + "</p>"
     : "";
+  // The custom entry leads so typing your own service never needs a scroll.
   if (query.trim()) {
-    $("serviceOptions").innerHTML = cards(matches) + custom + noResults;
+    $("serviceOptions").innerHTML = custom + cards(matches) + noResults;
     return;
   }
   const ordered = [...matches].sort((a, b) => Number(Boolean(b.popular)) - Number(Boolean(a.popular)));
-  $("serviceOptions").innerHTML = cards(ordered.filter((service) => service.popular)) +
-    custom + cards(ordered.filter((service) => !service.popular));
+  $("serviceOptions").innerHTML = custom +
+    cards(ordered.filter((service) => service.popular)) +
+    cards(ordered.filter((service) => !service.popular));
 }
 
 function renderCategoryCards() {
@@ -629,6 +628,47 @@ function renderSpendingSnapshot() {
   fill.classList.toggle("over", status.overBudget);
 }
 
+function upcomingPaymentEvents(horizonDays = 60) {
+  const today = localDateValue();
+  const events = [];
+  for (const item of items) {
+    if (item.date >= today && daysUntil(item.date) <= horizonDays) {
+      events.push({ name: item.name, kind: "renewal", date: item.date, price: item.price, currency: item.currency, cycle: item.cycle });
+    }
+    if (item.trialEndDate && item.trialEndDate >= today && daysUntil(item.trialEndDate) <= horizonDays) {
+      events.push({ name: item.name, kind: "trial", date: item.trialEndDate, price: item.price, currency: item.currency });
+    }
+  }
+  return events.sort((a, b) => a.date.localeCompare(b.date) || a.name.localeCompare(b.name));
+}
+
+function renderCalendarAgenda() {
+  const events = upcomingPaymentEvents();
+  if (!events.length) {
+    $("calendarAgenda").innerHTML = '<p class="muted-copy">' + escapeHtml(translate("calendarAgendaEmpty", locale)) + "</p>";
+    return;
+  }
+  const byDate = new Map();
+  for (const event of events) {
+    if (!byDate.has(event.date)) byDate.set(event.date, []);
+    byDate.get(event.date).push(event);
+  }
+  $("calendarAgenda").innerHTML = [...byDate.entries()].map(([date, dayEvents]) => {
+    const heading = formatDate(date, { weekday: "long", month: "long", day: "numeric" });
+    const rows = dayEvents.map((event) => {
+      const service = serviceForName(event.name);
+      return '<div class="agenda-row">' +
+        serviceIconMarkup(service, "agenda-mark", event.name.trim().charAt(0).toUpperCase()) +
+        '<div class="agenda-copy"><b dir="auto">' + escapeHtml(event.name) + "</b><small>" +
+        escapeHtml(event.kind === "trial" ? translate("calendarTrial", locale) : cycleText(event.cycle)) +
+        '</small></div><span class="agenda-amount">' + escapeHtml(money(event.price, event.currency)) + "</span></div>";
+    }).join("");
+    return '<section class="agenda-day" aria-label="' + escapeHtml(heading) + '">' +
+      '<p class="agenda-date"><b>' + escapeHtml(formatDate(date, { weekday: "short", month: "short", day: "numeric" })) +
+      '</b><span>' + escapeHtml(dueState(date).text) + "</span></p>" + rows + "</section>";
+  }).join("");
+}
+
 function renderCalendar() {
   const year = calendarView.getFullYear();
   const month = calendarView.getMonth();
@@ -724,7 +764,7 @@ function cycleText(cycle) {
 
 function renderUpcoming() {
   const target = $("upcomingList");
-  const sorted = [...items].sort((a, b) => a.date.localeCompare(b.date)).slice(0, 4);
+  const sorted = [...items].sort((a, b) => a.date.localeCompare(b.date)).slice(0, 3);
   if (!sorted.length) {
     target.innerHTML = '<p class="section-note">' + escapeHtml(translate("noUpcoming", locale)) + "</p>";
     return;
@@ -772,9 +812,20 @@ function render() {
   $("count").textContent = String(items.length);
 
   const sorted = [...items].sort((a, b) => a.date.localeCompare(b.date));
-  $("next").textContent = sorted.length
-    ? formatDate(sorted[0].date, { month: "short", day: "numeric" })
-    : "—";
+  const nextItem = sorted[0] || null;
+  const due = nextItem ? dueState(nextItem.date) : { text: "", className: "" };
+  $("nextPaymentAmount").textContent = nextItem ? money(nextItem.price, nextItem.currency) : "—";
+  $("nextPaymentName").textContent = nextItem ? nextItem.name : translate("homeNoPayments", locale);
+  $("nextPaymentWhen").textContent = due.text;
+  $("nextPaymentWhen").className = due.text ? due.className : "";
+  $("next").textContent = nextItem
+    ? formatDate(nextItem.date, { weekday: "short", month: "short", day: "numeric" })
+    : "";
+
+  const empty = items.length === 0;
+  $("homeEmpty").hidden = !empty;
+  $("homeOverview").hidden = empty;
+  $("homeMorePanel").hidden = empty;
 
   const searchQuery = $("subscriptionSearch").value.trim();
   const normalizedQuery = searchQuery.toLocaleLowerCase(getIntlLocale(locale));
@@ -829,6 +880,7 @@ function render() {
   renderSpendingSnapshot();
   renderSpendingInsights();
   renderActivity();
+  renderCalendarAgenda();
   renderCalendar();
 
   if (storageReadError) {
@@ -889,6 +941,12 @@ function renderManagementLinks() {
     : "";
 }
 
+function usesAdvancedEditorFields(item) {
+  return Boolean(item) && Boolean(
+    item.trialEndDate || item.manageUrl || item.cancelUrl || (item.channel && item.channel !== "unknown")
+  );
+}
+
 function openEditor(item) {
   editing = item?.id || null;
   selectedServiceId = null;
@@ -898,22 +956,21 @@ function openEditor(item) {
   $("serviceSearch").value = "";
   renderServiceSuggestions("");
   $("formTitle").textContent = translate(editing ? "editTitle" : "addTitle", locale);
-  $("name").value = item?.name || "";
-  $("price").value = item?.price ?? "";
-  $("currency").value = item?.currency || "DZD";
-  $("cycle").value = item?.cycle || "month";
-  $("date").value = item?.date || localDateValue();
-  $("category").value = item ? effectiveCategory(item) : "other";
-  $("trialEndDate").value = item?.trialEndDate || "";
-  $("channel").value = item?.channel || "unknown";
-  $("manageUrl").value = item?.manageUrl || "";
-  $("cancelUrl").value = item?.cancelUrl || "";
+  const values = {
+    name: item?.name || "", price: item?.price ?? "", currency: item?.currency || "DZD",
+    cycle: item?.cycle || "month", date: item?.date || localDateValue(),
+    category: item ? effectiveCategory(item) : "other", trialEndDate: item?.trialEndDate || "",
+    channel: item?.channel || "unknown", manageUrl: item?.manageUrl || "", cancelUrl: item?.cancelUrl || ""
+  };
+  for (const [id, value] of Object.entries(values)) $(id).value = value;
+  $("editorMore").open = usesAdvancedEditorFields(item);
   $("editor").showModal();
   renderManagementLinks();
 }
 
 $("add").addEventListener("click", () => openEditor());
 $("homeAdd").addEventListener("click", () => openEditor());
+$("homeEmptyAdd").addEventListener("click", () => openEditor());
 $("overviewViewAll").addEventListener("click", () => setActiveView("subscriptions"));
 $("categoryCards").addEventListener("click", (event) => {
   const card = event.target.closest("[data-category]");

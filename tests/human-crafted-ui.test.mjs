@@ -126,7 +126,7 @@ test("the narrow statement stacks and localized labels do not break the tabs", (
   assert.match(mobile, /\.statement-action\{margin-top:16px\}/);
   assert.match(css, /\.budget-status\{[^}]*text-wrap:balance/);
   assert.match(css, /\.snapshot-budget-feedback\{[^}]*text-wrap:balance/);
-  assert.equal(translate("navOverview", "fr"), "Aperçu");
+  assert.equal(translate("navOverview", "fr"), "Accueil");
 });
 
 test("empty state is a composed typographic page with a real action", () => {

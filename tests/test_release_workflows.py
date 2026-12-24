@@ -135,6 +135,39 @@ class AndroidReleaseArtifactTests(unittest.TestCase):
         ]
         self.assertEqual(producers, ["android-release.yml"])
 
+    def test_debug_workflows_publish_the_apk_signing_fingerprint(self):
+        for name, text in (("android.yml", self.debug), ("android-auth-patch.yml", self.auth)):
+            self.assertIn("Publish APK signing fingerprint", text, name)
+            self.assertIn("--print-certs", text, name)
+            # apksigner changed its label in build-tools 37, so the parser must use the
+            # stable suffix that both "Signer #1 certificate ..." and "V2 Signer: certificate ..."
+            # formats contain.
+            self.assertIn("certificate SHA-1 digest:", text, name)
+            self.assertIn("certificate SHA-256 digest:", text, name)
+            self.assertNotIn("Signer #1 certificate SHA-1 digest:", text, name)
+            self.assertIn("$GITHUB_STEP_SUMMARY", text, name)
+            self.assertIn("com.salattime.lopyra", text, name)
+            self.assertIn("Android OAuth client", text, name)
+            self.assertIn("GOOGLE_WEB_CLIENT_ID", text, name)
+
+    def test_debug_fingerprint_step_prints_no_key_material(self):
+        for name, text in (("android.yml", self.debug), ("android-auth-patch.yml", self.auth)):
+            start = text.index("Publish APK signing fingerprint")
+            end = text.find("\n      - name:", start + 1)
+            step = text[start:end if end != -1 else len(text)]
+            for forbidden in ("storepass", "keypass", "keystoreBase64", "LOPYRA_SIGNING_JSON", "-export"):
+                self.assertNotIn(forbidden.lower(), step.lower(), f"{name} leaks {forbidden}")
+
+    def test_debug_fingerprint_is_published_after_the_build_and_before_upload(self):
+        self.assertLess(
+            self.debug.index("./gradlew assembleDebug"),
+            self.debug.index("Publish APK signing fingerprint"),
+        )
+        self.assertLess(
+            self.debug.index("Publish APK signing fingerprint"),
+            self.debug.index("Upload debug APK"),
+        )
+
 
 if __name__ == "__main__":
     unittest.main()

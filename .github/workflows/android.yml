@@ -150,6 +150,50 @@ jobs:
           "$AAPT" dump badging "$APK_PATH" | grep -F "package: name='com.salattime.lopyra'"
           sha256sum "$APK_PATH"
 
+      - name: Publish APK signing fingerprint and Google OAuth registration note
+        shell: bash
+        run: |
+          set -euo pipefail
+          APK_PATH="android/app/build/outputs/apk/debug/app-debug.apk"
+          APKSIGNER="$(find "$ANDROID_HOME/build-tools" -type f -name apksigner | sort -V | tail -n 1)"
+          REPORT_FILE="$RUNNER_TEMP/apk-cert-report.txt"
+          "$APKSIGNER" verify --verbose --print-certs "$APK_PATH" > "$REPORT_FILE" 2>&1 || {
+            echo "::error::apksigner could not verify $APK_PATH"
+            cat "$REPORT_FILE"
+            exit 1
+          }
+          # apksigner labels these lines "Signer #1 certificate ..." before build-tools 37
+          # and "V2 Signer: certificate ..." from 37 onward; match the stable suffix.
+          SHA1="$(awk '/certificate SHA-1 digest:/{print toupper($NF); exit}' "$REPORT_FILE")"
+          SHA256="$(awk '/certificate SHA-256 digest:/{print toupper($NF); exit}' "$REPORT_FILE")"
+          if [ -z "$SHA1" ] || [ -z "$SHA256" ]; then
+            echo "::error::Could not read the APK signer fingerprints"
+            cat "$REPORT_FILE"
+            exit 1
+          fi
+          APK_SHA256="$(sha256sum "$APK_PATH" | awk '{print $1}')"
+          echo "Debug APK signer SHA-1: $SHA1"
+          echo "Debug APK signer SHA-256: $SHA256"
+          echo "Debug APK SHA-256: $APK_SHA256"
+          {
+            echo "## Debug APK signing identity"
+            echo ""
+            echo "- Package: \`com.salattime.lopyra\`"
+            echo "- APK SHA-256: \`$APK_SHA256\`"
+            echo "- Signer certificate SHA-1: \`$SHA1\`"
+            echo "- Signer certificate SHA-256: \`$SHA256\`"
+            echo ""
+            echo "Google Sign-In on Android needs an Android OAuth client registered for package"
+            echo "\`com.salattime.lopyra\` and this signer SHA-1 (or SHA-256) in the same Google Cloud"
+            echo "project as the Web OAuth client ID configured through GOOGLE_WEB_CLIENT_ID."
+            echo ""
+            echo "This Debug APK uses the runner's default Android Debug certificate, which is"
+            echo "generated per GitHub-hosted runner. Registering one run's fingerprint does not cover"
+            echo "the next run. Expect Google Sign-In to fail on this artifact unless its exact SHA-1 is"
+            echo "registered; confirm sign-in with a Release-signed build whose certificate is registered."
+          } >> "$GITHUB_STEP_SUMMARY"
+          echo "::notice::Debug APK signer SHA-1 $SHA1 must be registered as an Android OAuth client for com.salattime.lopyra to use Google Sign-In on this artifact."
+
       - name: Upload debug APK
         uses: actions/upload-artifact@v4
         with:

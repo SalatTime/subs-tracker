@@ -6,7 +6,8 @@ import {
   setGoogleSignInLocallyEnabled
 } from "./auth-diagnostics.mjs";
 import {
-  abandonNativeSignIn, abandonedSignInError, busySignInError, createSignInSession
+  abandonNativeSignIn, abandonedSignInError, busySignInError, createSignInSession,
+  GOOGLE_SIGN_IN_ABANDONED, GOOGLE_SIGN_IN_BUSY
 } from "./google-signin-session.mjs";
 export { normalizeGoogleProfile } from "./google-profile.mjs";
 export { GOOGLE_SIGN_IN_ABANDONED, GOOGLE_SIGN_IN_BUSY } from "./google-signin-session.mjs";
@@ -46,6 +47,44 @@ function authDiagnostic(stage, correlationId, error = null, elapsedMs = undefine
 function webClientId() {
   return typeof document === "undefined" ? "" : document.querySelector(META)?.content?.trim() || "";
 }
+// A sign-in failure becomes one localized message key. Only the stable error code is
+// inspected, plus two fixed sentences from our own pinned native patch; the raw native
+// message can contain package names, fingerprints or account text and is never shown.
+const SIGN_IN_MESSAGE_KEYS = Object.freeze({
+  [GOOGLE_SIGN_IN_ABANDONED]: "googleSignInAbandoned",
+  [GOOGLE_SIGN_IN_BUSY]: "googleSignInBusy",
+  "auth/user-cancelled": "googleSignInCancelled",
+  "auth/popup-closed-by-user": "googleSignInCancelled",
+  "auth/missing-configuration": "googleSignInConfigError",
+  "auth/app-not-authorized": "googleSignInConfigError",
+  "auth/invalid-api-key": "googleSignInConfigError",
+  "auth/network-error": "googleSignInNetworkError",
+  "auth/provider-not-initialized": "googleSignInPlayServicesError",
+  "auth/operation-not-allowed": "googleSignInBusy"
+});
+// A native DEVELOPER_ERROR means no Android OAuth client matches this package + signing
+// certificate. Credential Manager's empty chooser is different: it usually means no eligible
+// account/credential is on the device, which is recoverable without touching OAuth config.
+// The no-credential producer appends a sentence that recommends checking for an Android OAuth
+// client, so DEVELOPER_ERROR and the no-credential sentence are matched before that mention.
+const DEVELOPER_ERROR_MESSAGE = /developer_error/i;
+const NO_CREDENTIAL_MESSAGE = /no google account was offered/i;
+const OAUTH_CLIENT_MESSAGE = /android oauth client/i;
+
+/**
+ * Picks the user-facing message key for a failed Google sign-in. Never returns error text.
+ */
+export function googleSignInErrorMessageKey(error) {
+  const code = typeof error?.code === "string" ? error.code : "";
+  if (SIGN_IN_MESSAGE_KEYS[code]) return SIGN_IN_MESSAGE_KEYS[code];
+  const message = typeof error?.message === "string" ? error.message : "";
+  if (DEVELOPER_ERROR_MESSAGE.test(message)) return "googleSignInConfigError";
+  if (NO_CREDENTIAL_MESSAGE.test(message)) return "googleSignInNoAccount";
+  if (OAUTH_CLIENT_MESSAGE.test(message)) return "googleSignInConfigError";
+  if (/cancel/i.test(message)) return "googleSignInCancelled";
+  return "googleSignInError";
+}
+
 export function isGoogleSignInSupported() { return Capacitor.isNativePlatform(); }
 export function isGoogleSignInConfigured() { return CLIENT_ID.test(webClientId()); }
 export function isGoogleSignInEnabled(storage = localStorage) {
