@@ -10,6 +10,7 @@ on:
       - design/lopyra-yellow-black-direct
       - integration/lopyra-ui-auth
       - experiment/framework7-lopyra
+      - build/lopyra-debug-apk-2026-12-24
   workflow_dispatch:
 
 permissions:
