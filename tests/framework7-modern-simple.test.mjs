@@ -43,12 +43,30 @@ test("billing frequency is a segmented radiogroup backed by the existing hidden 
   assert.match(app, /\$\("cycleSegmented"\)\.addEventListener\("click"/);
 });
 
-test("toasts and confirm dialogs are Framework7 components, with no window.confirm left", () => {
-  assert.doesNotMatch(app, /window\.confirm\(/);
+test("toasts use Framework7 and confirm keeps a native fallback", () => {
   assert.match(app, /f7App\.toast\.show\(\{/);
   assert.match(app, /f7App\.dialog\.create\(\{/);
   assert.match(app, /destroyOnClose: true/);
-  assert.match(app, /function confirmAction\(\{ title, text, okText \}\)/);
+  assert.match(app, /function confirmAction\(\{ title, text, okText, returnFocus = document\.activeElement \}\)/);
+  assert.match(app, /if \(!f7App\) return Promise\.resolve\(window\.confirm\(text\)\);/);
+  assert.match(app, /text: escapeHtml\(text\)/);
+});
+
+test("nested confirmation dialogs own Escape, focus and ARIA", () => {
+  assert.match(app, /function enhanceDialogFocus\(dialog, \{ returnFocus, onCancel \}\)/);
+  assert.match(app, /setAttribute\("role", "alertdialog"\)/);
+  assert.match(app, /setAttribute\("aria-modal", "true"\)/);
+  assert.match(app, /setAttribute\("aria-labelledby", title\.id\)/);
+  assert.match(app, /event\.key === "Escape"/);
+  assert.match(app, /event\.stopImmediatePropagation\(\)/);
+  assert.match(app, /event\.key !== "Tab"/);
+  assert.match(app, /returnFocus\.focus\(\{ preventScroll: true \}\)/);
+});
+
+test("toast messages also announce through a persistent live region", () => {
+  assert.match(html, /<p id="liveStatus" class="visually-hidden" role="status" aria-live="polite" aria-atomic="true"><\/p>/);
+  assert.match(app, /\$\("liveStatus"\)\.textContent = message;/);
+  assert.match(html, /\.visually-hidden\{position:absolute!important/);
 });
 
 test("the sheet keeps keyboard, history and focus behaviour", () => {
@@ -60,12 +78,14 @@ test("the sheet keeps keyboard, history and focus behaviour", () => {
   assert.match(app, /restore\.focus\(\{ preventScroll: true \}\)/);
 });
 
-test("Framework7 dialog copy keeps an imported name literal in every locale", () => {
+test("native confirm copy stays readable while the F7 boundary escapes it", () => {
   const payload = '<img src=x onerror="window.__xss=1">';
   for (const locale of ["en", "ar", "fr", "es", "de", "pt"]) {
-    const output = deleteConfirmationText(payload, locale);
-    assert.ok(!output.includes("<img"), locale + ": " + output);
-    assert.ok(output.includes("&lt;img src=x onerror=&quot;window.__xss=1&quot;&gt;"), locale + ": " + output);
+    const raw = deleteConfirmationText(payload, locale);
+    assert.ok(raw.includes(payload), locale + ": " + raw);
+    const f7Text = escapeHtml(raw);
+    assert.ok(!f7Text.includes("<img"), locale + ": " + f7Text);
+    assert.ok(f7Text.includes("&lt;img src=x onerror=&quot;window.__xss=1&quot;&gt;"), locale + ": " + f7Text);
   }
   assert.equal(escapeHtml("&<>\"'"), "&amp;&lt;&gt;&quot;&#39;");
 });

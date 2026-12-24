@@ -307,24 +307,102 @@ function showToast(message) {
     showNotice(message);
     return;
   }
+  $("liveStatus").textContent = message;
   f7App.toast.show({ text: message, position: "bottom", horizontalPosition: "center", closeTimeout: 2600 });
 }
 
-function confirmAction({ title, text, okText }) {
-  if (!f7App) return Promise.resolve(false);
+function confirmAction({ title, text, okText, returnFocus = document.activeElement }) {
+  if (!f7App) return Promise.resolve(window.confirm(text));
   return new Promise((resolve) => {
-    f7App.dialog.create({
+    let settled = false;
+    let cleanup = () => {};
+    const finish = (value) => {
+      if (settled) return;
+      settled = true;
+      resolve(value);
+    };
+    const dialog = f7App.dialog.create({
       title,
-      text,
+      text: escapeHtml(text),
       cssClass: "lopyra-dialog",
       destroyOnClose: true,
+      closeOnEscape: false,
       buttons: [
-        { text: translate("cancel", locale), onClick: () => resolve(false) },
-        { text: okText, strong: true, onClick: () => resolve(true) }
+        { text: translate("cancel", locale), keyCodes: [27], onClick: () => finish(false) },
+        { text: okText, strong: true, onClick: () => finish(true) }
       ],
-      on: { closed: () => resolve(false) }
-    }).open();
+      on: { closed: () => { finish(false); cleanup(); } }
+    });
+    dialog.open();
+    cleanup = enhanceDialogFocus(dialog, {
+      returnFocus,
+      onCancel: () => { finish(false); dialog.close(); }
+    });
   });
+}
+
+function enhanceDialogFocus(dialog, { returnFocus, onCancel }) {
+  const root = dialog.el;
+  if (!root) return () => {};
+  const title = root.querySelector(".dialog-title");
+  const text = root.querySelector(".dialog-text");
+  if (title) {
+    if (!title.id) title.id = "lopyraDialogTitle";
+    root.setAttribute("aria-labelledby", title.id);
+  }
+  if (text) {
+    if (!text.id) text.id = "lopyraDialogText";
+    root.setAttribute("aria-describedby", text.id);
+  }
+  root.setAttribute("role", "alertdialog");
+  root.setAttribute("aria-modal", "true");
+  const focusable = () => [...root.querySelectorAll("button:not([disabled]),[href],input:not([disabled]),select:not([disabled]),textarea:not([disabled]),[tabindex]:not([tabindex='-1'])")];
+  const buttons = focusable();
+  buttons[0]?.setAttribute("id", "lopyraDialogCancel");
+  if (buttons.length > 1) buttons[buttons.length - 1].setAttribute("id", "lopyraDialogOk");
+  const focusCancel = () => {
+    if (!root.contains(document.activeElement)) buttons[0]?.focus({ preventScroll: true });
+  };
+  focusCancel();
+  setTimeout(focusCancel, 50);
+  dialog.once("opened", focusCancel);
+  const onKeyDown = (event) => {
+    if (event.key === "Escape") {
+      event.preventDefault();
+      event.stopPropagation();
+      event.stopImmediatePropagation();
+      onCancel();
+      return;
+    }
+    if (event.key !== "Tab") return;
+    const items = focusable();
+    if (!items.length) {
+      event.preventDefault();
+      return;
+    }
+    const first = items[0];
+    const last = items[items.length - 1];
+    if (!root.contains(document.activeElement)) {
+      event.preventDefault();
+      first.focus();
+    } else if (event.shiftKey && document.activeElement === first) {
+      event.preventDefault();
+      last.focus();
+    } else if (!event.shiftKey && document.activeElement === last) {
+      event.preventDefault();
+      first.focus();
+    }
+  };
+  document.addEventListener("keydown", onKeyDown, true);
+  let cleaned = false;
+  return () => {
+    if (cleaned) return;
+    cleaned = true;
+    document.removeEventListener("keydown", onKeyDown, true);
+    if (returnFocus && returnFocus.isConnected) {
+      setTimeout(() => returnFocus.focus({ preventScroll: true }), 0);
+    }
+  };
 }
 
 function syncCycleSegmented(value) {
@@ -1222,7 +1300,8 @@ $("deleteSubscription").addEventListener("click", async () => {
   const confirmed = await confirmAction({
     title: translate("deleteSubscription", locale),
     text: deleteConfirmationText(item.name, locale),
-    okText: translate("deleteAction", locale)
+    okText: translate("deleteAction", locale),
+    returnFocus: $("deleteSubscription")
   });
   if (!confirmed) return;
   try {
@@ -1367,7 +1446,8 @@ $("importBackupFile").addEventListener("change", async (event) => {
     const confirmed = await confirmAction({
       title: translate("backupTitle", locale),
       text: translate("backupConfirm", locale) + " (" + imported.length + ")",
-      okText: translate("backupImport", locale)
+      okText: translate("backupImport", locale),
+      returnFocus: $("chooseBackup")
     });
     if (!confirmed) return;
     // All records, budget and locale values were validated by parseBackupDocument
