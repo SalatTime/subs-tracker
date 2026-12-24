@@ -294,6 +294,7 @@ const MEASURE = String.raw`
     layout,
     calendar,
     viewportWidth,
+    viewportHeight: window.innerHeight,
     scrollWidth: scroller.scrollWidth,
     clientWidth: scroller.clientWidth,
     horizontalOverflow: scroller.scrollWidth > scroller.clientWidth + 1,
@@ -527,6 +528,8 @@ async function run() {
         await new Promise((resolve) => setTimeout(resolve, 100));
         report.calendarNav = report.calendarNav || [];
         report.calendarNav.push(await probeCalendarNavigation(client, sessionId, scenario));
+        await evaluate(client, sessionId, 'document.getElementById("calendarPanel").scrollIntoView({ block: "center", behavior: "instant" })');
+        await new Promise((resolve) => setTimeout(resolve, 250));
       }
       const measurements = await evaluate(client, sessionId, MEASURE);
       if (scenario.month && !scenario.dark) {
@@ -881,6 +884,9 @@ function summarize(report) {
           problems.push(where + ": calendar rects were not measured " + JSON.stringify({ grid: calendar.grid, panel: calendar.panel }));
         } else if (calendar.grid.bottom > calendar.panel.bottom + 1) {
           problems.push(where + ": calendar grid bottom " + calendar.grid.bottom + " exceeds card bottom " + calendar.panel.bottom);
+        }
+        if (calendar.panel.top < 0 || calendar.panel.bottom > m.viewportHeight) {
+          problems.push(where + ": calendar card is not fully inside the " + m.viewportHeight + "px viewport (" + calendar.panel.top + "–" + calendar.panel.bottom + ")");
         }
         if (calendar.weekdays.length !== 7) {
           problems.push(where + ": calendar has " + calendar.weekdays.length + " weekday headers (expected 7)");
