@@ -84,7 +84,7 @@ const fallbackTestNames = [
   "keepsFallbackForRecoverableLegacyFailures",
   "neverRetriesAfterUserCancellation"
 ];
-assert.equal((fallbackTests.match(/@Test\\b/g) || []).length, fallbackTestNames.length, "Unexpected Google auto-fallback test count.");
+assert.equal((fallbackTests.match(/@Test\b/g) || []).length, fallbackTestNames.length, "Unexpected Google auto-fallback test count.");
 for (const name of fallbackTestNames) assert.ok(fallbackTests.includes(name), "Google auto-fallback test missing " + name);
 assert.ok(patch.includes("GoogleAuthProviderAutoFallbackTest.java"), "Patch must include the native fallback policy tests.");
 const bytes=Buffer.from(patch,"utf8");
