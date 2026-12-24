@@ -1,7 +1,9 @@
 {
   "label": "f7-final",
-  "sha": "6aabec3",
-  "generatedAt": "2026-12-24T08:04:03.413Z",
+  "sha": "4f6d1b1",
+  "testedSha": "4f6d1b1",
+  "harnessSha": "180002d",
+  "generatedAt": "2026-12-24T08:23:26.082Z",
   "scenarioCount": 68,
   "passCount": 68,
   "failCount": 0,
@@ -221,78 +223,404 @@
         "locale": "en",
         "width": 360,
         "theme": "light",
+        "month": "2026-12",
         "weekRows": 6,
-        "gridBottom": 633,
+        "gridBottom": 632,
         "cardBottom": 679,
+        "panelTop": 242,
         "weekdayMaxOverflow": 0
       },
       {
         "locale": "en",
         "width": 360,
         "theme": "dark",
+        "month": "2026-12",
         "weekRows": 6,
-        "gridBottom": 633,
+        "gridBottom": 632,
         "cardBottom": 679,
+        "panelTop": 242,
         "weekdayMaxOverflow": 0
       },
       {
         "locale": "en",
         "width": 390,
         "theme": "light",
+        "month": "2026-12",
         "weekRows": 6,
         "gridBottom": 677,
         "cardBottom": 723,
+        "panelTop": 301,
         "weekdayMaxOverflow": 0
       },
       {
         "locale": "en",
         "width": 390,
         "theme": "dark",
+        "month": "2026-12",
         "weekRows": 6,
         "gridBottom": 677,
         "cardBottom": 723,
+        "panelTop": 301,
         "weekdayMaxOverflow": 0
       },
       {
         "locale": "ar",
         "width": 360,
         "theme": "light",
+        "month": "2026-12",
         "weekRows": 6,
         "gridBottom": 633,
         "cardBottom": 679,
+        "panelTop": 257,
         "weekdayMaxOverflow": 0
       },
       {
         "locale": "ar",
         "width": 360,
         "theme": "dark",
+        "month": "2026-12",
         "weekRows": 6,
         "gridBottom": 633,
         "cardBottom": 679,
+        "panelTop": 257,
         "weekdayMaxOverflow": 0
       },
       {
         "locale": "ar",
         "width": 390,
         "theme": "light",
+        "month": "2026-12",
         "weekRows": 6,
         "gridBottom": 677,
         "cardBottom": 723,
+        "panelTop": 301,
         "weekdayMaxOverflow": 0
       },
       {
         "locale": "ar",
         "width": 390,
         "theme": "dark",
+        "month": "2026-12",
         "weekRows": 6,
         "gridBottom": 677,
         "cardBottom": 723,
+        "panelTop": 301,
         "weekdayMaxOverflow": 0
       }
     ],
+    "calendarNav": [
+      {
+        "locale": "en",
+        "width": 360,
+        "theme": "light",
+        "before": "2026-12",
+        "afterNext": "2027-01",
+        "afterPrev": "2026-12",
+        "labelPosition": "static",
+        "labelWidth": 156,
+        "labelHeight": 59,
+        "nextHit": true,
+        "prevHit": true,
+        "nextTextChanged": true,
+        "prevTextRestored": true
+      },
+      {
+        "locale": "en",
+        "width": 360,
+        "theme": "dark",
+        "before": "2026-12",
+        "afterNext": "2027-01",
+        "afterPrev": "2026-12",
+        "labelPosition": "static",
+        "labelWidth": 156,
+        "labelHeight": 59,
+        "nextHit": true,
+        "prevHit": true,
+        "nextTextChanged": true,
+        "prevTextRestored": true
+      },
+      {
+        "locale": "en",
+        "width": 390,
+        "theme": "light",
+        "before": "2026-12",
+        "afterNext": "2027-01",
+        "afterPrev": "2026-12",
+        "labelPosition": "static",
+        "labelWidth": 178,
+        "labelHeight": 29,
+        "nextHit": true,
+        "prevHit": true,
+        "nextTextChanged": true,
+        "prevTextRestored": true
+      },
+      {
+        "locale": "en",
+        "width": 390,
+        "theme": "dark",
+        "before": "2026-12",
+        "afterNext": "2027-01",
+        "afterPrev": "2026-12",
+        "labelPosition": "static",
+        "labelWidth": 178,
+        "labelHeight": 29,
+        "nextHit": true,
+        "prevHit": true,
+        "nextTextChanged": true,
+        "prevTextRestored": true
+      },
+      {
+        "locale": "ar",
+        "width": 360,
+        "theme": "light",
+        "before": "2026-12",
+        "afterNext": "2027-01",
+        "afterPrev": "2026-12",
+        "labelPosition": "static",
+        "labelWidth": 156,
+        "labelHeight": 29,
+        "nextHit": true,
+        "prevHit": true,
+        "nextTextChanged": true,
+        "prevTextRestored": true
+      },
+      {
+        "locale": "ar",
+        "width": 360,
+        "theme": "dark",
+        "before": "2026-12",
+        "afterNext": "2027-01",
+        "afterPrev": "2026-12",
+        "labelPosition": "static",
+        "labelWidth": 156,
+        "labelHeight": 29,
+        "nextHit": true,
+        "prevHit": true,
+        "nextTextChanged": true,
+        "prevTextRestored": true
+      },
+      {
+        "locale": "ar",
+        "width": 390,
+        "theme": "light",
+        "before": "2026-12",
+        "afterNext": "2027-01",
+        "afterPrev": "2026-12",
+        "labelPosition": "static",
+        "labelWidth": 178,
+        "labelHeight": 29,
+        "nextHit": true,
+        "prevHit": true,
+        "nextTextChanged": true,
+        "prevTextRestored": true
+      },
+      {
+        "locale": "ar",
+        "width": 390,
+        "theme": "dark",
+        "before": "2026-12",
+        "afterNext": "2027-01",
+        "afterPrev": "2026-12",
+        "labelPosition": "static",
+        "labelWidth": 178,
+        "labelHeight": 29,
+        "nextHit": true,
+        "prevHit": true,
+        "nextTextChanged": true,
+        "prevTextRestored": true
+      }
+    ],
+    "weekdayAx": {
+      "en": {
+        "locale": "en",
+        "dom": [
+          {
+            "text": "Mon",
+            "ariaLabel": "Monday",
+            "title": "Monday",
+            "role": "columnheader"
+          },
+          {
+            "text": "Tue",
+            "ariaLabel": "Tuesday",
+            "title": "Tuesday",
+            "role": "columnheader"
+          },
+          {
+            "text": "Wed",
+            "ariaLabel": "Wednesday",
+            "title": "Wednesday",
+            "role": "columnheader"
+          },
+          {
+            "text": "Thu",
+            "ariaLabel": "Thursday",
+            "title": "Thursday",
+            "role": "columnheader"
+          },
+          {
+            "text": "Fri",
+            "ariaLabel": "Friday",
+            "title": "Friday",
+            "role": "columnheader"
+          },
+          {
+            "text": "Sat",
+            "ariaLabel": "Saturday",
+            "title": "Saturday",
+            "role": "columnheader"
+          },
+          {
+            "text": "Sun",
+            "ariaLabel": "Sunday",
+            "title": "Sunday",
+            "role": "columnheader"
+          }
+        ],
+        "headers": [
+          {
+            "name": "Monday",
+            "description": "Monday",
+            "ignored": false
+          },
+          {
+            "name": "Tuesday",
+            "description": "Tuesday",
+            "ignored": false
+          },
+          {
+            "name": "Wednesday",
+            "description": "Wednesday",
+            "ignored": false
+          },
+          {
+            "name": "Thursday",
+            "description": "Thursday",
+            "ignored": false
+          },
+          {
+            "name": "Friday",
+            "description": "Friday",
+            "ignored": false
+          },
+          {
+            "name": "Saturday",
+            "description": "Saturday",
+            "ignored": false
+          },
+          {
+            "name": "Sunday",
+            "description": "Sunday",
+            "ignored": false
+          }
+        ],
+        "expected": [
+          "Monday",
+          "Tuesday",
+          "Wednesday",
+          "Thursday",
+          "Friday",
+          "Saturday",
+          "Sunday"
+        ]
+      },
+      "ar": {
+        "locale": "ar",
+        "dom": [
+          {
+            "text": "إثن",
+            "ariaLabel": "الاثنين",
+            "title": "الاثنين",
+            "role": "columnheader"
+          },
+          {
+            "text": "ثلا",
+            "ariaLabel": "الثلاثاء",
+            "title": "الثلاثاء",
+            "role": "columnheader"
+          },
+          {
+            "text": "أرب",
+            "ariaLabel": "الأربعاء",
+            "title": "الأربعاء",
+            "role": "columnheader"
+          },
+          {
+            "text": "خمي",
+            "ariaLabel": "الخميس",
+            "title": "الخميس",
+            "role": "columnheader"
+          },
+          {
+            "text": "جمع",
+            "ariaLabel": "الجمعة",
+            "title": "الجمعة",
+            "role": "columnheader"
+          },
+          {
+            "text": "سبت",
+            "ariaLabel": "السبت",
+            "title": "السبت",
+            "role": "columnheader"
+          },
+          {
+            "text": "أحد",
+            "ariaLabel": "الأحد",
+            "title": "الأحد",
+            "role": "columnheader"
+          }
+        ],
+        "headers": [
+          {
+            "name": "الاثنين",
+            "description": "الاثنين",
+            "ignored": false
+          },
+          {
+            "name": "الثلاثاء",
+            "description": "الثلاثاء",
+            "ignored": false
+          },
+          {
+            "name": "الأربعاء",
+            "description": "الأربعاء",
+            "ignored": false
+          },
+          {
+            "name": "الخميس",
+            "description": "الخميس",
+            "ignored": false
+          },
+          {
+            "name": "الجمعة",
+            "description": "الجمعة",
+            "ignored": false
+          },
+          {
+            "name": "السبت",
+            "description": "السبت",
+            "ignored": false
+          },
+          {
+            "name": "الأحد",
+            "description": "الأحد",
+            "ignored": false
+          }
+        ],
+        "expected": [
+          "الاثنين",
+          "الثلاثاء",
+          "الأربعاء",
+          "الخميس",
+          "الجمعة",
+          "السبت",
+          "الأحد"
+        ]
+      }
+    },
     "offline": {
       "installed": true,
-      "scope": "http://127.0.0.1:40709/",
+      "scope": "http://127.0.0.1:44037/",
       "state": "activated",
       "controlled": true,
       "rendered": {
@@ -306,16 +634,16 @@
   },
   "report": "docs/design/evidence/framework7-modern-simple/f7-final-qa-report.json",
   "contactSheet": "docs/design/evidence/framework7-modern-simple/f7-final-contact-sheet.png",
-  "testedSha": "6aabec3",
   "gates": {
     "npm ci": "exit 0",
-    "npm test": "291 passed / 0 failed",
+    "npm test": "293 passed / 0 failed",
     "npm run build:web": "exit 0",
     "npm audit --package-lock-only --audit-level=high": "0 vulnerabilities",
     "node scripts/a11y-audit.mjs": "44 PASS / 0 FAIL",
     "node scripts/verify-auth-plugin-patch.mjs": "exit 0",
     "syntax checks": "src/app.mjs, src/ui/*.mjs, scripts/visual-qa.mjs exit 0",
     "node scripts/visual-qa.mjs": "68/68 scenarios passed, 0 problems, 71 screenshots",
+    "calendar navigation": "8/8 real next/prev clicks changed 2026-12 -> 2027-01 and restored",
     "PWA precache": "all sw.js precache URLs exist in www/, including generated app.css and icon-192/512.png"
   }
 }
