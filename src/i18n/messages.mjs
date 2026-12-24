@@ -137,7 +137,7 @@ const MESSAGES = Object.freeze({
     googleSignInCancel: "Cancel sign-in",
     googleSignInAbandoned: "Sign-in was cancelled. You can continue without an account.",
 backupTitle: "Backup & restore",
-    backupDescription: "This manual backup copy includes subscriptions, budget and language only. Reminder settings, reminder schedules, Android permissions and your Google profile/sign-in are not included. Lopyra does not upload it.",
+    backupDescription: "Export a manual copy containing subscriptions, budget and language only. It does not include reminder settings or schedules, Android permissions, or your Google profile/sign-in. Lopyra does not upload this file.",
     backupExport: "Export backup",
     backupImport: "Import backup",
     backupExported: "Export complete. Keep the file somewhere safe.",
