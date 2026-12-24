@@ -19,7 +19,7 @@ import {
 import {
   getGoogleProfile, isGoogleSignInConfigured, isGoogleSignInSupported, isGoogleSignInEnabled,
   createGoogleAuthDiagnosticReport, signInWithGoogle, signOutWithGoogle, abandonGoogleSignIn,
-  setGoogleSignInEnabled, GOOGLE_SIGN_IN_DISABLED_KEY
+  setGoogleSignInEnabled, googleSignInErrorMessageKey, GOOGLE_SIGN_IN_DISABLED_KEY
 } from "./platform/google-auth.mjs";
 import { initFramework7Shell } from "./ui/framework7-shell.mjs";
 
@@ -398,12 +398,7 @@ async function connectGoogleAccount(button, statusNode, fromWelcome = false) {
     }
   } catch (error) {
     if (!isCurrent()) return;
-    const reason = String(error?.code || error?.message || error);
-    const message = translate(
-      reason === "GOOGLE_SIGN_IN_ABANDONED" ? "googleSignInAbandoned"
-        : /cancel/i.test(reason) ? "googleSignInCancelled" : "googleSignInError",
-      locale
-    );
+    const message = translate(googleSignInErrorMessageKey(error), locale);
     statusNode.textContent = message;
     renderGoogleAccount(message);
     $("googleCopyDiagnosticReport").hidden = false;

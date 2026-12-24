@@ -55,6 +55,9 @@ test("problem report is allow-listed and omits tokens, email, user ID and OAuth 
   assert.equal(parsed.device_model, "SM-A155M");
   assert.equal(parsed.correlation_id, correlationId);
   assert.equal(parsed.ci_apk_signing_sha1, "AA:BB:CC:DD:EE:FF:00:11:22:33:44:55:66:77:88:99:AA:BB:CC:DD");
+  assert.equal(parsed.ci_apk_signing_sha1_status, "embedded");
+  assert.match(parsed.android_oauth_client_requirement, /Android OAuth client/);
+  assert.match(parsed.android_oauth_client_requirement, /SHA-1\/SHA-256/);
   assert.equal(parsed.oauth_configuration, "configured");
   for (const secret of [
     "secret-token-should-never-appear", "another-secret-token", "private.person@example.com",
@@ -65,6 +68,12 @@ test("problem report is allow-listed and omits tokens, email, user ID and OAuth 
     error_code: "private-user-identifier-12345"
   });
   assert.equal("error_code" in unsafeEvent, false);
+});
+
+test("the report marks a missing APK signing fingerprint as not-embedded", () => {
+  const parsed = JSON.parse(buildAuthDiagnosticReport({ platform: "android", signingSha1: "unavailable" }));
+  assert.equal(parsed.ci_apk_signing_sha1, "unavailable");
+  assert.equal(parsed.ci_apk_signing_sha1_status, "not-embedded");
 });
 
 test("bounded JS diagnostic ring keeps only the latest 60 records", () => {
