@@ -65,7 +65,7 @@ test("application source does not open its own network connections", async () =>
 
 test("backup export warns in every language about data and settings it does not include", async () => {
   const html = await readFile(path.join(root, "index.html"), "utf8");
-  const fallback = html.match(/<p id="backupDescription"[^>]*>([\\s\\S]*?)<\\/p>/)?.[1] || "";
+  const fallback = html.match(/<p id="backupDescription"[^>]*>([\s\S]*?)<\/p>/)?.[1] || "";
   assert.match(fallback, /subscriptions/i);
   assert.match(fallback, /budget/i);
   assert.match(fallback, /language/i);
