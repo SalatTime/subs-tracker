@@ -396,12 +396,12 @@ function enhanceDialogFocus(dialog, { returnFocus, onCancel }) {
       first.focus();
     }
   };
-  document.addEventListener("keydown", onKeyDown, true);
+  window.addEventListener("keydown", onKeyDown, true);
   let cleaned = false;
   return (confirmed = false) => {
     if (cleaned) return;
     cleaned = true;
-    document.removeEventListener("keydown", onKeyDown, true);
+    window.removeEventListener("keydown", onKeyDown, true);
     const target = resolveReturnFocus(returnFocus, confirmed);
     if (target && target.isConnected) {
       setTimeout(() => target.focus({ preventScroll: true }), 0);

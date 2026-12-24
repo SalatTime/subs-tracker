@@ -688,7 +688,10 @@ async function run() {
 
 function summarize(report) {
   const problems = [];
+  let passCount = 0;
+  let failCount = 0;
   for (const scenario of report.scenarios) {
+    const before = problems.length;
     const m = scenario.measurements;
     const where = scenario.destination + (scenario.empty ? "-empty" : "") + (scenario.open ? "-open" : "") + "/" + scenario.locale + "/" + scenario.width + (scenario.dark ? "/dark" : "/light");
     if (m.horizontalOverflow) problems.push(where + ": horizontal overflow " + m.scrollWidth + ">" + m.clientWidth);
@@ -706,6 +709,8 @@ function summarize(report) {
         problems.push(where + ": settings affordance is not a 44px target");
       }
     }
+    if (problems.length === before) passCount += 1;
+    else failCount += 1;
   }
   if (report.keyboard) {
     if (!report.keyboard.fieldVisible) problems.push("keyboard: focused field leaves the visual viewport");
@@ -786,12 +791,21 @@ function summarize(report) {
       if (report.liveRegion[key] !== text) problems.push("live region (" + name + "): got " + JSON.stringify(report.liveRegion[key]));
     }
   }
-  return { problemCount: problems.length, problems, screenshotCount: report.screenshots.length };
+  return {
+    scenarioCount: report.scenarios.length,
+    passCount,
+    failCount,
+    screenshotCount: report.screenshots.length,
+    problemCount: problems.length,
+    passed: problems.length === 0,
+    problems
+  };
 }
 
 function printReport(report, reportFile) {
   console.log("Lopyra visual QA (" + report.label + ")");
   console.log("Screenshots: " + report.screenshots.length + " → " + path.dirname(reportFile));
+  console.log("Scenarios: " + report.summary.passCount + " passed, " + report.summary.failCount + " failed, " + report.summary.problemCount + " problems");
   for (const scenario of report.scenarios) {
     const m = scenario.measurements;
     const where = (scenario.destination + (scenario.empty ? "-empty" : "") + (scenario.open ? "-open" : "")).padEnd(20) + " " + scenario.locale + " " + scenario.width + (scenario.dark ? " dark " : "      ");
