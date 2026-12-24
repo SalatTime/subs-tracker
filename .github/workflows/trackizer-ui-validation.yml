@@ -1,0 +1,103 @@
+name: Lopyra Trackizer UI validation and debug APK
+
+on:
+  push:
+    branches:
+      - design/lopyra-trackizer-experience
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  validate-and-build:
+    name: Validate UI and build testing-only APK
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js 24
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+
+      - name: Set up Java 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - name: Install dependencies
+        run: npm install --no-audit --no-fund
+
+      - name: Run app tests
+        run: npm test
+
+      - name: Check JavaScript and Python syntax
+        run: |
+          node --check src/app.mjs
+          node --check scripts/build-web.mjs
+          python3 -m py_compile scripts/patch-android-manifest.py scripts/patch-android-icons.py scripts/patch-android-theme.py
+
+      - name: Build offline web app
+        run: npm run build:web
+
+      - name: Generate local app icon assets
+        run: node scripts/make-icons.mjs
+
+      - name: Install Android SDK packages
+        shell: bash
+        run: |
+          echo "ANDROID_HOME=$ANDROID_HOME"
+          SDKMANAGER="$(find "$ANDROID_HOME/cmdline-tools" -type f -name sdkmanager | head -n 1)"
+          if [ -z "$SDKMANAGER" ]; then
+            echo "Android SDK command-line tools were not found on the standard runner."
+            exit 1
+          fi
+          set +o pipefail
+          yes | "$SDKMANAGER" --licenses
+          set -o pipefail
+          "$SDKMANAGER" --install "platform-tools" "platforms;android-36" "build-tools;36.0.0"
+
+      - name: Add Android platform
+        run: npx cap add android
+
+      - name: Generate black-background Android launcher and splash assets
+        run: npx @capacitor/assets generate --android --iconBackgroundColor '#0b0b09' --splashBackgroundColor '#0b0b09'
+
+      - name: Sync Capacitor Android project
+        run: npx cap sync android
+
+      - name: Apply local-only Android manifest settings
+        run: python3 scripts/patch-android-manifest.py android/app/src/main/AndroidManifest.xml
+
+      - name: Apply Android themed monochrome icon
+        run: python3 scripts/patch-android-icons.py android/app/src/main/res
+
+      - name: Apply Lopyra Android system bar colors
+        run: python3 scripts/patch-android-theme.py android/app/src/main/res/values/styles.xml
+
+      - name: Build testing-only Debug APK
+        run: |
+          cd android
+          ./gradlew --no-daemon assembleDebug
+
+      - name: Verify Debug APK and calculate checksum
+        shell: bash
+        run: |
+          APK="android/app/build/outputs/apk/debug/app-debug.apk"
+          test -s "$APK"
+          "$ANDROID_HOME/build-tools/36.0.0/apksigner" verify --verbose "$APK"
+          sha256sum "$APK" | tee android/app/build/outputs/apk/debug/SHA256SUMS.txt
+
+      - name: Upload testing-only Debug APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: lopyra-trackizer-debug-apk-testing-only
+          path: |
+            android/app/build/outputs/apk/debug/app-debug.apk
+            android/app/build/outputs/apk/debug/SHA256SUMS.txt
+          if-no-files-found: error
+          retention-days: 1

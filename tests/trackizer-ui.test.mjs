@@ -44,3 +44,19 @@ test("no external assets or font services were introduced", () => {
   assert.doesNotMatch(html, /https?:\/\/[^"']*(fonts\.googleapis|fonts\.gstatic|cdn\.)/i);
   assert.doesNotMatch(css, /@import\s+url|fonts\.googleapis|fonts\.gstatic|cdnjs|unpkg|jsdelivr/i);
 });
+
+const manifest = JSON.parse(await readFile(new URL("../manifest.webmanifest", import.meta.url), "utf8"));
+const iconBuilder = await readFile(new URL("../scripts/make-icons.mjs", import.meta.url), "utf8");
+const androidTheme = await readFile(new URL("../scripts/patch-android-theme.py", import.meta.url), "utf8");
+
+test("PWA theme and background colors match the new black interface", () => {
+  assert.equal(manifest.theme_color, "#0b0b09");
+  assert.equal(manifest.background_color, "#0b0b09");
+  assert.match(iconBuilder, /const brandDeep = "#0b0b09"/);
+  assert.match(iconBuilder, /manifest\.background_color = brandDeep/);
+});
+
+test("Android status and navigation bars use the black interface background", () => {
+  assert.match(androidTheme, /android:statusBarColor.*#0b0b09/);
+  assert.match(androidTheme, /android:navigationBarColor.*#0b0b09/);
+});
