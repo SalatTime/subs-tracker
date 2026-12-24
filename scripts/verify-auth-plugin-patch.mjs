@@ -21,7 +21,6 @@ const factory=await read("android/src/main/java/com/aoneahsan/capacitor_auth_man
 const tests=await read("android/src/test/java/com/aoneahsan/capacitor_auth_manager/SignInRequestRegistryTest.java");
 const pluginTests=await read("android/src/test/java/com/aoneahsan/capacitor_auth_manager/CapacitorAuthManagerPluginThreadTest.java");
 const abandonTests=await read("android/src/test/java/com/aoneahsan/capacitor_auth_manager/CapacitorAuthManagerPluginAbandonTest.java");
-const fallbackTests=await read("android/src/test/java/com/aoneahsan/capacitor_auth_manager/GoogleAuthProviderAutoFallbackTest.java");
 const lifecycleTests=await read("android/src/test/java/com/aoneahsan/capacitor_auth_manager/LifecycleInterleavingTest.java");
 const pluginGradle=await read("android/build.gradle");
 for(const m of ['private static final String DIAGNOSTIC_TAG = "LopyraAuthNative";',"private static final SignInRequestRegistry signInRegistry","nativeAttemptToken","runOnMainThread","consumeLegacyActivityResultWithReceipt","legacyResultConsumedTestHook","protected Bundle saveInstanceState()","protected void restoreState(Bundle state)","protected void handleOnDestroy()",'"auth/busy"','"auth/abandoned"','"auth/activity-destroyed"']) assert.ok(plugin.includes(m),"Plugin.java missing "+m);
@@ -46,7 +45,10 @@ const expectedTests = [
   "concurrentAdmissionAllowsExactlyOneWinner",
   "restoredLegacyQuarantineRejectsRepeatedAbandonAndStaysBlocked",
   "concurrentAbandonAndLegacyResultReleaseExactlyOnce",
-  "destroyAfterLegacyResultButBeforeSettlementRejectsOnceAndClearsState"
+  "destroyAfterLegacyResultButBeforeSettlementRejectsOnceAndClearsState",
+  "doesNotOpenAnotherPickerAfterAndroidOAuthConfigurationError",
+  "keepsFallbackForRecoverableLegacyFailures",
+  "neverRetriesAfterUserCancellation"
 ];
 assert.equal((tests.match(/@Test\b/g) || []).length, expectedTests.length, "Unexpected JUnit test count.");
 for (const name of expectedTests) {
@@ -79,16 +81,10 @@ for (const name of abandonTestNames) assert.ok(abandonTests.includes(name), "Plu
 assert.ok(abandonTests.includes("plugin.abandonSignIn(abandonCall)"), "Tests must use the real abandonSignIn plugin entry point.");
 assert.ok(abandonTests.includes("mockStatic(CredentialManager.class)"), "Tests must use a fake CredentialManager.");
 assert.ok(abandonTests.includes("NoCredentialException.class"), "Tests must cover the no-credential callback fallback boundary.");
-const fallbackTestNames = [
-  "doesNotOpenAnotherPickerAfterAndroidOAuthConfigurationError",
-  "keepsFallbackForRecoverableLegacyFailures",
-  "neverRetriesAfterUserCancellation"
-];
-assert.equal((fallbackTests.match(/@Test\b/g) || []).length, fallbackTestNames.length, "Unexpected Google auto-fallback test count.");
-for (const name of fallbackTestNames) assert.ok(fallbackTests.includes(name), "Google auto-fallback test missing " + name);
-assert.ok(patch.includes("GoogleAuthProviderAutoFallbackTest.java"), "Patch must include the native fallback policy tests.");
+assert.ok(tests.includes("doesNotOpenAnotherPickerAfterAndroidOAuthConfigurationError"));
+assert.ok(google.includes("shouldFallbackToCredentialManager"));
 const bytes=Buffer.from(patch,"utf8");
 const sha=createHash("sha1").update(`blob ${bytes.length}\0`).update(bytes).digest("hex");
-assert.equal(sha,"b72d4734458e490c9c0e2f9342bc9542325b1035","The checked-in native auth patch differs from the reviewed patch.");
+assert.equal(sha,"e12d45bd3d6dd5eebb7f641c4ed5afd2c2eebc37","The checked-in native auth patch differs from the reviewed patch.");
 const ph=createHash("sha256").update(plugin,"utf8").digest("hex"),rh=createHash("sha256").update(registry,"utf8").digest("hex");
 console.log(`Verified capacitor-auth-manager@3.2.2 native registry; patch_git_blob_sha1=${sha}; plugin_java_sha256=${ph}; registry_java_sha256=${rh}`);
