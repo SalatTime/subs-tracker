@@ -20,7 +20,10 @@ test("native auth codes map to the actionable message the user needs", () => {
     [GOOGLE_SIGN_IN_ABANDONED, "googleSignInAbandoned"],
     [GOOGLE_SIGN_IN_BUSY, "googleSignInBusy"],
     ["auth/user-cancelled", "googleSignInCancelled"],
+    ["auth/popup-closed-by-user", "googleSignInCancelled"],
     ["auth/missing-configuration", "googleSignInConfigError"],
+    ["auth/app-not-authorized", "googleSignInConfigError"],
+    ["auth/invalid-api-key", "googleSignInConfigError"],
     ["auth/network-error", "googleSignInNetworkError"],
     ["auth/provider-not-initialized", "googleSignInPlayServicesError"],
     ["auth/operation-not-allowed", "googleSignInBusy"]
