@@ -1,6 +1,6 @@
 {
   "label": "f7-final",
-  "generatedAt": "2026-12-24T08:23:26.082Z",
+  "generatedAt": "2026-12-24T10:59:18.394Z",
   "scenarios": [
     {
       "locale": "en",
@@ -352,15 +352,15 @@
             "left": 31,
             "right": 329,
             "top": 1035,
-            "bottom": 1472,
+            "bottom": 1457,
             "width": 298,
-            "height": 437
+            "height": 422
           },
           "grid": {
             "left": 48,
             "right": 312,
-            "top": 1146,
-            "bottom": 1425,
+            "top": 1132,
+            "bottom": 1411,
             "width": 264,
             "height": 279
           },
@@ -1401,15 +1401,15 @@
             "left": 31,
             "right": 329,
             "top": 1035,
-            "bottom": 1472,
+            "bottom": 1457,
             "width": 298,
-            "height": 437
+            "height": 422
           },
           "grid": {
             "left": 48,
             "right": 312,
-            "top": 1146,
-            "bottom": 1425,
+            "top": 1132,
+            "bottom": 1411,
             "width": 264,
             "height": 279
           },
@@ -10257,42 +10257,42 @@
           "masthead": {
             "left": 0,
             "right": 360,
-            "top": -793,
-            "bottom": -725,
+            "top": -778,
+            "bottom": -710,
             "width": 360,
             "height": 68
           },
           "mastheadInner": {
             "left": 0,
             "right": 360,
-            "top": -793,
-            "bottom": -725,
+            "top": -778,
+            "bottom": -710,
             "width": 360,
             "height": 68
           },
           "brand": {
             "left": 14,
             "right": 152,
-            "top": -778,
-            "bottom": -740,
+            "top": -763,
+            "bottom": -725,
             "width": 138,
             "height": 38
           },
           "settings": {
             "left": 235,
             "right": 346,
-            "top": -781,
-            "bottom": -737,
+            "top": -766,
+            "bottom": -722,
             "width": 111,
             "height": 44
           },
           "main": {
             "left": 0,
             "right": 360,
-            "top": -725,
+            "top": -710,
             "bottom": 800,
             "width": 360,
-            "height": 1525
+            "height": 1510
           }
         },
         "calendar": {
@@ -10300,16 +10300,16 @@
           "panel": {
             "left": 31,
             "right": 329,
-            "top": 242,
+            "top": 257,
             "bottom": 679,
             "width": 298,
-            "height": 437
+            "height": 422
           },
           "grid": {
             "left": 48,
             "right": 312,
-            "top": 353,
-            "bottom": 632,
+            "top": 354,
+            "bottom": 633,
             "width": 264,
             "height": 279
           },
@@ -10404,7 +10404,7 @@
         "settingsButton": {
           "width": 111,
           "height": 44,
-          "top": -781
+          "top": -766
         },
         "nav": {
           "top": 724,
@@ -10525,42 +10525,42 @@
           "masthead": {
             "left": 0,
             "right": 360,
-            "top": -793,
-            "bottom": -725,
+            "top": -778,
+            "bottom": -710,
             "width": 360,
             "height": 68
           },
           "mastheadInner": {
             "left": 0,
             "right": 360,
-            "top": -793,
-            "bottom": -725,
+            "top": -778,
+            "bottom": -710,
             "width": 360,
             "height": 68
           },
           "brand": {
             "left": 14,
             "right": 152,
-            "top": -778,
-            "bottom": -740,
+            "top": -763,
+            "bottom": -725,
             "width": 138,
             "height": 38
           },
           "settings": {
             "left": 235,
             "right": 346,
-            "top": -781,
-            "bottom": -737,
+            "top": -766,
+            "bottom": -722,
             "width": 111,
             "height": 44
           },
           "main": {
             "left": 0,
             "right": 360,
-            "top": -725,
+            "top": -710,
             "bottom": 800,
             "width": 360,
-            "height": 1525
+            "height": 1510
           }
         },
         "calendar": {
@@ -10568,16 +10568,16 @@
           "panel": {
             "left": 31,
             "right": 329,
-            "top": 242,
+            "top": 257,
             "bottom": 679,
             "width": 298,
-            "height": 437
+            "height": 422
           },
           "grid": {
             "left": 48,
             "right": 312,
-            "top": 353,
-            "bottom": 632,
+            "top": 354,
+            "bottom": 633,
             "width": 264,
             "height": 279
           },
@@ -10672,7 +10672,7 @@
         "settingsButton": {
           "width": 111,
           "height": 44,
-          "top": -781
+          "top": -766
         },
         "nav": {
           "top": 724,
@@ -12473,27 +12473,39 @@
           "id": "calendarMonthLabel",
           "text": "December 2026",
           "position": "static",
-          "pointerEvents": "auto"
+          "pointerEvents": "auto",
+          "fontSize": "16px",
+          "lineCount": 1
         },
         "labelRect": {
-          "top": 259,
-          "bottom": 318,
+          "top": 284,
+          "bottom": 308,
           "width": 156,
-          "height": 59
+          "height": 25,
+          "left": 102,
+          "right": 258
         },
         "panelRect": {
-          "top": 242,
+          "top": 257,
           "bottom": 679,
           "width": 298,
-          "height": 437
+          "height": 422
         },
         "nextRect": {
           "x": 290,
-          "y": 288.40625
+          "y": 295.96875
         },
         "prevRect": {
           "x": 70,
-          "y": 288.40625
+          "y": 295.96875
+        },
+        "nextBox": {
+          "left": 268,
+          "right": 312
+        },
+        "prevBox": {
+          "left": 48,
+          "right": 92
         },
         "nextHit": {
           "tag": "BUTTON",
@@ -12512,13 +12524,17 @@
           "id": "calendarMonthLabel",
           "text": "January 2027",
           "position": "static",
-          "pointerEvents": "auto"
+          "pointerEvents": "auto",
+          "fontSize": "16px",
+          "lineCount": 1
         },
         "labelRect": {
-          "top": 281,
-          "bottom": 311,
+          "top": 284,
+          "bottom": 308,
           "width": 156,
-          "height": 29
+          "height": 25,
+          "left": 102,
+          "right": 258
         },
         "panelRect": {
           "top": 257,
@@ -12533,6 +12549,14 @@
         "prevRect": {
           "x": 70,
           "y": 295.96875
+        },
+        "nextBox": {
+          "left": 268,
+          "right": 312
+        },
+        "prevBox": {
+          "left": 48,
+          "right": 92
         },
         "nextHit": {
           "tag": "BUTTON",
@@ -12551,27 +12575,39 @@
           "id": "calendarMonthLabel",
           "text": "December 2026",
           "position": "static",
-          "pointerEvents": "auto"
+          "pointerEvents": "auto",
+          "fontSize": "16px",
+          "lineCount": 1
         },
         "labelRect": {
-          "top": 274,
-          "bottom": 333,
+          "top": 284,
+          "bottom": 308,
           "width": 156,
-          "height": 59
+          "height": 25,
+          "left": 102,
+          "right": 258
         },
         "panelRect": {
           "top": 257,
-          "bottom": 694,
+          "bottom": 679,
           "width": 298,
-          "height": 437
+          "height": 422
         },
         "nextRect": {
           "x": 290,
-          "y": 303.40625
+          "y": 295.96875
         },
         "prevRect": {
           "x": 70,
-          "y": 303.40625
+          "y": 295.96875
+        },
+        "nextBox": {
+          "left": 268,
+          "right": 312
+        },
+        "prevBox": {
+          "left": 48,
+          "right": 92
         },
         "nextHit": {
           "tag": "BUTTON",
@@ -12597,27 +12633,39 @@
           "id": "calendarMonthLabel",
           "text": "December 2026",
           "position": "static",
-          "pointerEvents": "auto"
+          "pointerEvents": "auto",
+          "fontSize": "16px",
+          "lineCount": 1
         },
         "labelRect": {
-          "top": 259,
-          "bottom": 318,
+          "top": 284,
+          "bottom": 308,
           "width": 156,
-          "height": 59
+          "height": 25,
+          "left": 102,
+          "right": 258
         },
         "panelRect": {
-          "top": 242,
+          "top": 257,
           "bottom": 679,
           "width": 298,
-          "height": 437
+          "height": 422
         },
         "nextRect": {
           "x": 290,
-          "y": 288.40625
+          "y": 295.96875
         },
         "prevRect": {
           "x": 70,
-          "y": 288.40625
+          "y": 295.96875
+        },
+        "nextBox": {
+          "left": 268,
+          "right": 312
+        },
+        "prevBox": {
+          "left": 48,
+          "right": 92
         },
         "nextHit": {
           "tag": "BUTTON",
@@ -12636,13 +12684,17 @@
           "id": "calendarMonthLabel",
           "text": "January 2027",
           "position": "static",
-          "pointerEvents": "auto"
+          "pointerEvents": "auto",
+          "fontSize": "16px",
+          "lineCount": 1
         },
         "labelRect": {
-          "top": 281,
-          "bottom": 311,
+          "top": 284,
+          "bottom": 308,
           "width": 156,
-          "height": 29
+          "height": 25,
+          "left": 102,
+          "right": 258
         },
         "panelRect": {
           "top": 257,
@@ -12657,6 +12709,14 @@
         "prevRect": {
           "x": 70,
           "y": 295.96875
+        },
+        "nextBox": {
+          "left": 268,
+          "right": 312
+        },
+        "prevBox": {
+          "left": 48,
+          "right": 92
         },
         "nextHit": {
           "tag": "BUTTON",
@@ -12675,27 +12735,39 @@
           "id": "calendarMonthLabel",
           "text": "December 2026",
           "position": "static",
-          "pointerEvents": "auto"
+          "pointerEvents": "auto",
+          "fontSize": "16px",
+          "lineCount": 1
         },
         "labelRect": {
-          "top": 274,
-          "bottom": 333,
+          "top": 284,
+          "bottom": 308,
           "width": 156,
-          "height": 59
+          "height": 25,
+          "left": 102,
+          "right": 258
         },
         "panelRect": {
           "top": 257,
-          "bottom": 694,
+          "bottom": 679,
           "width": 298,
-          "height": 437
+          "height": 422
         },
         "nextRect": {
           "x": 290,
-          "y": 303.40625
+          "y": 295.96875
         },
         "prevRect": {
           "x": 70,
-          "y": 303.40625
+          "y": 295.96875
+        },
+        "nextBox": {
+          "left": 268,
+          "right": 312
+        },
+        "prevBox": {
+          "left": 48,
+          "right": 92
         },
         "nextHit": {
           "tag": "BUTTON",
@@ -12721,13 +12793,17 @@
           "id": "calendarMonthLabel",
           "text": "December 2026",
           "position": "static",
-          "pointerEvents": "auto"
+          "pointerEvents": "auto",
+          "fontSize": "19px",
+          "lineCount": 1
         },
         "labelRect": {
           "top": 325,
           "bottom": 355,
           "width": 178,
-          "height": 29
+          "height": 29,
+          "left": 106,
+          "right": 284
         },
         "panelRect": {
           "top": 301,
@@ -12742,6 +12818,14 @@
         "prevRect": {
           "x": 74,
           "y": 339.96875
+        },
+        "nextBox": {
+          "left": 294,
+          "right": 338
+        },
+        "prevBox": {
+          "left": 52,
+          "right": 96
         },
         "nextHit": {
           "tag": "BUTTON",
@@ -12760,13 +12844,17 @@
           "id": "calendarMonthLabel",
           "text": "January 2027",
           "position": "static",
-          "pointerEvents": "auto"
+          "pointerEvents": "auto",
+          "fontSize": "19px",
+          "lineCount": 1
         },
         "labelRect": {
           "top": 325,
           "bottom": 355,
           "width": 178,
-          "height": 29
+          "height": 29,
+          "left": 106,
+          "right": 284
         },
         "panelRect": {
           "top": 301,
@@ -12781,6 +12869,14 @@
         "prevRect": {
           "x": 74,
           "y": 339.96875
+        },
+        "nextBox": {
+          "left": 294,
+          "right": 338
+        },
+        "prevBox": {
+          "left": 52,
+          "right": 96
         },
         "nextHit": {
           "tag": "BUTTON",
@@ -12799,13 +12895,17 @@
           "id": "calendarMonthLabel",
           "text": "December 2026",
           "position": "static",
-          "pointerEvents": "auto"
+          "pointerEvents": "auto",
+          "fontSize": "19px",
+          "lineCount": 1
         },
         "labelRect": {
           "top": 325,
           "bottom": 355,
           "width": 178,
-          "height": 29
+          "height": 29,
+          "left": 106,
+          "right": 284
         },
         "panelRect": {
           "top": 301,
@@ -12820,6 +12920,14 @@
         "prevRect": {
           "x": 74,
           "y": 339.96875
+        },
+        "nextBox": {
+          "left": 294,
+          "right": 338
+        },
+        "prevBox": {
+          "left": 52,
+          "right": 96
         },
         "nextHit": {
           "tag": "BUTTON",
@@ -12845,13 +12953,17 @@
           "id": "calendarMonthLabel",
           "text": "December 2026",
           "position": "static",
-          "pointerEvents": "auto"
+          "pointerEvents": "auto",
+          "fontSize": "19px",
+          "lineCount": 1
         },
         "labelRect": {
           "top": 325,
           "bottom": 355,
           "width": 178,
-          "height": 29
+          "height": 29,
+          "left": 106,
+          "right": 284
         },
         "panelRect": {
           "top": 301,
@@ -12866,6 +12978,14 @@
         "prevRect": {
           "x": 74,
           "y": 339.96875
+        },
+        "nextBox": {
+          "left": 294,
+          "right": 338
+        },
+        "prevBox": {
+          "left": 52,
+          "right": 96
         },
         "nextHit": {
           "tag": "BUTTON",
@@ -12884,13 +13004,17 @@
           "id": "calendarMonthLabel",
           "text": "January 2027",
           "position": "static",
-          "pointerEvents": "auto"
+          "pointerEvents": "auto",
+          "fontSize": "19px",
+          "lineCount": 1
         },
         "labelRect": {
           "top": 325,
           "bottom": 355,
           "width": 178,
-          "height": 29
+          "height": 29,
+          "left": 106,
+          "right": 284
         },
         "panelRect": {
           "top": 301,
@@ -12905,6 +13029,14 @@
         "prevRect": {
           "x": 74,
           "y": 339.96875
+        },
+        "nextBox": {
+          "left": 294,
+          "right": 338
+        },
+        "prevBox": {
+          "left": 52,
+          "right": 96
         },
         "nextHit": {
           "tag": "BUTTON",
@@ -12923,13 +13055,17 @@
           "id": "calendarMonthLabel",
           "text": "December 2026",
           "position": "static",
-          "pointerEvents": "auto"
+          "pointerEvents": "auto",
+          "fontSize": "19px",
+          "lineCount": 1
         },
         "labelRect": {
           "top": 325,
           "bottom": 355,
           "width": 178,
-          "height": 29
+          "height": 29,
+          "left": 106,
+          "right": 284
         },
         "panelRect": {
           "top": 301,
@@ -12944,6 +13080,14 @@
         "prevRect": {
           "x": 74,
           "y": 339.96875
+        },
+        "nextBox": {
+          "left": 294,
+          "right": 338
+        },
+        "prevBox": {
+          "left": 52,
+          "right": 96
         },
         "nextHit": {
           "tag": "BUTTON",
@@ -12969,13 +13113,17 @@
           "id": "calendarMonthLabel",
           "text": "ديسمبر 2026",
           "position": "static",
-          "pointerEvents": "auto"
+          "pointerEvents": "auto",
+          "fontSize": "19px",
+          "lineCount": 1
         },
         "labelRect": {
           "top": 281,
           "bottom": 311,
           "width": 156,
-          "height": 29
+          "height": 29,
+          "left": 102,
+          "right": 258
         },
         "panelRect": {
           "top": 257,
@@ -12990,6 +13138,14 @@
         "prevRect": {
           "x": 290,
           "y": 295.96875
+        },
+        "nextBox": {
+          "left": 48,
+          "right": 92
+        },
+        "prevBox": {
+          "left": 268,
+          "right": 312
         },
         "nextHit": {
           "tag": "BUTTON",
@@ -13008,13 +13164,17 @@
           "id": "calendarMonthLabel",
           "text": "جانفي 2027",
           "position": "static",
-          "pointerEvents": "auto"
+          "pointerEvents": "auto",
+          "fontSize": "19px",
+          "lineCount": 1
         },
         "labelRect": {
           "top": 281,
           "bottom": 311,
           "width": 156,
-          "height": 29
+          "height": 29,
+          "left": 102,
+          "right": 258
         },
         "panelRect": {
           "top": 257,
@@ -13029,6 +13189,14 @@
         "prevRect": {
           "x": 290,
           "y": 295.96875
+        },
+        "nextBox": {
+          "left": 48,
+          "right": 92
+        },
+        "prevBox": {
+          "left": 268,
+          "right": 312
         },
         "nextHit": {
           "tag": "BUTTON",
@@ -13047,13 +13215,17 @@
           "id": "calendarMonthLabel",
           "text": "ديسمبر 2026",
           "position": "static",
-          "pointerEvents": "auto"
+          "pointerEvents": "auto",
+          "fontSize": "19px",
+          "lineCount": 1
         },
         "labelRect": {
           "top": 281,
           "bottom": 311,
           "width": 156,
-          "height": 29
+          "height": 29,
+          "left": 102,
+          "right": 258
         },
         "panelRect": {
           "top": 257,
@@ -13068,6 +13240,14 @@
         "prevRect": {
           "x": 290,
           "y": 295.96875
+        },
+        "nextBox": {
+          "left": 48,
+          "right": 92
+        },
+        "prevBox": {
+          "left": 268,
+          "right": 312
         },
         "nextHit": {
           "tag": "BUTTON",
@@ -13093,13 +13273,17 @@
           "id": "calendarMonthLabel",
           "text": "ديسمبر 2026",
           "position": "static",
-          "pointerEvents": "auto"
+          "pointerEvents": "auto",
+          "fontSize": "19px",
+          "lineCount": 1
         },
         "labelRect": {
           "top": 281,
           "bottom": 311,
           "width": 156,
-          "height": 29
+          "height": 29,
+          "left": 102,
+          "right": 258
         },
         "panelRect": {
           "top": 257,
@@ -13114,6 +13298,14 @@
         "prevRect": {
           "x": 290,
           "y": 295.96875
+        },
+        "nextBox": {
+          "left": 48,
+          "right": 92
+        },
+        "prevBox": {
+          "left": 268,
+          "right": 312
         },
         "nextHit": {
           "tag": "BUTTON",
@@ -13132,13 +13324,17 @@
           "id": "calendarMonthLabel",
           "text": "جانفي 2027",
           "position": "static",
-          "pointerEvents": "auto"
+          "pointerEvents": "auto",
+          "fontSize": "19px",
+          "lineCount": 1
         },
         "labelRect": {
           "top": 281,
           "bottom": 311,
           "width": 156,
-          "height": 29
+          "height": 29,
+          "left": 102,
+          "right": 258
         },
         "panelRect": {
           "top": 257,
@@ -13153,6 +13349,14 @@
         "prevRect": {
           "x": 290,
           "y": 295.96875
+        },
+        "nextBox": {
+          "left": 48,
+          "right": 92
+        },
+        "prevBox": {
+          "left": 268,
+          "right": 312
         },
         "nextHit": {
           "tag": "BUTTON",
@@ -13171,13 +13375,17 @@
           "id": "calendarMonthLabel",
           "text": "ديسمبر 2026",
           "position": "static",
-          "pointerEvents": "auto"
+          "pointerEvents": "auto",
+          "fontSize": "19px",
+          "lineCount": 1
         },
         "labelRect": {
           "top": 281,
           "bottom": 311,
           "width": 156,
-          "height": 29
+          "height": 29,
+          "left": 102,
+          "right": 258
         },
         "panelRect": {
           "top": 257,
@@ -13192,6 +13400,14 @@
         "prevRect": {
           "x": 290,
           "y": 295.96875
+        },
+        "nextBox": {
+          "left": 48,
+          "right": 92
+        },
+        "prevBox": {
+          "left": 268,
+          "right": 312
         },
         "nextHit": {
           "tag": "BUTTON",
@@ -13217,13 +13433,17 @@
           "id": "calendarMonthLabel",
           "text": "ديسمبر 2026",
           "position": "static",
-          "pointerEvents": "auto"
+          "pointerEvents": "auto",
+          "fontSize": "19px",
+          "lineCount": 1
         },
         "labelRect": {
           "top": 325,
           "bottom": 355,
           "width": 178,
-          "height": 29
+          "height": 29,
+          "left": 106,
+          "right": 284
         },
         "panelRect": {
           "top": 301,
@@ -13238,6 +13458,14 @@
         "prevRect": {
           "x": 316,
           "y": 339.96875
+        },
+        "nextBox": {
+          "left": 52,
+          "right": 96
+        },
+        "prevBox": {
+          "left": 294,
+          "right": 338
         },
         "nextHit": {
           "tag": "BUTTON",
@@ -13256,13 +13484,17 @@
           "id": "calendarMonthLabel",
           "text": "جانفي 2027",
           "position": "static",
-          "pointerEvents": "auto"
+          "pointerEvents": "auto",
+          "fontSize": "19px",
+          "lineCount": 1
         },
         "labelRect": {
           "top": 325,
           "bottom": 355,
           "width": 178,
-          "height": 29
+          "height": 29,
+          "left": 106,
+          "right": 284
         },
         "panelRect": {
           "top": 301,
@@ -13277,6 +13509,14 @@
         "prevRect": {
           "x": 316,
           "y": 339.96875
+        },
+        "nextBox": {
+          "left": 52,
+          "right": 96
+        },
+        "prevBox": {
+          "left": 294,
+          "right": 338
         },
         "nextHit": {
           "tag": "BUTTON",
@@ -13295,13 +13535,17 @@
           "id": "calendarMonthLabel",
           "text": "ديسمبر 2026",
           "position": "static",
-          "pointerEvents": "auto"
+          "pointerEvents": "auto",
+          "fontSize": "19px",
+          "lineCount": 1
         },
         "labelRect": {
           "top": 325,
           "bottom": 355,
           "width": 178,
-          "height": 29
+          "height": 29,
+          "left": 106,
+          "right": 284
         },
         "panelRect": {
           "top": 301,
@@ -13316,6 +13560,14 @@
         "prevRect": {
           "x": 316,
           "y": 339.96875
+        },
+        "nextBox": {
+          "left": 52,
+          "right": 96
+        },
+        "prevBox": {
+          "left": 294,
+          "right": 338
         },
         "nextHit": {
           "tag": "BUTTON",
@@ -13341,13 +13593,17 @@
           "id": "calendarMonthLabel",
           "text": "ديسمبر 2026",
           "position": "static",
-          "pointerEvents": "auto"
+          "pointerEvents": "auto",
+          "fontSize": "19px",
+          "lineCount": 1
         },
         "labelRect": {
           "top": 325,
           "bottom": 355,
           "width": 178,
-          "height": 29
+          "height": 29,
+          "left": 106,
+          "right": 284
         },
         "panelRect": {
           "top": 301,
@@ -13362,6 +13618,14 @@
         "prevRect": {
           "x": 316,
           "y": 339.96875
+        },
+        "nextBox": {
+          "left": 52,
+          "right": 96
+        },
+        "prevBox": {
+          "left": 294,
+          "right": 338
         },
         "nextHit": {
           "tag": "BUTTON",
@@ -13380,13 +13644,17 @@
           "id": "calendarMonthLabel",
           "text": "جانفي 2027",
           "position": "static",
-          "pointerEvents": "auto"
+          "pointerEvents": "auto",
+          "fontSize": "19px",
+          "lineCount": 1
         },
         "labelRect": {
           "top": 325,
           "bottom": 355,
           "width": 178,
-          "height": 29
+          "height": 29,
+          "left": 106,
+          "right": 284
         },
         "panelRect": {
           "top": 301,
@@ -13401,6 +13669,14 @@
         "prevRect": {
           "x": 316,
           "y": 339.96875
+        },
+        "nextBox": {
+          "left": 52,
+          "right": 96
+        },
+        "prevBox": {
+          "left": 294,
+          "right": 338
         },
         "nextHit": {
           "tag": "BUTTON",
@@ -13419,13 +13695,17 @@
           "id": "calendarMonthLabel",
           "text": "ديسمبر 2026",
           "position": "static",
-          "pointerEvents": "auto"
+          "pointerEvents": "auto",
+          "fontSize": "19px",
+          "lineCount": 1
         },
         "labelRect": {
           "top": 325,
           "bottom": 355,
           "width": 178,
-          "height": 29
+          "height": 29,
+          "left": 106,
+          "right": 284
         },
         "panelRect": {
           "top": 301,
@@ -13440,6 +13720,14 @@
         "prevRect": {
           "x": 316,
           "y": 339.96875
+        },
+        "nextBox": {
+          "left": 52,
+          "right": 96
+        },
+        "prevBox": {
+          "left": 294,
+          "right": 338
         },
         "nextHit": {
           "tag": "BUTTON",
@@ -13833,7 +14121,7 @@
   },
   "offline": {
     "installed": true,
-    "scope": "http://127.0.0.1:44037/",
+    "scope": "http://127.0.0.1:37431/",
     "state": "activated",
     "controlled": true,
     "rendered": {

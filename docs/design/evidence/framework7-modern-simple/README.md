@@ -1,6 +1,6 @@
 # Framework7 modern/simple visual evidence
 
-Tested code SHA: `4f6d1b1` (`ux/lopyra-framework7-modern-simple`). Visual harness: `180002d`.
+Tested code SHA: `224e684` (`ux/lopyra-framework7-modern-simple`). Visual harness: `224e684`.
 
 ## Artifacts
 
@@ -18,10 +18,10 @@ Tested code SHA: `4f6d1b1` (`ux/lopyra-framework7-modern-simple`). Visual harnes
 - 8 empty-Home scenarios: 2 locales × 2 widths × 2 themes.
 - 4 remaining open-state scenarios: Activity budget, Home totals, Add/Edit advanced options and subscription search/edit.
 
-## Results on `4f6d1b1`
+## Results on `224e684`
 
 - `npm ci` — exit 0.
-- `npm test` — 293 passed, 0 failed.
+- `npm test` — 294 passed, 0 failed.
 - `npm run build:web` — exit 0 (`Copied and bundled Lopyra PWA files into www/`).
 - `npm audit --package-lock-only --audit-level=high` — 0 vulnerabilities.
 - `node scripts/a11y-audit.mjs` — 44 PASS, 0 FAIL.
@@ -38,7 +38,11 @@ The custom month UI had two collisions with Framework7's bundled Calendar CSS:
 1. `.calendar-sheet` set the card to `height: calc(var(--f7-calendar-height) + safe-area)`, so a sixth week overflowed. The card is now `.calendar-month-card` with natural height.
 2. `.calendar-month` is an unscoped Framework7 rule (`position:absolute; width:100%; height:100%; top:0; left:0`). The month heading therefore covered the whole card and intercepted pointer events on the previous/next arrows. It is now `.calendar-month-label` / `#calendarMonthLabel`, with normal static flow.
 
-Visual QA now fails if the grid bottom exceeds the card bottom, if a weekday cell overflows, if the card is outside the viewport, if the month label is absolute or card-sized, if either arrow is intercepted, or if a real mouse click does not move the month forward and back.
+Visual QA now fails if the grid bottom exceeds the card bottom, if a weekday cell overflows, if the card is outside the viewport, if the month label is absolute or card-sized, if either arrow is intercepted, or if a real mouse click does not move the month forward and back. It also fails if the month label renders on more than one line, is taller than 36px, geometrically intersects either arrow box, or if an arrow centre hits a button other than its own.
+
+## Narrow English month heading
+
+At 360px the label box is 156px wide between the two 44px arrows, so 19px `December 2026` wrapped to two lines while Arabic stayed on one. A `@media(max-width:380px)` rule now renders `html[lang="en"] .calendar-month-label` at 16px with `white-space:nowrap`; other locales keep their existing metrics. Measured in the release build: every English month fits (`September 2026` is the widest at 149px of 156px), the label is 156×25px on one line at 360 and stays 156×29px / 178×29px in Arabic, and the label box (102–258px) clears both arrows (48–92px and 268–312px).
 
 ## Calendar navigation probe
 
@@ -46,9 +50,9 @@ The probe uses CDP `Input.dispatchMouseEvent` at the arrow centres, not `element
 
 - start `2026-12`; real next click → `2027-01`; real previous click → `2026-12`
 - month text changes on next and restores on previous
-- `document.elementFromPoint()` at both arrow centres resolves inside the button
-- `#calendarMonthLabel` computes `position: static`
-- label box is 156×29 px at AR 360, 178×29 px at 390; EN 360 wraps to 156×59 px, still far smaller than the 298×437 / 320×422 card
+- `document.elementFromPoint()` at both arrow centres resolves inside the button, and to `calendarNext` / `calendarPrev` respectively, so the two targets stay independent
+- `#calendarMonthLabel` computes `position: static` and one line in every case (`lineCount: 1`, height ≤ 36px)
+- label box is 156×25 px at EN 360 (16px rules), 156×29 px at AR 360, 178×29 px at 390; the card is 298×422 / 320×422 px
 - card and all six rows stay inside the 800/844 px viewport
 
 ## Weekday accessibility
@@ -58,7 +62,7 @@ The probe uses CDP `Input.dispatchMouseEvent` at the arrow centres, not `element
 - EN: `Monday`, `Tuesday`, `Wednesday`, `Thursday`, `Friday`, `Saturday`, `Sunday`
 - AR: `الاثنين`, `الثلاثاء`, `الأربعاء`, `الخميس`, `الجمعة`, `السبت`, `الأحد`
 
-Visible labels stay compact and Monday-first (`Mon…` / `إثن، ثلا، أرب، خمي، جمع، سبت، أحد`). All six locale maps keep identical keys at 246.
+Visible labels stay compact and Monday-first (`Mon…` / `إثن، ثلا، أرب، خمي، جمع، سبت، أحد`). All six locale maps keep identical keys at 246, verified from the `MESSAGE_KEYS` export and `tests/i18n.test.mjs`; a source regex that only counts four-space-indented properties undercounts by the five mis-indented keys in each locale object.
 
 ## Regression evidence
 
