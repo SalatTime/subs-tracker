@@ -317,22 +317,30 @@ async function run() {
     const scenarios = [];
     const onlyLocales = (process.env.QA_LOCALES || "en,ar").split(",");
     const onlyWidths = (process.env.QA_WIDTHS || "360,390").split(",").map(Number);
-    const onlyViews = (process.env.QA_VIEWS || Object.keys(VIEW_LABELS).join(",")).split(",");
+    const primaryViews = ["home", "subscriptions", "calendar", "activity", "settings", "editor"];
     for (const locale of onlyLocales) {
       for (const width of onlyWidths) {
-        for (const name of onlyViews) scenarios.push({ locale, width, height: width === 360 ? 800 : 844, destination: name });
+        for (const dark of [false, true]) {
+          for (const destination of primaryViews) {
+            scenarios.push({ locale, width, height: width === 360 ? 800 : 844, destination, dark });
+          }
+        }
       }
     }
-    scenarios.push({ locale: "en", width: 390, height: 844, destination: "home", dark: true });
-    scenarios.push({ locale: "en", width: 390, height: 844, destination: "home", open: "#homeMoreSummary" });
-    scenarios.push({ locale: "ar", width: 360, height: 800, destination: "home", open: "#homeMoreSummary" });
-    scenarios.push({ locale: "en", width: 390, height: 844, destination: "activity", open: "#insightsBudgetPanel > summary" });
-    scenarios.push({ locale: "en", width: 390, height: 844, destination: "calendar", open: "#calendarMonthSummary" });
-    scenarios.push({ locale: "en", width: 390, height: 844, destination: "home", empty: true });
-    scenarios.push({ locale: "ar", width: 360, height: 800, destination: "home", empty: true });
-    scenarios.push({ locale: "en", width: 390, height: 844, destination: "editor" });
-    scenarios.push({ locale: "ar", width: 360, height: 800, destination: "editor" });
+    for (const locale of onlyLocales) {
+      const width = locale === "ar" ? 360 : 390;
+      const height = width === 360 ? 800 : 844;
+      scenarios.push({ locale, width, height, destination: "home", open: "#homeMoreSummary" });
+      scenarios.push({ locale, width, height, destination: "activity", open: "#insightsBudgetPanel > summary" });
+      scenarios.push({ locale, width, height, destination: "calendar", open: "#calendarMonthSummary" });
+      scenarios.push({ locale, width, height, destination: "home", empty: true });
+      scenarios.push({ locale, width, height, destination: "editor", open: "#moreOptionsSummary" });
+      scenarios.push({ locale, width, height, destination: "subscriptions", search: locale === "ar" ? "spo" : "net" });
+      scenarios.push({ locale, width, height, destination: "edit", itemIndex: 0 });
+    }
 
+
+    if (process.env.QA_REGRESSIONS_ONLY !== "1") {
     for (const scenario of scenarios) {
       const target = await client.send("Target.createTarget", { url: "about:blank" });
       const attached = await client.send("Target.attachToTarget", { targetId: target.targetId, flatten: true });
@@ -366,12 +374,27 @@ async function run() {
       await new Promise((resolve) => setTimeout(resolve, 350));
 
       if (scenario.destination === "editor") {
-        await evaluate(client, sessionId, 'document.getElementById("add").click()');
+        await evaluate(client, sessionId, 'document.getElementById("homeAdd").click()');
+        await new Promise((resolve) => setTimeout(resolve, 250));
+      } else if (scenario.destination === "edit") {
+        await evaluate(client, sessionId, 'document.querySelector(\'[data-view="subscriptions"]\').click()');
+        await new Promise((resolve) => setTimeout(resolve, 250));
+        await evaluate(client, sessionId, 'document.querySelectorAll("#list .item")[' + Number(scenario.itemIndex || 0) + '].click()');
         await new Promise((resolve) => setTimeout(resolve, 250));
       } else {
         const view = VIEW_LABELS[scenario.destination].view;
         await evaluate(client, sessionId, 'document.querySelector(' + JSON.stringify('[data-view="' + view + '"]') + ').click()');
         await new Promise((resolve) => setTimeout(resolve, 250));
+      }
+
+      if (scenario.search) {
+        await evaluate(client, sessionId, `(() => {
+          const input = document.getElementById("subscriptionSearch");
+          input.value = ${JSON.stringify(scenario.search)};
+          input.dispatchEvent(new Event("input", { bubbles: true }));
+          input.focus();
+        })()`);
+        await new Promise((resolve) => setTimeout(resolve, 300));
       }
 
       if (scenario.open) {
@@ -381,26 +404,36 @@ async function run() {
         await new Promise((resolve) => setTimeout(resolve, 150));
       }
       const measurements = await evaluate(client, sessionId, MEASURE);
-      const name = [label, scenario.destination + (scenario.empty ? "-empty" : "") + (scenario.open ? "-open" : ""), scenario.locale, scenario.width, scenario.dark ? "dark" : "light"].join("-");
+      const name = [label, scenario.destination + (scenario.empty ? "-empty" : "") + (scenario.search ? "-search" : "") + (scenario.open ? "-open" : ""), scenario.locale, scenario.width, scenario.dark ? "dark" : "light"].join("-");
       const screenshot = await client.send("Page.captureScreenshot", { format: "png", captureBeyondViewport: false }, sessionId);
       const file = path.join(outDir, name + ".png");
       await writeFile(file, Buffer.from(screenshot.data, "base64"));
       if (scenario.empty) {
-        measurements.flow = await evaluate(client, sessionId, `(function () {
+        measurements.flow = await evaluate(client, sessionId, `(async function () {
+          const waitFor = async (predicate, timeout = 2500) => {
+            const started = Date.now();
+            while (!predicate()) {
+              if (Date.now() - started > timeout) return false;
+              await new Promise((resolve) => setTimeout(resolve, 50));
+            }
+            return true;
+          };
+          const editor = document.getElementById("editor");
           document.getElementById("homeEmptyAdd").click();
-          const dialog = document.getElementById("editor");
-          const opened = dialog.open;
+          const opened = await waitFor(() => editor.classList.contains("modal-in"));
           const customEntryFirst = document.querySelector("#serviceOptions .service-option")?.hasAttribute("data-service-custom") || false;
           const tier = document.querySelector('#serviceOptions [data-service-id="netflix"]') || document.querySelector("#serviceOptions [data-service-id]");
           if (tier) tier.click();
           const filled = document.getElementById("name").value;
-          dialog.close();
-          return { dialogOpened: opened, customEntryFirst: customEntryFirst, pickedFilledName: filled };
+          document.getElementById("cancel").click();
+          const closed = await waitFor(() => !editor.classList.contains("modal-in"));
+          return { dialogOpened: opened, sheetClosed: closed, customEntryFirst: customEntryFirst, pickedFilledName: filled };
         })()`);
       }
       report.screenshots.push(path.relative(root, file));
       report.scenarios.push({ ...scenario, screenshot: path.relative(root, file), measurements });
       await client.send("Target.closeTarget", { targetId: target.targetId });
+    }
     }
 
     // Focused-field keyboard clearance inside the editor dialog.
@@ -418,8 +451,38 @@ async function run() {
     await client.send("Page.reload", {}, sessionId);
     await reloaded;
     await new Promise((resolve) => setTimeout(resolve, 300));
-    await evaluate(client, sessionId, 'document.getElementById("add").click()');
+    await evaluate(client, sessionId, 'document.getElementById("add").focus(); document.getElementById("add").click()');
     await new Promise((resolve) => setTimeout(resolve, 250));
+    report.cycleKeyboard = await evaluate(client, sessionId, `(() => {
+      const group = document.getElementById("cycleSegmented");
+      const fire = (key) => group.dispatchEvent(new KeyboardEvent("keydown", { key, bubbles: true, cancelable: true }));
+      const state = () => ({
+        focus: document.activeElement?.dataset?.cycle || null,
+        value: document.getElementById("cycle").value,
+        checked: [...group.querySelectorAll("[data-cycle]")].filter((button) => button.getAttribute("aria-checked") === "true").map((button) => button.dataset.cycle)
+      });
+      group.querySelector('[data-cycle="month"]').focus();
+      fire("ArrowRight");
+      const afterRight = state();
+      fire("Home");
+      const afterHome = state();
+      fire("End");
+      const afterEnd = state();
+      return { afterRight, afterHome, afterEnd };
+    })()`);
+    report.focusTrap = await evaluate(client, sessionId, `(() => {
+      const editor = document.getElementById("editor");
+      editor.focus();
+      editor.dispatchEvent(new KeyboardEvent("keydown", { key: "Tab", shiftKey: true, bubbles: true, cancelable: true }));
+      const active = document.activeElement;
+      return {
+        rootFocused: active === editor,
+        inside: editor.contains(active),
+        activeTag: active ? active.tagName : null,
+        activeId: active ? active.id || null : null,
+        activeText: active ? (active.textContent || "").trim().slice(0, 30) : null
+      };
+    })()`);
     await evaluate(client, sessionId, 'document.getElementById("price").focus()');
     // A 390x844 phone with the soft keyboard open has roughly 500px of visual viewport.
     await client.send("Emulation.setDeviceMetricsOverride", { width: 390, height: 500, deviceScaleFactor: 2, mobile: true }, sessionId);
@@ -439,6 +502,86 @@ async function run() {
         dialogFits: dialog.top >= -1 && dialog.bottom <= window.innerHeight + 1
       };
     })()`);
+    report.localeRefresh = await evaluate(client, sessionId, `(() => {
+      const channel = document.getElementById("channel");
+      channel.value = "provider-website";
+      channel.dispatchEvent(new Event("change", { bubbles: true }));
+      const note = document.getElementById("managementChannelNote");
+      const before = note.textContent.trim();
+      const select = document.getElementById("language");
+      select.value = "fr";
+      select.dispatchEvent(new Event("change", { bubbles: true }));
+      const after = note.textContent.trim();
+      const lang = document.documentElement.lang;
+      select.value = "en";
+      select.dispatchEvent(new Event("change", { bubbles: true }));
+      return { before, after, lang, restoredLang: document.documentElement.lang };
+    })()`);
+    await new Promise((resolve) => setTimeout(resolve, 150));
+    await client.send("Emulation.setDeviceMetricsOverride", { width: 390, height: 844, deviceScaleFactor: 2, mobile: true }, sessionId);
+    const runExternalClose = async (mode) => {
+      const fresh = client.once("Page.loadEventFired", sessionId);
+      await client.send("Page.reload", {}, sessionId);
+      await fresh;
+      await new Promise((resolve) => setTimeout(resolve, 450));
+      await evaluate(client, sessionId, 'history.replaceState(null, "");');
+      await evaluate(client, sessionId, `window.__focusLog = []; document.addEventListener("focusin", (event) => window.__focusLog.push(event.target.id || event.target.tagName));`);
+      await evaluate(client, sessionId, 'document.getElementById("homeAdd").focus()');
+      await new Promise((resolve) => setTimeout(resolve, 60));
+      await evaluate(client, sessionId, 'document.getElementById("homeAdd").click()');
+      await new Promise((resolve) => setTimeout(resolve, 700));
+      if (mode === "escape") {
+        await client.send("Input.dispatchKeyEvent", { type: "keyDown", key: "Escape", code: "Escape", windowsVirtualKeyCode: 27, nativeVirtualKeyCode: 27 }, sessionId);
+        await client.send("Input.dispatchKeyEvent", { type: "keyUp", key: "Escape", code: "Escape", windowsVirtualKeyCode: 27, nativeVirtualKeyCode: 27 }, sessionId);
+      } else {
+        await evaluate(client, sessionId, 'document.querySelector(".sheet-backdrop").click()');
+      }
+      await new Promise((resolve) => setTimeout(resolve, 800));
+      return evaluate(client, sessionId, `(() => {
+        const editor = document.getElementById("editor");
+        return {
+          open: editor.classList.contains("modal-in"),
+          historyPushed: Boolean(history.state && history.state.lopyraEditor),
+          focus: document.activeElement ? document.activeElement.id || null : null,
+          focusLog: window.__focusLog.slice()
+        };
+      })()`);
+    };
+    report.externalClose = { escape: await runExternalClose("escape"), backdrop: await runExternalClose("backdrop") };
+
+    // A crafted backup name must stay literal in the F7 Dialog's HTML text slot.
+    await client.send("Emulation.setDeviceMetricsOverride", { width: 390, height: 844, deviceScaleFactor: 2, mobile: true }, sessionId);
+    await evaluate(client, sessionId, `(() => {
+      const payload = '<img src=x onerror="window.__xss=1">';
+      const raw = JSON.parse(localStorage.getItem("lopyra.subscriptions.v1") || "[]");
+      for (const item of raw) item.name = payload;
+      localStorage.setItem("lopyra.subscriptions.v1", JSON.stringify(raw));
+    })()`);
+    const xssReload = client.once("Page.loadEventFired", sessionId);
+    await client.send("Page.reload", {}, sessionId);
+    await xssReload;
+    await new Promise((resolve) => setTimeout(resolve, 300));
+    await evaluate(client, sessionId, 'document.querySelector(\'[data-view="subscriptions"]\').click()');
+    await new Promise((resolve) => setTimeout(resolve, 200));
+    await evaluate(client, sessionId, 'document.querySelector("#list .item").click()');
+    await new Promise((resolve) => setTimeout(resolve, 250));
+    await evaluate(client, sessionId, 'document.getElementById("deleteSubscription").click()');
+    await new Promise((resolve) => setTimeout(resolve, 500));
+    report.dialogXss = await evaluate(client, sessionId, `(() => {
+      const text = document.querySelector(".dialog .dialog-text");
+      return {
+        rendered: Boolean(text),
+        text: text ? text.textContent : null,
+        html: text ? text.innerHTML : null,
+        imgCount: text ? text.querySelectorAll("img").length : -1,
+        xss: window.__xss || null
+      };
+    })()`);
+    const xssShot = await client.send("Page.captureScreenshot", { format: "png", captureBeyondViewport: false }, sessionId);
+    const xssFile = path.join(outDir, label + "-delete-dialog-xss.png");
+    await writeFile(xssFile, Buffer.from(xssShot.data, "base64"));
+    report.screenshots.push(path.relative(root, xssFile));
+    await evaluate(client, sessionId, 'document.querySelector(".dialog-button").click()');
     await client.send("Target.closeTarget", { targetId: target.targetId });
   } finally {
     browser.kill("SIGKILL");
@@ -459,6 +602,9 @@ function summarize(report) {
     const m = scenario.measurements;
     const where = scenario.destination + (scenario.empty ? "-empty" : "") + (scenario.open ? "-open" : "") + "/" + scenario.locale + "/" + scenario.width + (scenario.dark ? "/dark" : "/light");
     if (m.horizontalOverflow) problems.push(where + ": horizontal overflow " + m.scrollWidth + ">" + m.clientWidth);
+    if (m.flow && (!m.flow.dialogOpened || !m.flow.sheetClosed)) {
+      problems.push(where + ": empty-state sheet flow did not open and close " + JSON.stringify(m.flow));
+    }
     for (const offender of m.overflowOffenders) problems.push(where + ": element past viewport " + offender.element + " right=" + offender.right);
     for (const failure of m.contrastFailures) problems.push(where + ": contrast " + failure.ratio + ":1 < " + failure.required + " on " + failure.element + " (“" + failure.text + "”) " + failure.color + " on " + failure.background);
     if (scenario.destination !== "editor") {
@@ -474,6 +620,40 @@ function summarize(report) {
   if (report.keyboard) {
     if (!report.keyboard.fieldVisible) problems.push("keyboard: focused field leaves the visual viewport");
     if (!report.keyboard.dialogFits) problems.push("keyboard: editor dialog is taller than the visual viewport");
+  }
+  if (report.cycleKeyboard) {
+    const { afterRight, afterHome, afterEnd } = report.cycleKeyboard;
+    if (afterRight.value !== "year" || afterRight.focus !== "year" || afterRight.checked.join() !== "year") {
+      problems.push("cycle keyboard: ArrowRight did not move selection to year " + JSON.stringify(afterRight));
+    }
+    if (afterHome.value !== "month" || afterHome.focus !== "month") {
+      problems.push("cycle keyboard: Home did not move selection to month " + JSON.stringify(afterHome));
+    }
+    if (afterEnd.value !== "week" || afterEnd.focus !== "week") {
+      problems.push("cycle keyboard: End did not move selection to week " + JSON.stringify(afterEnd));
+    }
+  }
+  if (report.focusTrap) {
+    if (report.focusTrap.rootFocused || !report.focusTrap.inside) {
+      problems.push("focus trap: Shift+Tab from editor root escaped the sheet " + JSON.stringify(report.focusTrap));
+    }
+  }
+  if (!report.localeRefresh || report.localeRefresh.lang !== "fr" || report.localeRefresh.after === report.localeRefresh.before) {
+    problems.push("locale refresh: management links did not update while the sheet was open " + JSON.stringify(report.localeRefresh));
+  }
+  if (!report.externalClose) {
+    problems.push("external close: Escape and backdrop paths were not inspected");
+  } else {
+    for (const [name, result] of Object.entries(report.externalClose)) {
+      if (result.open) problems.push("external close (" + name + "): sheet stayed open");
+      if (result.historyPushed) problems.push("external close (" + name + "): stale lopyraEditor history entry");
+      if (result.focus !== "homeAdd") problems.push("external close (" + name + "): focus was not restored to #homeAdd (got " + result.focus + ")");
+    }
+  }
+  if (!report.dialogXss) {
+    problems.push("dialog xss: delete confirmation was not inspected");
+  } else if (report.dialogXss.imgCount !== 0 || report.dialogXss.xss !== null || !report.dialogXss.text.includes("<img src=x")) {
+    problems.push("dialog xss: crafted name became markup " + JSON.stringify(report.dialogXss));
   }
   return { problemCount: problems.length, problems, screenshotCount: report.screenshots.length };
 }
@@ -493,6 +673,11 @@ function printReport(report, reportFile) {
     );
   }
   if (report.keyboard) console.log("  keyboard: " + JSON.stringify(report.keyboard));
+  if (report.cycleKeyboard) console.log("  cycle keyboard: " + JSON.stringify(report.cycleKeyboard));
+  if (report.focusTrap) console.log("  focus trap: " + JSON.stringify(report.focusTrap));
+  if (report.dialogXss) console.log("  dialog xss: " + JSON.stringify(report.dialogXss));
+  if (report.localeRefresh) console.log("  locale refresh: " + JSON.stringify(report.localeRefresh));
+  if (report.externalClose) console.log("  external close: " + JSON.stringify(report.externalClose));
   console.log("\nProblems (" + report.summary.problemCount + "):");
   for (const problem of report.summary.problems) console.log("  - " + problem);
   console.log("\nReport: " + reportFile);

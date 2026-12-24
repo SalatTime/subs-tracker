@@ -22,6 +22,9 @@ import {
   setGoogleSignInEnabled, googleSignInErrorMessageKey, GOOGLE_SIGN_IN_DISABLED_KEY
 } from "./platform/google-auth.mjs";
 import { initFramework7Shell, getFramework7 } from "./ui/framework7-shell.mjs";
+import { escapeHtml } from "./ui/escape-html.mjs";
+import { deleteConfirmationText } from "./ui/confirm-copy.mjs";
+import { nextCycleIndex } from "./ui/cycle-navigation.mjs";
 
 const $ = (id) => document.getElementById(id);
 const WELCOME_KEY = "lopyra.welcome.completed.v1";
@@ -86,12 +89,6 @@ function daysUntil(value) {
 
 function formatDate(value, options = {}) {
   return dateOnly(value).toLocaleDateString(getIntlLocale(locale), options);
-}
-
-function escapeHtml(value) {
-  return String(value).replace(/[&<>"']/g, (character) => ({
-    "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
-  })[character]);
 }
 
 function categoryKey(category) {
@@ -286,7 +283,7 @@ function applyLanguage() {
   $("calendarPrev").setAttribute("aria-label", translate("calendarPrev", locale));
   $("calendarNext").setAttribute("aria-label", translate("calendarNext", locale));
   renderServiceSuggestions($("serviceSearch").value);
-  if ($("editor").open) renderManagementLinks();
+  if (editorOpen) renderManagementLinks();
   render();
   renderReminderStatus();
   renderGoogleAccount();
@@ -314,7 +311,7 @@ function showToast(message) {
 }
 
 function confirmAction({ title, text, okText }) {
-  if (!f7App) return Promise.resolve(window.confirm(text));
+  if (!f7App) return Promise.resolve(false);
   return new Promise((resolve) => {
     f7App.dialog.create({
       title,
@@ -337,7 +334,20 @@ function syncCycleSegmented(value) {
     const active = button.dataset.cycle === cycle;
     button.classList.toggle("button-active", active);
     button.setAttribute("aria-checked", String(active));
+    button.tabIndex = active ? 0 : -1;
   }
+}
+
+function moveCycleSelection(event) {
+  const buttons = [...$("cycleSegmented").querySelectorAll("[data-cycle]")];
+  const current = buttons.indexOf(document.activeElement);
+  if (current === -1) return;
+  const next = nextCycleIndex(current, event.key, document.documentElement.dir === "rtl", buttons.length);
+  if (next === null) return;
+  event.preventDefault();
+  const target = buttons[next];
+  syncCycleSegmented(target.dataset.cycle);
+  target.focus();
 }
 
 function trapEditorFocus(event) {
@@ -348,6 +358,11 @@ function trapEditorFocus(event) {
   if (!focusable.length) return;
   const first = focusable[0];
   const last = focusable[focusable.length - 1];
+  if (document.activeElement === $("editor")) {
+    event.preventDefault();
+    (event.shiftKey ? last : first).focus();
+    return;
+  }
   if (event.shiftKey && document.activeElement === first) {
     event.preventDefault();
     last.focus();
@@ -373,23 +388,27 @@ function openEditorSheet() {
   }
 }
 
+function restoreEditorFocus() {
+  const restore = lastEditorFocus;
+  lastEditorFocus = null;
+  if (restore && document.contains(restore)) {
+    try { restore.focus({ preventScroll: true }); } catch {}
+  }
+}
+
 function closeEditorSheet({ fromHistory = false } = {}) {
   editorOpen = false;
   if (editorSheet) {
     editorSheet.close();
   } else {
     $("editor").classList.remove("modal-in");
+    restoreEditorFocus();
   }
   if (editorHistoryPushed) {
     editorHistoryPushed = false;
     if (!fromHistory) {
       try { history.back(); } catch {}
     }
-  }
-  const restore = lastEditorFocus;
-  lastEditorFocus = null;
-  if (restore && document.contains(restore)) {
-    try { restore.focus({ preventScroll: true }); } catch {}
   }
 }
 
@@ -409,6 +428,12 @@ function initFramework7Components() {
       },
       closed() {
         editorOpen = false;
+        if (editorHistoryPushed) {
+          editorHistoryPushed = false;
+          try { history.back(); } catch {}
+        }
+        // F7 moves focus to the body after the close transition; restore on the next task.
+        setTimeout(restoreEditorFocus, 0);
       }
     }
   });
@@ -428,6 +453,7 @@ function initFramework7Components() {
     backdrop: false,
     inline: true
   });
+  syncCycleSegmented($("cycle").value || "month");
   $("editor").addEventListener("keydown", trapEditorFocus);
   window.addEventListener("popstate", () => {
     if (!editorHistoryPushed) return;
@@ -1184,6 +1210,7 @@ $("cycleSegmented").addEventListener("click", (event) => {
   if (!button) return;
   syncCycleSegmented(button.dataset.cycle);
 });
+$("cycleSegmented").addEventListener("keydown", moveCycleSelection);
 
 $("cancel").addEventListener("click", () => closeEditorSheet());
 $("closeEditor").addEventListener("click", () => closeEditorSheet());
@@ -1194,7 +1221,7 @@ $("deleteSubscription").addEventListener("click", async () => {
   if (!item) return;
   const confirmed = await confirmAction({
     title: translate("deleteSubscription", locale),
-    text: translate("deleteConfirm", locale).replace("{name}", item.name),
+    text: deleteConfirmationText(item.name, locale),
     okText: translate("deleteAction", locale)
   });
   if (!confirmed) return;

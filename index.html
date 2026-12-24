@@ -812,10 +812,10 @@ if ("serviceWorker" in navigator) {
       </div>
       <div class="cycle-field">
         <p class="field-label-inline" id="cycleLabel">How often you pay</p>
-        <div class="segmented segmented-strong cycle-segmented" id="cycleSegmented" role="radiogroup" aria-labelledby="cycleLabel">
-          <button type="button" class="button cycle-option button-active" data-cycle="month" role="radio" aria-checked="true"><span id="cycleMonth">Monthly</span></button>
-          <button type="button" class="button cycle-option" data-cycle="year" role="radio" aria-checked="false"><span id="cycleYear">Yearly</span></button>
-          <button type="button" class="button cycle-option" data-cycle="week" role="radio" aria-checked="false"><span id="cycleWeek">Weekly</span></button>
+        <div class="segmented cycle-segmented" id="cycleSegmented" role="radiogroup" aria-labelledby="cycleLabel">
+          <button type="button" class="button cycle-option button-active" data-cycle="month" role="radio" aria-checked="true" tabindex="0"><span id="cycleMonth">Monthly</span></button>
+          <button type="button" class="button cycle-option" data-cycle="year" role="radio" aria-checked="false" tabindex="-1"><span id="cycleYear">Yearly</span></button>
+          <button type="button" class="button cycle-option" data-cycle="week" role="radio" aria-checked="false" tabindex="-1"><span id="cycleWeek">Weekly</span></button>
         </div>
         <input id="cycle" type="hidden" value="month">
       </div>
