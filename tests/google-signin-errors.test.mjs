@@ -48,6 +48,64 @@ test("an empty chooser is a recoverable account problem, not a registration clai
     "googleSignInNoAccount");
 });
 
+// These helpers reproduce the exact Java concatenations in
+// patches/capacitor-auth-manager+3.2.2.patch. SigningDiagnostics.describe(context) is opaque
+// here, so a representative package + SHA-1 value fills that slot.
+const SIGNING_DESCRIBE = "package com.salattime.lopyra, SHA-1 ED8FB6942918DD455A77239E299CE386F75A92F3";
+
+function nativeNoCredentialMessage(
+  describe = "NoCredentialException: [28444] No credentials available") {
+  return "No Google account was offered (" + describe + "; " + SIGNING_DESCRIBE + "). "
+    + "Check a Google account is on the device and an "
+    + "Android OAuth client exists for this package + SHA-1 in the serverClientId's Google Cloud project.";
+}
+
+function nativeDeveloperErrorMessage(signing = SIGNING_DESCRIBE) {
+  const detail = "Legacy Google Sign-In status 10 (DEVELOPER_ERROR)";
+  return detail + ": Google has no Android OAuth client for this app's package + signing certificate in the "
+    + "same Google Cloud project as serverClientId. Register this SHA-1 (" + signing
+    + "). A Play-installed build is signed with the Play App Signing key.";
+}
+
+test("the complete native no-credential message stays a recoverable account problem", () => {
+  const message = nativeNoCredentialMessage();
+  // The explanatory suffix is what the old precedence matched as a configuration error.
+  assert.match(message, /Android OAuth client/);
+  assert.equal(
+    googleSignInErrorMessageKey(errorWith("auth/sign-in-failed", message)),
+    "googleSignInNoAccount");
+});
+
+test("the complete native DEVELOPER_ERROR message still maps to the configuration key", () => {
+  assert.equal(
+    googleSignInErrorMessageKey(errorWith("auth/sign-in-failed", nativeDeveloperErrorMessage())),
+    "googleSignInConfigError");
+});
+
+test("a genuine OAuth-client diagnostic without a no-credential sentence stays a configuration error", () => {
+  assert.equal(
+    googleSignInErrorMessageKey(errorWith("auth/sign-in-failed",
+      "Google sign-in failed (ApiException: 10; " + SIGNING_DESCRIBE
+        + "): Google has no Android OAuth client for this package.")),
+    "googleSignInConfigError");
+});
+
+test("an explicit DEVELOPER_ERROR wins if a no-credential sentence is also present", () => {
+  assert.equal(
+    googleSignInErrorMessageKey(errorWith("auth/sign-in-failed",
+      nativeDeveloperErrorMessage() + " " + nativeNoCredentialMessage())),
+    "googleSignInConfigError");
+});
+
+test("the complete native no-credential message resolves in all six locales", () => {
+  const key = googleSignInErrorMessageKey(
+    errorWith("auth/sign-in-failed", nativeNoCredentialMessage()));
+  for (const locale of SUPPORTED_LOCALES) {
+    assert.equal(hasTranslation(key, locale), true, locale + " missing " + key);
+    assert.ok(translate(key, locale).length > 0, locale);
+  }
+});
+
 test("an unknown or malformed result falls back to the generic recoverable message", () => {
   assert.equal(googleSignInErrorMessageKey(errorWith("auth/internal-error")), "googleSignInError");
   assert.equal(googleSignInErrorMessageKey(new Error("Google identity is incomplete.")), "googleSignInError");
