@@ -1,0 +1,294 @@
+name: Lopyra quality gates
+
+on:
+  push:
+    branches:
+      - work/lopyra-ci-qa-gates
+  pull_request:
+    branches:
+      - work/lopyra-ci-qa-gates
+      - work/lopyra-completion-readiness
+      - fix/lopyra-google-return-diagnostic
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  core:
+    name: Core tests, native patch verification and npm audit
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js 24
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+
+      - name: Install locked dependencies
+        run: npm ci
+
+      - name: Verify pinned native authentication patch
+        run: node scripts/verify-auth-plugin-patch.mjs
+
+      - name: Run complete application test suite
+        run: npm test
+
+      - name: Audit dependencies (high and critical)
+        run: npm audit --package-lock-only --audit-level=high
+
+      - name: Check JavaScript syntax
+        run: |
+          node --check src/app.mjs
+          node --check src/platform/google-auth.mjs
+          node --check src/platform/auth-diagnostics.mjs
+
+      - name: Check Python release and Android helpers
+        run: |
+          python3 -m py_compile scripts/google-auth-setup.py
+          python3 -m py_compile scripts/patch-android-manifest.py
+          python3 -m py_compile scripts/patch-android-icons.py
+          python3 -m py_compile scripts/patch-android-theme.py
+
+  web-visual:
+    name: Chromium visual and interaction QA (360px / 390px)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js 24
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+
+      - name: Install locked dependencies
+        run: npm ci
+
+      - name: Install stable Chrome for Testing
+        id: chrome
+        uses: browser-actions/setup-chrome@v2
+
+      - name: Build the offline web bundle
+        run: node scripts/build-web.mjs
+
+      - name: Run local visual QA matrix
+        env:
+          CHROMIUM_BIN: ${{ steps.chrome.outputs.chrome-path }}
+          QA_LABEL: ci
+          QA_OUT: .ci-visual-qa
+        run: node scripts/visual-qa.mjs
+
+  android-debug-emulator:
+    name: Android JUnit, Debug APK and emulator launch smoke
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js 24
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+
+      - name: Set up Java 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - name: Install Android SDK components
+        shell: bash
+        run: |
+          set -euo pipefail
+          SDKMANAGER="$(find "$ANDROID_HOME/cmdline-tools" -type f -name sdkmanager | head -n 1)"
+          if [ -z "$SDKMANAGER" ]; then
+            echo "::error::Android SDK command-line tools were not found."
+            exit 1
+          fi
+          set +o pipefail
+          yes | "$SDKMANAGER" --licenses
+          set -o pipefail
+          "$SDKMANAGER" --install "platform-tools" "platforms;android-36" "build-tools;36.0.0"
+
+      - name: Install locked dependencies
+        run: npm ci
+
+      - name: Verify native patch before Android sync
+        run: node scripts/verify-auth-plugin-patch.mjs
+
+      - name: Build local web assets
+        run: node scripts/build-web.mjs
+
+      - name: Generate app icons and splash assets
+        run: node scripts/make-icons.mjs
+
+      - name: Add Android platform only when absent
+        run: |
+          if [ ! -d android ]; then
+            npx cap add android
+          else
+            echo "android/ already exists; preserving tracked native configuration."
+          fi
+
+      - name: Generate Android launcher and splash resources
+        run: npx @capacitor/assets generate --android --iconBackgroundColor '#F5D547' --splashBackgroundColor '#F5D547'
+
+      - name: Sync Capacitor Android project
+        run: npx cap sync android
+
+      - name: Run native authentication JUnit/Robolectric tests
+        run: |
+          cd android
+          ./gradlew testDebugUnitTest
+
+      - name: Apply and verify existing Android manifest policy
+        run: |
+          python3 scripts/patch-android-manifest.py android/app/src/main/AndroidManifest.xml
+          python3 scripts/patch-android-manifest.py --check android/app/src/main/AndroidManifest.xml
+
+      - name: Apply Lopyra Android icons and system bars
+        run: |
+          python3 scripts/patch-android-icons.py android/app/src/main/res
+          python3 scripts/patch-android-theme.py android/app/src/main/res/values/styles.xml
+
+      - name: Build unsigned Debug APK
+        run: |
+          cd android
+          ./gradlew assembleDebug
+
+      - name: Verify APK signature and publish SHA-256 evidence
+        shell: bash
+        run: |
+          set -euo pipefail
+          APK_PATH="android/app/build/outputs/apk/debug/app-debug.apk"
+          BUILD_TOOLS_VERSION="$(ls "$ANDROID_HOME/build-tools" | sort -V | tail -n 1)"
+          APKSIGNER="$ANDROID_HOME/build-tools/$BUILD_TOOLS_VERSION/apksigner"
+          AAPT="$ANDROID_HOME/build-tools/$BUILD_TOOLS_VERSION/aapt"
+          "$APKSIGNER" verify --verbose --print-certs "$APK_PATH" 2>&1 | tee android-apksigner.txt
+          "$AAPT" dump badging "$APK_PATH" | grep -F "package: name='com.salattime.lopyra'"
+          sha256sum "$APK_PATH" | tee app-debug.apk.sha256
+          {
+            echo "## Debug APK (test-only)"
+            echo ""
+            echo "- Package: `com.salattime.lopyra`"
+            echo "- Version: Debug build metadata (not a release version)"
+            echo "- SHA-256: `$(awk '{print $1}' app-debug.apk.sha256)`"
+            echo "- Signing certificate: see apksigner output below."
+            echo ""
+            echo "```text"
+            cat android-apksigner.txt
+            echo "```"
+            echo ""
+            echo "The Debug certificate is runner-generated and must not be registered as a permanent OAuth signing identity."
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload disposable Debug APK evidence
+        uses: actions/upload-artifact@v4
+        with:
+          name: lopyra-debug-apk-ci-${{ github.run_id }}
+          path: |
+            android/app/build/outputs/apk/debug/app-debug.apk
+            app-debug.apk.sha256
+            android-apksigner.txt
+          if-no-files-found: error
+          retention-days: 1
+
+      # This is an install/launch smoke only. It does not contain a Google account,
+      # test OAuth, solve MFA/captcha, or claim a successful Google sign-in.
+      - name: Install and launch on a software-rendered Android emulator
+        uses: ReactiveCircus/android-emulator-runner@v2
+        with:
+          api-level: 35
+          target: google_apis
+          arch: x86_64
+          profile: pixel_2
+          disable-linux-hw-accel: true
+          emulator-boot-timeout: 900
+          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim -accel off
+          script: |
+            set -euo pipefail
+            adb devices -l
+            adb install -r android/app/build/outputs/apk/debug/app-debug.apk
+            adb shell monkey -p com.salattime.lopyra 1
+            for attempt in $(seq 1 30); do
+              if adb shell pidof com.salattime.lopyra >/dev/null 2>&1; then
+                break
+              fi
+              sleep 2
+            done
+            adb shell pidof com.salattime.lopyra
+            adb shell dumpsys activity activities | grep -F "com.salattime.lopyra"
+            adb shell am force-stop com.salattime.lopyra
+
+  report:
+    name: PR evidence summary
+    if: always()
+    needs:
+      - core
+      - web-visual
+      - android-debug-emulator
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pull-requests: write
+    steps:
+      - name: Publish run, commit and job outcomes
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const commit = "${{ github.sha }}";
+            const runUrl = `https://github.com/${context.repo.owner}/${context.repo.repo}/actions/runs/${context.runId}`;
+            const jobs = [
+              ["Core / tests / patch verifier / npm audit", "${{ needs.core.result }}"],
+              ["Chromium visual and interaction QA", "${{ needs.web-visual.result }}"],
+              ["Android JUnit / APK / emulator smoke", "${{ needs.android-debug-emulator.result }}"],
+            ];
+            const icon = (status) => status === "success" ? "PASS" : status === "skipped" ? "SKIPPED" : status.toUpperCase();
+            const body = [
+              "<!-- lopyra-quality-report -->",
+              "### Lopyra automated quality evidence",
+              "",
+              `- Commit: \`${commit}\``,
+              `- Workflow run: [${context.runId}](${runUrl})`,
+              "",
+              "| Gate | Result |",
+              "|---|---|",
+              ...jobs.map(([name, status]) => `| ${name} | ${icon(status)} |`),
+              "",
+              "This run does not test a real Google account, OAuth registration, MFA/captcha, Play signing, Play upload, reminder delivery, or an in-place release upgrade.",
+            ].join("\n");
+            await core.summary.addHeading("Lopyra quality gates")
+              .addRaw(body.replace("<!-- lopyra-quality-report -->", ""))
+              .write();
+            if (context.eventName === "pull_request") {
+              const issue_number = context.payload.pull_request.number;
+              const { data: comments } = await github.rest.issues.listComments({
+                owner: context.repo.owner,
+                repo: context.repo.repo,
+                issue_number,
+                per_page: 100,
+              });
+              const previous = comments.find((comment) =>
+                comment.user?.type === "Bot" && comment.body?.includes("<!-- lopyra-quality-report -->"));
+              if (previous) {
+                await github.rest.issues.updateComment({
+                  owner: context.repo.owner,
+                  repo: context.repo.repo,
+                  comment_id: previous.id,
+                  body,
+                });
+              } else {
+                await github.rest.issues.createComment({
+                  owner: context.repo.owner,
+                  repo: context.repo.repo,
+                  issue_number,
+                  body,
+                });
+              }
+            }
