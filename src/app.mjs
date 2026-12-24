@@ -443,6 +443,35 @@ function renderReminderStatus() {
 }
 
 
+let shownTotal = 0;
+let totalFrame = 0;
+
+function countUp(currency, total) {
+  cancelAnimationFrame(totalFrame);
+  const from = shownTotal;
+  shownTotal = total;
+  if (from === total || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  const start = performance.now();
+  const step = (now) => {
+    const t = Math.max(0, Math.min(1, (now - start) / 500));
+    $("monthly").textContent = money(from + (total - from) * (1 - (1 - t) ** 3), currency);
+    if (t < 1) totalFrame = requestAnimationFrame(step);
+  };
+  $("monthly").textContent = money(from, currency);
+  totalFrame = requestAnimationFrame(step);
+}
+
+function renderWeek() {
+  const today = new Date();
+  const dates = new Set(items.map((item) => item.date));
+  const weekday = new Intl.DateTimeFormat(locale, { weekday: "narrow" });
+  $("weekStrip").innerHTML = Array.from({ length: 7 }, (_, offset) => {
+    const day = new Date(today.getFullYear(), today.getMonth(), today.getDate() + offset);
+    const classes = (offset === 0 ? "today " : "") + (dates.has(localDateValue(day)) ? "due" : "");
+    return '<div class="' + classes + '"><span>' + escapeHtml(weekday.format(day)) + "</span><b>" + day.getDate() + "</b><i></i></div>";
+  }).join("");
+}
+
 function renderUpcoming() {
   const target = $("upcomingList");
   const sorted = [...items].sort((a, b) => a.date.localeCompare(b.date)).slice(0, 3);
@@ -496,6 +525,8 @@ function render() {
     ? [...totals.entries()].map(([currency, total]) => money(total, currency)).join(" · ")
     : money(0, "DZD");
   $("count").textContent = String(items.length);
+  if (totals.size === 1) countUp(...[...totals][0]);
+  $("navAdd").setAttribute("aria-label", $("homeAdd").textContent.trim());
 
   const sorted = [...items].sort((a, b) => a.date.localeCompare(b.date));
   $("next").textContent = sorted.length
@@ -531,6 +562,7 @@ function render() {
       }).join("")
     : '<p class="empty">' + escapeHtml(translate("empty", locale)) + "</p>";
 
+  renderWeek();
   renderUpcoming();
   renderSpendingInsights();
   renderCalendar();
@@ -559,6 +591,7 @@ function openEditor(item) {
 
 $("add").addEventListener("click", () => openEditor());
 $("homeAdd").addEventListener("click", () => openEditor());
+$("navAdd").addEventListener("click", () => openEditor());
 $("overviewViewAll").addEventListener("click", () => setActiveView("subscriptions"));
 for (const button of $("bottomNav").querySelectorAll("[data-view]")) {
   button.addEventListener("click", () => setActiveView(button.dataset.view));
