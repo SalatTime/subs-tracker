@@ -80,6 +80,14 @@ test("month view avoids Framework7 calendar classes and weekday headers are sema
   assert.match(app, /role="columnheader" aria-label="/);
 });
 
+test("the English month heading fits one line between the arrows on narrow phones", () => {
+  const css = html.slice(html.indexOf("<style>"), html.indexOf("</style>"));
+  const narrow = css.slice(css.indexOf("@media(max-width:380px)"), css.indexOf("@media(max-width:360px)"));
+  assert.match(narrow, /html\[lang="en"\] \.calendar-month-label\{font-size:16px;white-space:nowrap\}/);
+  assert.match(css, /\.calendar-month-label\{[^}]*font-size:19px/);
+  assert.match(css, /\.calendar-nav\{[^}]*width:44px;height:44px/);
+});
+
 test("weekday headers stay Monday-first, compact, and fully named for assistive tech", () => {
   const names = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"];
   for (const locale of ["en", "ar", "fr", "es", "de", "pt"]) {

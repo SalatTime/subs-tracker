@@ -489,6 +489,10 @@ input[type]:focus-visible,select:focus-visible,textarea:focus-visible{border-col
   .dialog-head,.form-body,.dialog-foot{padding-inline:14px}
   #bottomNav.toolbar{inset-inline:8px;bottom:calc(8px + env(safe-area-inset-bottom))}
   .tab{font-size:11px}
+  /* English month/year ("September 2026") fills 156px between the 44px arrows: at 19px it
+     wrapped to two lines. 16px keeps every English month on one line; scoped to English so
+     longer non-English names keep their own wrapping and RTL metrics. */
+  html[lang="en"] .calendar-month-label{font-size:16px;white-space:nowrap}
 }
 @media(max-width:360px){
   .service-grid{grid-template-columns:1fr}

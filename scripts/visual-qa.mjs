@@ -354,13 +354,26 @@ async function probeCalendarNavigation(client, sessionId, scenario) {
       const hit = document.elementFromPoint(rect.left + rect.width / 2, rect.top + rect.height / 2);
       return { tag: hit ? hit.tagName : null, id: hit ? hit.id || null : null, inside: Boolean(hit && target.contains(hit)) };
     };
+    const range = document.createRange();
+    range.selectNodeContents(label);
+    // Bidi text yields one client rect per directional run, so count distinct line tops.
+    const lineCount = new Set([...range.getClientRects()].map((rect) => Math.round(rect.top))).size;
     return {
       dataset: panel.dataset.calendarMonth,
-      label: { id: label.id, text: label.textContent.trim(), position: labelStyle.position, pointerEvents: labelStyle.pointerEvents },
-      labelRect: { top: Math.round(labelRect.top), bottom: Math.round(labelRect.bottom), width: Math.round(labelRect.width), height: Math.round(labelRect.height) },
+      label: {
+        id: label.id,
+        text: label.textContent.trim(),
+        position: labelStyle.position,
+        pointerEvents: labelStyle.pointerEvents,
+        fontSize: labelStyle.fontSize,
+        lineCount: lineCount || 1
+      },
+      labelRect: { top: Math.round(labelRect.top), bottom: Math.round(labelRect.bottom), width: Math.round(labelRect.width), height: Math.round(labelRect.height), left: Math.round(labelRect.left), right: Math.round(labelRect.right) },
       panelRect: { top: Math.round(panelRect.top), bottom: Math.round(panelRect.bottom), width: Math.round(panelRect.width), height: Math.round(panelRect.height) },
       nextRect: { x: nextRect.left + nextRect.width / 2, y: nextRect.top + nextRect.height / 2 },
       prevRect: { x: prevRect.left + prevRect.width / 2, y: prevRect.top + prevRect.height / 2 },
+      nextBox: { left: Math.round(nextRect.left), right: Math.round(nextRect.right) },
+      prevBox: { left: Math.round(prevRect.left), right: Math.round(prevRect.right) },
       nextHit: hitAt(nextRect, next),
       prevHit: hitAt(prevRect, prev)
     };
@@ -931,6 +944,16 @@ function summarize(report) {
       if (nav.before.label.position === "absolute") problems.push(where + ": month label is absolutely positioned");
       if (nav.before.labelRect.height >= nav.before.panelRect.height * 0.5) problems.push(where + ": month label covers " + nav.before.labelRect.height + "px of a " + nav.before.panelRect.height + "px card");
       if (nav.before.labelRect.width >= nav.before.panelRect.width) problems.push(where + ": month label spans the full card width " + nav.before.labelRect.width);
+      if (nav.before.label.lineCount !== 1) problems.push(where + ": month label renders on " + nav.before.label.lineCount + " lines (" + nav.before.labelRect.width + "x" + nav.before.labelRect.height + "px at " + nav.before.label.fontSize + ")");
+      if (nav.before.labelRect.height > 36) problems.push(where + ": month label is " + nav.before.labelRect.height + "px tall, expected one line (<= 36px) at " + nav.before.label.fontSize);
+      // RTL mirrors the arrows, so test geometric intersection instead of fixed sides.
+      const overlapsArrow = (box) => nav.before.labelRect.left < box.right - 1 && nav.before.labelRect.right > box.left + 1;
+      if (overlapsArrow(nav.before.prevBox) || overlapsArrow(nav.before.nextBox)) {
+        problems.push(where + ": month label overlaps the navigation arrows " + JSON.stringify({ label: nav.before.labelRect, prev: nav.before.prevBox, next: nav.before.nextBox }));
+      }
+      if (nav.before.nextHit.id !== "calendarNext" || nav.before.prevHit.id !== "calendarPrev") {
+        problems.push(where + ": arrow hit targets are not independent " + JSON.stringify({ next: nav.before.nextHit, prev: nav.before.prevHit }));
+      }
       if (!nav.before.nextHit.inside) problems.push(where + ": next arrow is intercepted by " + JSON.stringify(nav.before.nextHit));
       if (!nav.before.prevHit.inside) problems.push(where + ": previous arrow is intercepted by " + JSON.stringify(nav.before.prevHit));
       if (nav.afterNext.dataset !== nav.expectedNext) problems.push(where + ": real next click moved to " + nav.afterNext.dataset + " not " + nav.expectedNext);
