@@ -23,6 +23,13 @@ test("calendar grid is six Monday-first weeks", () => {
   assert.equal(new Date(grid[0] + "T00:00:00Z").getUTCDay(), 1);
 });
 
+test("December 2026 keeps six rows from 30 November to 10 January", () => {
+  const grid = getCalendarGrid(2026, 11);
+  assert.equal(grid.length, 42);
+  assert.equal(grid[0], "2026-11-30");
+  assert.equal(grid[41], "2027-01-10");
+});
+
 test("calendar displays a trial event instead of duplicating the same-day first renewal", () => {
   const events = getEventsForMonth([{
     id: "sub-1", name: "Video", price: 10, currency: "EUR", cycle: "month",

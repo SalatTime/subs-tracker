@@ -216,7 +216,7 @@ main{position:relative;z-index:0;width:min(100%,var(--page));margin:0 auto;paddi
 .agenda-amount{color:var(--ink);font-size:15px;font-weight:700;font-variant-numeric:tabular-nums;text-align:end;white-space:nowrap}
 .calendar-month-card{padding:16px 16px 12px}
 .calendar-top{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:8px}
-.calendar-month{flex:1;color:var(--ink);font-family:var(--display);font-size:19px;font-weight:800;letter-spacing:-.02em;text-align:center}
+.calendar-month-label{flex:1;color:var(--ink);font-family:var(--display);font-size:19px;font-weight:800;letter-spacing:-.02em;text-align:center}
 .calendar-nav{display:grid;width:44px;height:44px;place-items:center;border:1px solid var(--line);border-radius:12px;background:var(--surface);color:var(--ink);font-size:22px;line-height:1}
 .calendar-nav:hover{border-color:var(--ink)}
 .calendar-grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:3px}
@@ -658,10 +658,10 @@ if ("serviceWorker" in navigator) {
         <section class="calendar-month-card card" id="calendarPanel">
           <div class="calendar-top">
             <button class="calendar-nav" id="calendarPrev" type="button" aria-label="Previous month">‹</button>
-            <strong class="calendar-month" id="calendarMonth"></strong>
+            <strong class="calendar-month-label" id="calendarMonthLabel"></strong>
             <button class="calendar-nav" id="calendarNext" type="button" aria-label="Next month">›</button>
           </div>
-          <div id="calendarWeekdays" class="calendar-grid"></div>
+          <div id="calendarWeekdays" class="calendar-grid" role="row"></div>
           <div id="calendarGrid" class="calendar-grid"></div>
           <div id="calendarEvents" class="calendar-events" aria-live="polite"></div>
         </section>

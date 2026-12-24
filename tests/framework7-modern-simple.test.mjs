@@ -69,12 +69,34 @@ test("nested confirmation dialogs own Escape, focus and ARIA", () => {
   assert.match(app, /const target = resolveReturnFocus\(returnFocus, confirmed\);/);
 });
 
-test("month view avoids Framework7 calendar classes and keeps compact Arabic weekdays", () => {
-  const markup = readFileSync(new URL("../index.html", import.meta.url), "utf8");
-  const app = readFileSync(new URL("../src/app.mjs", import.meta.url), "utf8");
-  assert.doesNotMatch(markup, /class="calendar-sheet/);
-  assert.match(markup, /class="calendar-month-card card" id="calendarPanel"/);
-  assert.match(app, /full\.replace\(\/\^ال\/, ""\)\.slice\(0, 3\)/);
+test("month view avoids Framework7 calendar classes and weekday headers are semantic", () => {
+  assert.doesNotMatch(html, /class="calendar-sheet/);
+  assert.match(html, /class="calendar-month-card card" id="calendarPanel"/);
+  assert.doesNotMatch(html, /class="calendar-month"/);
+  assert.match(html, /class="calendar-month-label" id="calendarMonthLabel"/);
+  assert.match(html, /id="calendarWeekdays" class="calendar-grid" role="row"/);
+  assert.match(app, /\$\("calendarMonthLabel"\)\.textContent/);
+  assert.match(app, /dataset\.calendarMonth/);
+  assert.match(app, /role="columnheader" aria-label="/);
+});
+
+test("weekday headers stay Monday-first, compact, and fully named for assistive tech", () => {
+  const names = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"];
+  for (const locale of ["en", "ar", "fr", "es", "de", "pt"]) {
+    for (const name of names) {
+      const key = "weekdayShort" + name;
+      assert.ok(MESSAGE_KEYS.includes(key), key);
+      assert.ok(translate(key, locale).trim(), `${locale}.${key}`);
+    }
+  }
+  assert.deepEqual(names.map((name) => translate("weekdayShort" + name, "ar")),
+    ["إثن", "ثلا", "أرب", "خمي", "جمع", "سبت", "أحد"]);
+  for (const name of names) {
+    assert.ok(translate("weekdayShort" + name, "ar").length < 5, name);
+    assert.ok(translate("weekdayShort" + name, "en").length < 5, name);
+  }
+  assert.match(app, /weekday: "long"/);
+  assert.match(app, /title="' \+ escapeHtml\(full\)/);
 });
 
 test("dialog cleanup resolves cancel and confirm focus targets without errors", () => {

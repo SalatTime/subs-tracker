@@ -919,14 +919,15 @@ function renderCalendar() {
   const year = calendarView.getFullYear();
   const month = calendarView.getMonth();
   const monthEvents = getEventsForMonth(items, year, month);
-  $("calendarMonth").textContent = calendarView.toLocaleDateString(getIntlLocale(locale), { month: "long", year: "numeric" });
+  $("calendarMonthLabel").textContent = calendarView.toLocaleDateString(getIntlLocale(locale), { month: "long", year: "numeric" });
+  $("calendarPanel").dataset.calendarMonth = year + "-" + String(month + 1).padStart(2, "0");
 
-  const weekdays = Array.from({ length: 7 }, (_, index) => {
+  const weekdays = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"].map((name, index) => {
     const day = new Date(2025, 5, 2 + index);
     const full = day.toLocaleDateString(getIntlLocale(locale), { weekday: "long" });
-    const short = locale === "ar" ? full.replace(/^ال/, "").slice(0, 3) : day.toLocaleDateString(getIntlLocale(locale), { weekday: "short" });
-    return '<span class="calendar-weekday" aria-label="' + escapeHtml(full) + '"><span aria-hidden="true">' +
-      escapeHtml(short) + "</span></span>";
+    return '<span class="calendar-weekday" role="columnheader" aria-label="' + escapeHtml(full) +
+      '" title="' + escapeHtml(full) + '"><span aria-hidden="true">' +
+      escapeHtml(translate("weekdayShort" + name, locale)) + "</span></span>";
   }).join("");
   $("calendarWeekdays").innerHTML = weekdays;
 

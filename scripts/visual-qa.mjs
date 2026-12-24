@@ -256,7 +256,14 @@ const MEASURE = String.raw`
     const element = document.querySelector(selector);
     if (!element) return null;
     const rect = element.getBoundingClientRect();
-    return { left: Math.round(rect.left), right: Math.round(rect.right), width: Math.round(rect.width), height: Math.round(rect.height) };
+    return {
+      left: Math.round(rect.left),
+      right: Math.round(rect.right),
+      top: Math.round(rect.top),
+      bottom: Math.round(rect.bottom),
+      width: Math.round(rect.width),
+      height: Math.round(rect.height)
+    };
   };
   const layout = {
     innerWidth: window.innerWidth,
@@ -266,24 +273,26 @@ const MEASURE = String.raw`
     settings: rectOf("#settingsOpen"),
     main: rectOf("main")
   };
-  const calendarCard = document.getElementById("calendarPanel");
+  const calendarPanel = document.getElementById("calendarPanel");
   const calendarGrid = document.getElementById("calendarGrid");
-  const calendar = calendarCard && calendarCard.getBoundingClientRect().height
-    ? {
-        card: { top: Math.round(calendarCard.getBoundingClientRect().top), bottom: Math.round(calendarCard.getBoundingClientRect().bottom) },
-        grid: calendarGrid ? { top: Math.round(calendarGrid.getBoundingClientRect().top), bottom: Math.round(calendarGrid.getBoundingClientRect().bottom) } : null,
-        cells: calendarGrid ? calendarGrid.children.length : 0,
-        weekRows: calendarGrid ? Math.ceil(calendarGrid.children.length / 7) : 0,
-        weekdays: [...document.querySelectorAll("#calendarWeekdays .calendar-weekday")].map((label) => ({
-          text: label.textContent,
-          clientWidth: label.clientWidth,
-          scrollWidth: label.scrollWidth
-        }))
-      }
-    : null;
+  const calendarWeekdays = document.getElementById("calendarWeekdays");
+  const calendarOpen = Boolean(calendarPanel && calendarPanel.getClientRects().length);
+  const calendar = calendarOpen ? {
+    month: calendarPanel.dataset.calendarMonth || null,
+    panel: rectOf("#calendarPanel"),
+    grid: rectOf("#calendarGrid"),
+    weekdays: [...(calendarWeekdays ? calendarWeekdays.querySelectorAll(".calendar-weekday") : [])].map((cell) => ({
+      text: (cell.textContent || "").trim(),
+      role: cell.getAttribute("role"),
+      ariaLabel: cell.getAttribute("aria-label"),
+      title: cell.getAttribute("title"),
+      scrollWidth: cell.scrollWidth,
+      clientWidth: cell.clientWidth
+    }))
+  } : null;
   return {
-    calendar,
     layout,
+    calendar,
     viewportWidth,
     scrollWidth: scroller.scrollWidth,
     clientWidth: scroller.clientWidth,
@@ -303,6 +312,81 @@ async function evaluate(client, sessionId, expression) {
   const result = await client.send("Runtime.evaluate", { expression, returnByValue: true, awaitPromise: true }, sessionId);
   if (result.exceptionDetails) throw new Error(result.exceptionDetails.text + " " + JSON.stringify(result.exceptionDetails.exception?.description || ""));
   return result.result.value;
+}
+
+const WEEKDAY_INTL = { en: "en-US", ar: "ar-DZ", fr: "fr-DZ", es: "es-ES", de: "de-DE", pt: "pt-PT" };
+
+async function probeWeekdayAccessibility(client, sessionId, locale) {
+  const dom = await evaluate(client, sessionId,
+    '[...document.querySelectorAll("#calendarWeekdays .calendar-weekday")].map((cell) => ({' +
+    ' text: cell.textContent.trim(), ariaLabel: cell.getAttribute("aria-label"),' +
+    ' title: cell.getAttribute("title"), role: cell.getAttribute("role") }))');
+  await client.send("Accessibility.enable", {}, sessionId);
+  const tree = await client.send("Accessibility.getFullAXTree", {}, sessionId);
+  const headers = tree.nodes
+    .filter((node) => node.role && node.role.value === "columnheader")
+    .map((node) => ({
+      name: (node.name && node.name.value) || "",
+      description: (node.description && node.description.value) || null,
+      ignored: Boolean(node.ignored)
+    }));
+  const expected = Array.from({ length: 7 }, (_, index) =>
+    new Intl.DateTimeFormat(WEEKDAY_INTL[locale] || "en-US", { weekday: "long", timeZone: "UTC" })
+      .format(new Date(Date.UTC(2025, 5, 2 + index))));
+  return { locale, dom, headers, expected };
+}
+
+async function probeCalendarNavigation(client, sessionId, scenario) {
+  await evaluate(client, sessionId, 'document.getElementById("calendarPanel").scrollIntoView({ block: "center" })');
+  await new Promise((resolve) => setTimeout(resolve, 200));
+  const read = () => evaluate(client, sessionId, `(() => {
+    const label = document.getElementById("calendarMonthLabel");
+    const panel = document.getElementById("calendarPanel");
+    const next = document.getElementById("calendarNext");
+    const prev = document.getElementById("calendarPrev");
+    const labelStyle = getComputedStyle(label);
+    const labelRect = label.getBoundingClientRect();
+    const panelRect = panel.getBoundingClientRect();
+    const nextRect = next.getBoundingClientRect();
+    const prevRect = prev.getBoundingClientRect();
+    const hitAt = (rect, target) => {
+      const hit = document.elementFromPoint(rect.left + rect.width / 2, rect.top + rect.height / 2);
+      return { tag: hit ? hit.tagName : null, id: hit ? hit.id || null : null, inside: Boolean(hit && target.contains(hit)) };
+    };
+    return {
+      dataset: panel.dataset.calendarMonth,
+      label: { id: label.id, text: label.textContent.trim(), position: labelStyle.position, pointerEvents: labelStyle.pointerEvents },
+      labelRect: { top: Math.round(labelRect.top), bottom: Math.round(labelRect.bottom), width: Math.round(labelRect.width), height: Math.round(labelRect.height) },
+      panelRect: { top: Math.round(panelRect.top), bottom: Math.round(panelRect.bottom), width: Math.round(panelRect.width), height: Math.round(panelRect.height) },
+      nextRect: { x: nextRect.left + nextRect.width / 2, y: nextRect.top + nextRect.height / 2 },
+      prevRect: { x: prevRect.left + prevRect.width / 2, y: prevRect.top + prevRect.height / 2 },
+      nextHit: hitAt(nextRect, next),
+      prevHit: hitAt(prevRect, prev)
+    };
+  })()`);
+  const clickAt = async (point) => {
+    await client.send("Input.dispatchMouseEvent", { type: "mousePressed", x: point.x, y: point.y, button: "left", clickCount: 1 }, sessionId);
+    await client.send("Input.dispatchMouseEvent", { type: "mouseReleased", x: point.x, y: point.y, button: "left", clickCount: 1 }, sessionId);
+    await new Promise((resolve) => setTimeout(resolve, 250));
+  };
+  const before = await read();
+  await clickAt(before.nextRect);
+  const afterNext = await read();
+  await clickAt(afterNext.prevRect);
+  const afterPrev = await read();
+  const [year, month] = scenario.month.split("-").map(Number);
+  const nextDate = new Date(Date.UTC(year, month, 1));
+  const nextMonth = nextDate.getUTCFullYear() + "-" + String(nextDate.getUTCMonth() + 1).padStart(2, "0");
+  return {
+    locale: scenario.locale,
+    width: scenario.width,
+    dark: scenario.dark,
+    expectedMonth: scenario.month,
+    expectedNext: nextMonth,
+    before,
+    afterNext,
+    afterPrev
+  };
 }
 
 async function run() {
@@ -340,7 +424,6 @@ async function run() {
           for (const destination of primaryViews) {
             scenarios.push({ locale, width, height: width === 360 ? 800 : 844, destination, dark });
           }
-          scenarios.push({ locale, width, height: width === 360 ? 800 : 844, destination: "calendar", open: "#calendarMonthSummary", sixWeekMonth: true, dark });
         }
       }
     }
@@ -353,6 +436,15 @@ async function run() {
       scenarios.push({ locale, width, height, destination: "editor", open: "#moreOptionsSummary" });
       scenarios.push({ locale, width, height, destination: "subscriptions", search: locale === "ar" ? "spo" : "net" });
       scenarios.push({ locale, width, height, destination: "edit", itemIndex: 0 });
+    }
+    // A fixed six-row month (December 2026 starts Tuesday) so geometry does not
+    // depend on the machine clock. Both locales and both widths in light and dark.
+    for (const locale of onlyLocales) {
+      for (const width of onlyWidths) {
+        for (const dark of [false, true]) {
+          scenarios.push({ locale, width, height: width === 360 ? 800 : 844, destination: "calendar", open: "#calendarMonthSummary", month: "2026-12", dark });
+        }
+      }
     }
 
 
@@ -419,19 +511,30 @@ async function run() {
         await evaluate(client, sessionId, 'document.querySelector(' + JSON.stringify(scenario.open) + ').scrollIntoView({ block: "start" }); window.scrollBy(0, -70)');
         await new Promise((resolve) => setTimeout(resolve, 150));
       }
-      if (scenario.sixWeekMonth) {
+      if (scenario.month) {
         await evaluate(client, sessionId, `(async () => {
-          const grid = document.getElementById("calendarGrid");
-          for (let index = 0; index < 14 && grid.children.length !== 42; index += 1) {
-            document.getElementById("calendarNext").click();
-            await new Promise((resolve) => setTimeout(resolve, 120));
+          const target = ${JSON.stringify(scenario.month)};
+          const [targetYear, targetMonth] = target.split("-").map(Number);
+          const panel = document.getElementById("calendarPanel");
+          for (let step = 0; step < 36 && panel.dataset.calendarMonth !== target; step += 1) {
+            const [year, month] = (panel.dataset.calendarMonth || "2026-01").split("-").map(Number);
+            const forward = year * 12 + month < targetYear * 12 + targetMonth;
+            document.getElementById(forward ? "calendarNext" : "calendarPrev").click();
+            await new Promise((resolve) => setTimeout(resolve, 25));
           }
-          document.getElementById("calendarPanel").scrollIntoView({ block: "center" });
-          return { cells: grid.children.length, month: document.getElementById("calendarMonth").textContent };
+          return panel.dataset.calendarMonth;
         })()`);
-        await new Promise((resolve) => setTimeout(resolve, 250));
+        await new Promise((resolve) => setTimeout(resolve, 100));
+        report.calendarNav = report.calendarNav || [];
+        report.calendarNav.push(await probeCalendarNavigation(client, sessionId, scenario));
       }
       const measurements = await evaluate(client, sessionId, MEASURE);
+      if (scenario.month && !scenario.dark) {
+        report.weekdayAx = report.weekdayAx || {};
+        if (!report.weekdayAx[scenario.locale]) {
+          report.weekdayAx[scenario.locale] = await probeWeekdayAccessibility(client, sessionId, scenario.locale);
+        }
+      }
       const name = [label, scenario.destination + (scenario.empty ? "-empty" : "") + (scenario.search ? "-search" : "") + (scenario.open ? "-open" : ""), scenario.locale, scenario.width, scenario.dark ? "dark" : "light"].join("-");
       const screenshot = await client.send("Page.captureScreenshot", { format: "png", captureBeyondViewport: false }, sessionId);
       const file = path.join(outDir, name + ".png");
@@ -757,17 +860,6 @@ function summarize(report) {
     }
     for (const offender of m.overflowOffenders) problems.push(where + ": element past viewport " + offender.element + " right=" + offender.right);
     for (const failure of m.contrastFailures) problems.push(where + ": contrast " + failure.ratio + ":1 < " + failure.required + " on " + failure.element + " (“" + failure.text + "”) " + failure.color + " on " + failure.background);
-    if (m.calendar) {
-      if (scenario.sixWeekMonth && m.calendar.weekRows !== 6) problems.push(where + ": expected a six-week month, got " + m.calendar.weekRows + " rows");
-      if (m.calendar.grid && m.calendar.grid.bottom > m.calendar.card.bottom + 1) {
-        problems.push(where + ": calendar grid bottom " + m.calendar.grid.bottom + " > card bottom " + m.calendar.card.bottom);
-      }
-      for (const label of m.calendar.weekdays) {
-        if (label.scrollWidth > label.clientWidth + 1) {
-          problems.push(where + ": weekday “" + label.text + "” overflows cell " + label.scrollWidth + ">" + label.clientWidth);
-        }
-      }
-    }
     if (scenario.destination !== "editor") {
       if (m.tabs.length !== 3) problems.push(where + ": bottom nav has " + m.tabs.length + " destinations (expected 3)");
       for (const tab of m.tabs) {
@@ -777,8 +869,69 @@ function summarize(report) {
         problems.push(where + ": settings affordance is not a 44px target");
       }
     }
+    if (scenario.month) {
+      const calendar = m.calendar;
+      if (!calendar || !calendar.panel || !calendar.grid) {
+        problems.push(where + ": calendar month view was not measurable");
+      } else {
+        if (calendar.month !== scenario.month) {
+          problems.push(where + ": calendar month is " + JSON.stringify(calendar.month) + ", expected " + scenario.month);
+        }
+        if (typeof calendar.grid.bottom !== "number" || typeof calendar.panel.bottom !== "number") {
+          problems.push(where + ": calendar rects were not measured " + JSON.stringify({ grid: calendar.grid, panel: calendar.panel }));
+        } else if (calendar.grid.bottom > calendar.panel.bottom + 1) {
+          problems.push(where + ": calendar grid bottom " + calendar.grid.bottom + " exceeds card bottom " + calendar.panel.bottom);
+        }
+        if (calendar.weekdays.length !== 7) {
+          problems.push(where + ": calendar has " + calendar.weekdays.length + " weekday headers (expected 7)");
+        }
+        for (const weekday of calendar.weekdays) {
+          if (weekday.scrollWidth > weekday.clientWidth + 1) {
+            problems.push(where + ": weekday header “" + weekday.text + "” overflows its cell " + weekday.scrollWidth + ">" + weekday.clientWidth);
+          }
+          if (weekday.role !== "columnheader" || !weekday.ariaLabel || weekday.ariaLabel === weekday.text) {
+            problems.push(where + ": weekday header “" + weekday.text + "” is missing a full accessible name " + JSON.stringify(weekday));
+          }
+        }
+      }
+    }
     if (problems.length === before) passCount += 1;
     else failCount += 1;
+  }
+  if (!report.weekdayAx || !Object.keys(report.weekdayAx).length) {
+    problems.push("calendar a11y: weekday accessibility tree was not inspected");
+  } else {
+    for (const [locale, probe] of Object.entries(report.weekdayAx)) {
+      const names = probe.headers.filter((header) => !header.ignored).map((header) => header.name);
+      if (names.length !== 7) problems.push("calendar a11y (" + locale + "): accessibility tree exposes " + names.length + " column headers (expected 7)");
+      for (const expected of probe.expected) {
+        if (!names.includes(expected)) problems.push("calendar a11y (" + locale + "): full weekday name “" + expected + "” missing from accessibility tree " + JSON.stringify(names));
+      }
+      if (probe.dom.length !== 7) problems.push("calendar a11y (" + locale + "): DOM has " + probe.dom.length + " weekday headers");
+      for (const cell of probe.dom) {
+        if (cell.role !== "columnheader" || cell.ariaLabel !== cell.title || !cell.ariaLabel) {
+          problems.push("calendar a11y (" + locale + "): weekday DOM header lacks role/label/title " + JSON.stringify(cell));
+        }
+      }
+    }
+  }
+  if (!report.calendarNav || report.calendarNav.length !== 8) {
+    problems.push("calendar nav: expected 8 real-click probes, got " + (report.calendarNav ? report.calendarNav.length : 0));
+  } else {
+    for (const nav of report.calendarNav) {
+      const where = "calendar nav " + nav.locale + " " + nav.width + (nav.dark ? " dark" : " light");
+      if (nav.before.dataset !== nav.expectedMonth) problems.push(where + ": started on " + nav.before.dataset + " not " + nav.expectedMonth);
+      if (nav.before.label.id !== "calendarMonthLabel") problems.push(where + ": month label id is " + nav.before.label.id);
+      if (nav.before.label.position === "absolute") problems.push(where + ": month label is absolutely positioned");
+      if (nav.before.labelRect.height >= nav.before.panelRect.height * 0.5) problems.push(where + ": month label covers " + nav.before.labelRect.height + "px of a " + nav.before.panelRect.height + "px card");
+      if (nav.before.labelRect.width >= nav.before.panelRect.width) problems.push(where + ": month label spans the full card width " + nav.before.labelRect.width);
+      if (!nav.before.nextHit.inside) problems.push(where + ": next arrow is intercepted by " + JSON.stringify(nav.before.nextHit));
+      if (!nav.before.prevHit.inside) problems.push(where + ": previous arrow is intercepted by " + JSON.stringify(nav.before.prevHit));
+      if (nav.afterNext.dataset !== nav.expectedNext) problems.push(where + ": real next click moved to " + nav.afterNext.dataset + " not " + nav.expectedNext);
+      if (nav.afterNext.label.text === nav.before.label.text) problems.push(where + ": month text did not change after real next click");
+      if (nav.afterPrev.dataset !== nav.expectedMonth) problems.push(where + ": real previous click moved to " + nav.afterPrev.dataset + " not " + nav.expectedMonth);
+      if (nav.afterPrev.label.text !== nav.before.label.text) problems.push(where + ": month text did not restore after real previous click");
+    }
   }
   if (report.keyboard) {
     if (!report.keyboard.fieldVisible) problems.push("keyboard: focused field leaves the visual viewport");
@@ -898,6 +1051,13 @@ function printReport(report, reportFile) {
   if (report.liveRegion) console.log("  live region: " + JSON.stringify(report.liveRegion));
   if (report.localeRefresh) console.log("  locale refresh: " + JSON.stringify(report.localeRefresh));
   if (report.externalClose) console.log("  external close: " + JSON.stringify(report.externalClose));
+  if (report.weekdayAx) console.log("  weekday a11y: " + JSON.stringify(report.weekdayAx));
+  if (report.calendarNav) console.log("  calendar nav: " + JSON.stringify(report.calendarNav.map((nav) => ({
+    locale: nav.locale, width: nav.width, dark: nav.dark,
+    before: nav.before.dataset, afterNext: nav.afterNext.dataset, afterPrev: nav.afterPrev.dataset,
+    label: nav.before.label.position, labelSize: nav.before.labelRect.width + "x" + nav.before.labelRect.height,
+    nextHit: nav.before.nextHit.inside, prevHit: nav.before.prevHit.inside
+  }))));
   if (report.offline) console.log("  offline: " + JSON.stringify(report.offline));
   console.log("\nProblems (" + report.summary.problemCount + "):");
   for (const problem of report.summary.problems) console.log("  - " + problem);
