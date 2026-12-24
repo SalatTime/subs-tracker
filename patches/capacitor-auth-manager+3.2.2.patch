@@ -4239,7 +4239,7 @@ diff --git a/node_modules/capacitor-auth-manager/android/src/test/java/com/aonea
 new file mode 100644
 --- /dev/null
 +++ b/node_modules/capacitor-auth-manager/android/src/test/java/com/aoneahsan/capacitor_auth_manager/SignInRequestRegistryTest.java
-@@ -0,0 +1,293 @@
+@@ -0,0 +1,314 @@
 +package com.aoneahsan.capacitor_auth_manager;
 +
 +import static org.junit.Assert.assertEquals;
@@ -4531,6 +4531,27 @@ new file mode 100644
 +        assertFalse(destruction.quarantined);
 +        assertNull(registry.destroy());
 +        assertTrue(registry.begin("attempt-new", "diagnostic-new", new Object()));
++    }
++
++    @Test
++    public void doesNotOpenAnotherPickerAfterAndroidOAuthConfigurationError() {
++        AuthException error = new AuthException(AuthErrorCodes.MISSING_CONFIGURATION,
++                "Android OAuth package/signing certificate is not registered.");
++        assertFalse(GoogleAuthProvider.shouldFallbackToCredentialManager(error));
++    }
++
++    @Test
++    public void keepsFallbackForRecoverableLegacyFailures() {
++        AuthException error = new AuthException(AuthErrorCodes.SIGN_IN_FAILED,
++                "Legacy sign-in was interrupted before account selection completed.");
++        assertTrue(GoogleAuthProvider.shouldFallbackToCredentialManager(error));
++    }
++
++    @Test
++    public void neverRetriesAfterUserCancellation() {
++        AuthException error = new AuthException(AuthErrorCodes.USER_CANCELLED,
++                "The user cancelled sign-in.");
++        assertFalse(GoogleAuthProvider.shouldFallbackToCredentialManager(error));
 +    }
 +}
 diff --git a/node_modules/capacitor-auth-manager/android/build.gradle b/node_modules/capacitor-auth-manager/android/build.gradle
@@ -5385,42 +5406,5 @@ new file mode 100644
 +        verify(fakeCredentialManager, times(2)).getCredentialAsync(
 +                any(Context.class), any(GetCredentialRequest.class), any(CancellationSignal.class),
 +                any(Executor.class), any(CredentialManagerCallback.class));
-+    }
-+}
-diff --git a/node_modules/capacitor-auth-manager/android/src/test/java/com/aoneahsan/capacitor_auth_manager/GoogleAuthProviderAutoFallbackTest.java b/node_modules/capacitor-auth-manager/android/src/test/java/com/aoneahsan/capacitor_auth_manager/GoogleAuthProviderAutoFallbackTest.java
-new file mode 100644
---- /dev/null
-+++ b/node_modules/capacitor-auth-manager/android/src/test/java/com/aoneahsan/capacitor_auth_manager/GoogleAuthProviderAutoFallbackTest.java
-@@ -0,0 +1,32 @@
-+package com.aoneahsan.capacitor_auth_manager;
-+
-+import static org.junit.Assert.assertFalse;
-+import static org.junit.Assert.assertTrue;
-+
-+import org.junit.Test;
-+
-+public class GoogleAuthProviderAutoFallbackTest {
-+    @Test
-+    public void doesNotOpenAnotherPickerAfterAndroidOAuthConfigurationError() {
-+        AuthException error = new AuthException(AuthErrorCodes.MISSING_CONFIGURATION,
-+                "Android OAuth package/signing certificate is not registered.");
-+
-+        assertFalse(GoogleAuthProvider.shouldFallbackToCredentialManager(error));
-+    }
-+
-+    @Test
-+    public void keepsFallbackForRecoverableLegacyFailures() {
-+        AuthException error = new AuthException(AuthErrorCodes.SIGN_IN_FAILED,
-+                "Legacy sign-in was interrupted before account selection completed.");
-+
-+        assertTrue(GoogleAuthProvider.shouldFallbackToCredentialManager(error));
-+    }
-+
-+    @Test
-+    public void neverRetriesAfterUserCancellation() {
-+        AuthException error = new AuthException(AuthErrorCodes.USER_CANCELLED,
-+                "The user cancelled sign-in.");
-+
-+        assertFalse(GoogleAuthProvider.shouldFallbackToCredentialManager(error));
 +    }
 +}
