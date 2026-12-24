@@ -23,6 +23,7 @@ import {
 } from "./platform/google-auth.mjs";
 import { initFramework7Shell, getFramework7 } from "./ui/framework7-shell.mjs";
 import { escapeHtml } from "./ui/escape-html.mjs";
+import { resolveReturnFocus } from "./ui/dialog-focus.mjs";
 import { deleteConfirmationText } from "./ui/confirm-copy.mjs";
 import { nextCycleIndex } from "./ui/cycle-navigation.mjs";
 
@@ -333,7 +334,7 @@ function confirmAction({ title, text, okText, returnFocus = document.activeEleme
         { text: translate("cancel", locale), keyCodes: [27], onClick: () => finish(false) },
         { text: okText, strong: true, onClick: () => finish(true) }
       ],
-      on: { closed: () => { cleanup(outcome); } }
+      on: { closed: () => { finish(false); cleanup(outcome); } }
     });
     dialog.open();
     cleanup = enhanceDialogFocus(dialog, {
@@ -401,7 +402,7 @@ function enhanceDialogFocus(dialog, { returnFocus, onCancel }) {
     if (cleaned) return;
     cleaned = true;
     document.removeEventListener("keydown", onKeyDown, true);
-    const target = typeof returnFocus === "function" ? returnFocus(outcome) : returnFocus;
+    const target = resolveReturnFocus(returnFocus, confirmed);
     if (target && target.isConnected) {
       setTimeout(() => target.focus({ preventScroll: true }), 0);
     }

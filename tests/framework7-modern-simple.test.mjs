@@ -5,6 +5,7 @@ import { translate, MESSAGE_KEYS } from "../src/i18n/messages.mjs";
 import { escapeHtml } from "../src/ui/escape-html.mjs";
 import { deleteConfirmationText } from "../src/ui/confirm-copy.mjs";
 import { nextCycleIndex } from "../src/ui/cycle-navigation.mjs";
+import { resolveReturnFocus } from "../src/ui/dialog-focus.mjs";
 
 const html = readFileSync(new URL("../index.html", import.meta.url), "utf8");
 const app = readFileSync(new URL("../src/app.mjs", import.meta.url), "utf8");
@@ -61,7 +62,18 @@ test("nested confirmation dialogs own Escape, focus and ARIA", () => {
   assert.match(app, /event\.stopImmediatePropagation\(\)/);
   assert.match(app, /event\.key !== "Tab"/);
   assert.match(app, /returnFocus: \(confirmed\) => confirmed \? \$\("navSubscriptionsTab"\) : \$\("deleteSubscription"\)/);
-  assert.match(app, /const target = typeof returnFocus === "function" \? returnFocus\(outcome\) : returnFocus;/);
+  assert.match(app, /on: \{ closed: \(\) => \{ finish\(false\); cleanup\(outcome\); \} \}/);
+  assert.doesNotMatch(app, /returnFocus\(outcome\)/);
+  assert.match(app, /const target = resolveReturnFocus\(returnFocus, confirmed\);/);
+});
+
+test("dialog cleanup resolves cancel and confirm focus targets without errors", () => {
+  const cancel = { id: "deleteSubscription" };
+  const confirm = { id: "navSubscriptionsTab" };
+  const chooser = (confirmed) => (confirmed ? confirm : cancel);
+  assert.equal(resolveReturnFocus(chooser, false), cancel);
+  assert.equal(resolveReturnFocus(chooser, true), confirm);
+  assert.equal(resolveReturnFocus(cancel, true), cancel);
 });
 
 test("toast messages also announce through a persistent live region", () => {
@@ -74,6 +86,8 @@ test("the sheet keeps keyboard, history and focus behaviour", () => {
   assert.match(app, /function trapEditorFocus\(event\)/);
   assert.match(app, /event\.key !== "Tab"/);
   assert.match(app, /returnFocus: \(confirmed\) => confirmed \? \$\("navSubscriptionsTab"\) : \$\("deleteSubscription"\)/);
+  assert.match(app, /on: \{ closed: \(\) => \{ finish\(false\); cleanup\(outcome\); \} \}/);
+  assert.doesNotMatch(app, /returnFocus\(outcome\)/);
   assert.match(app, /history\.pushState\(\{ lopyraEditor: true \}, ""\)/);
   assert.match(app, /window\.addEventListener\("popstate"/);
   assert.match(app, /closeEditorSheet\(\{ fromHistory: true \}\)/);
