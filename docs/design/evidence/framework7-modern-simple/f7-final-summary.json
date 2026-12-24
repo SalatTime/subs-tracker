@@ -1,0 +1,231 @@
+{
+  "label": "f7-final",
+  "sha": "848a2582dfcd154787ce102efdd5c6ac06e49f31",
+  "generatedAt": "2026-12-24T07:40:34+00:00",
+  "scenarioCount": 62,
+  "passCount": 62,
+  "failCount": 0,
+  "problemCount": 0,
+  "screenshotCount": 64,
+  "matrix": {
+    "locales": [
+      "en",
+      "ar"
+    ],
+    "widths": [
+      360,
+      390
+    ],
+    "themes": [
+      "light",
+      "dark"
+    ],
+    "views": [
+      "activity",
+      "calendar",
+      "editor",
+      "home",
+      "settings",
+      "subscriptions"
+    ],
+    "populatedAndEmptyHome": true,
+    "editorOpenStates": true
+  },
+  "regressions": {
+    "keyboard": {
+      "fieldTop": 238,
+      "fieldBottom": 284,
+      "dialogTop": 12,
+      "dialogBottom": 500,
+      "visualHeight": 500,
+      "fieldVisible": true,
+      "dialogFits": true
+    },
+    "cycleKeyboard": {
+      "afterRight": {
+        "focus": "year",
+        "value": "year",
+        "checked": [
+          "year"
+        ]
+      },
+      "afterHome": {
+        "focus": "month",
+        "value": "month",
+        "checked": [
+          "month"
+        ]
+      },
+      "afterEnd": {
+        "focus": "week",
+        "value": "week",
+        "checked": [
+          "week"
+        ]
+      }
+    },
+    "focusTrap": {
+      "rootFocused": false,
+      "inside": true,
+      "activeTag": "BUTTON",
+      "activeId": "saveButton",
+      "activeText": "Save"
+    },
+    "dialogXss": {
+      "rendered": true,
+      "text": "Delete \u201c<img src=x onerror=\"window.__xss=1\">\u201d? This cannot be undone.",
+      "html": "Delete \u201c&lt;img src=x onerror=\"window.__xss=1\"&gt;\u201d? This cannot be undone.",
+      "imgCount": 0,
+      "xss": null,
+      "importedVia": "backup"
+    },
+    "dialogA11y": {
+      "delete": {
+        "open": true,
+        "role": "alertdialog",
+        "ariaModal": "true",
+        "labelledBy": "lopyraDialogTitle",
+        "describedBy": "lopyraDialogText",
+        "titleId": "lopyraDialogTitle",
+        "textId": "lopyraDialogText",
+        "buttonCount": 2,
+        "activeId": "lopyraDialogCancel",
+        "activeText": "Cancel",
+        "activeInside": true,
+        "activeVisible": true,
+        "activeInsideEditor": false,
+        "editorOpen": true,
+        "historyPushed": true,
+        "afterTab": {
+          "open": true,
+          "role": "alertdialog",
+          "ariaModal": "true",
+          "labelledBy": "lopyraDialogTitle",
+          "describedBy": "lopyraDialogText",
+          "titleId": "lopyraDialogTitle",
+          "textId": "lopyraDialogText",
+          "buttonCount": 2,
+          "activeId": "lopyraDialogCancel",
+          "activeText": "Cancel",
+          "activeInside": true,
+          "activeVisible": true,
+          "activeInsideEditor": false,
+          "editorOpen": true,
+          "historyPushed": true
+        },
+        "afterShiftTab": {
+          "open": true,
+          "role": "alertdialog",
+          "ariaModal": "true",
+          "labelledBy": "lopyraDialogTitle",
+          "describedBy": "lopyraDialogText",
+          "titleId": "lopyraDialogTitle",
+          "textId": "lopyraDialogText",
+          "buttonCount": 2,
+          "activeId": "lopyraDialogOk",
+          "activeText": "Delete",
+          "activeInside": true,
+          "activeVisible": true,
+          "activeInsideEditor": false,
+          "editorOpen": true,
+          "historyPushed": true
+        },
+        "afterEscape": {
+          "open": false,
+          "role": null,
+          "ariaModal": null,
+          "labelledBy": null,
+          "describedBy": null,
+          "titleId": null,
+          "textId": null,
+          "buttonCount": 0,
+          "activeId": "deleteSubscription",
+          "activeText": "Delete subscription",
+          "activeInside": false,
+          "activeVisible": true,
+          "activeInsideEditor": true,
+          "editorOpen": true,
+          "historyPushed": true
+        },
+        "escapeFocus": "deleteSubscription",
+        "afterConfirm": {
+          "open": false,
+          "role": null,
+          "ariaModal": null,
+          "labelledBy": null,
+          "describedBy": null,
+          "titleId": null,
+          "textId": null,
+          "buttonCount": 0,
+          "activeId": "navSubscriptionsTab",
+          "activeText": "Subscriptions0",
+          "activeInside": false,
+          "activeVisible": true,
+          "activeInsideEditor": false,
+          "editorOpen": false,
+          "historyPushed": false
+        },
+        "confirmFocus": "navSubscriptionsTab"
+      },
+      "import": {
+        "open": true,
+        "role": "alertdialog",
+        "ariaModal": "true",
+        "labelledBy": "lopyraDialogTitle",
+        "describedBy": "lopyraDialogText",
+        "titleId": "lopyraDialogTitle",
+        "textId": "lopyraDialogText",
+        "buttonCount": 2,
+        "activeId": "lopyraDialogCancel",
+        "activeText": "Cancel",
+        "activeInside": true,
+        "activeVisible": true,
+        "activeInsideEditor": false,
+        "editorOpen": false,
+        "historyPushed": false,
+        "afterCancelFocus": "chooseBackup",
+        "afterConfirmFocus": "chooseBackup"
+      }
+    },
+    "liveRegion": {
+      "delete": "Subscription deleted.",
+      "budget": "Budget saved.",
+      "import": "Backup restored successfully.",
+      "save": "Subscription saved."
+    },
+    "externalClose": {
+      "escape": {
+        "open": false,
+        "historyPushed": false,
+        "focus": "homeAdd",
+        "focusLog": [
+          "homeAdd",
+          "editor",
+          "homeAdd"
+        ]
+      },
+      "backdrop": {
+        "open": false,
+        "historyPushed": false,
+        "focus": "homeAdd",
+        "focusLog": [
+          "homeAdd",
+          "editor",
+          "homeAdd"
+        ]
+      }
+    }
+  },
+  "report": "docs/design/evidence/framework7-modern-simple/f7-final-qa-report.json",
+  "contactSheet": "docs/design/evidence/framework7-modern-simple/f7-final-contact-sheet.png",
+  "testedSha": "c7b24a8",
+  "gates": {
+    "npm ci": "exit 0",
+    "npm test": "289 passed / 0 failed",
+    "npm run build:web": "exit 0",
+    "npm audit --package-lock-only --audit-level=high": "0 vulnerabilities",
+    "node scripts/a11y-audit.mjs": "44 PASS / 0 FAIL",
+    "node scripts/verify-auth-plugin-patch.mjs": "exit 0",
+    "syntax checks": "src/app.mjs, src/ui/*.mjs, scripts/visual-qa.mjs exit 0"
+  }
+}
