@@ -1,7 +1,9 @@
-const CACHE = "lopyra-shell-v11";
+const CACHE = "lopyra-shell-v12";
 const CORE = [
   "./", "./index.html", "./manifest.webmanifest", "./icon.svg", "./logo.svg",
   "./icon-192.png", "./icon-512.png", "./app.js",
+  "./vendor/framework7/framework7.css", "./vendor/framework7/framework7-rtl.css",
+  "./src/styles/lopyra.css",
   "./src/domain/billing.mjs", "./src/domain/dates.mjs",
   "./src/domain/services.mjs", "./src/storage/subscriptions.mjs",
   "./src/i18n/messages.mjs"
@@ -26,7 +28,7 @@ self.addEventListener("fetch", event => {
 
   const freshPaths = new Set([
     "/", "/index.html", "/app.js", "/src/app.mjs",
-    "/src/i18n/messages.mjs", "/manifest.webmanifest"
+    "/src/i18n/messages.mjs", "/manifest.webmanifest", "/src/styles/lopyra.css"
   ]);
   const mustRefresh = event.request.mode === "navigate" || freshPaths.has(url.pathname);
 

@@ -12,13 +12,14 @@
     "@capacitor/android": "7.6.11",
     "@capacitor/core": "7.6.11",
     "@capacitor/local-notifications": "7.0.7",
+    "@capacitor/preferences": "7.0.4",
     "capacitor-auth-manager": "3.2.2",
-    "@capacitor/preferences": "7.0.4"
+    "framework7": "9.4.0"
   },
   "devDependencies": {
     "@capacitor/assets": "4.0.0",
     "@capacitor/cli": "7.6.11",
-    "sharp": "0.35.6",
-    "esbuild": "0.28.2"
+    "esbuild": "0.28.2",
+    "sharp": "0.35.6"
   }
 }

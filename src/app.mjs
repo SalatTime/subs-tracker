@@ -11,6 +11,7 @@ import {
   getReminderSettings, isNativeReminderAvailable, requestExactAlarmPermission,
   saveReminderSettings as persistReminderSettings, sendTestNotification, synchronizeReminders
 } from "./platform/notification-manager.mjs";
+import { applyFramework7Direction, initFramework7, scrollPageToTop } from "./ui/framework7.mjs";
 import {
   getGoogleProfile, isGoogleSignInConfigured, isGoogleSignInSupported,
   signInWithGoogle, signOutWithGoogle
@@ -109,6 +110,7 @@ $("budgetCurrency").value = budget.currency;
 function applyLanguage() {
   document.documentElement.lang = locale;
   document.documentElement.dir = getDirection(locale);
+  applyFramework7Direction(getDirection(locale));
   const textFields = {
   "tagline": "tagline",
   "summaryLabel": "monthlySpend",
@@ -481,10 +483,12 @@ function setActiveView(view) {
   const targetId = views[active];
   for (const id of Object.values(views)) $(id).hidden = id !== targetId;
   for (const button of $("bottomNav").querySelectorAll("[data-view]")) {
-    if (button.dataset.view === active) button.setAttribute("aria-current", "page");
+    const isActive = button.dataset.view === active;
+    button.classList.toggle("tab-link-active", isActive);
+    if (isActive) button.setAttribute("aria-current", "page");
     else button.removeAttribute("aria-current");
   }
-  window.scrollTo({ top: 0, behavior: "smooth" });
+  scrollPageToTop();
 }
 
 function render() {
@@ -884,6 +888,7 @@ if ("serviceWorker" in navigator && location.protocol.startsWith("http")) {
   navigator.serviceWorker.register("./sw.js").catch(() => {});
 }
 
+initFramework7();
 setActiveView("overview");
 applyLanguage();
 refreshDeviceReminders();
