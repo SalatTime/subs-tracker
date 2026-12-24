@@ -2687,7 +2687,7 @@ diff --git a/node_modules/capacitor-auth-manager/android/src/main/java/com/aonea
 diff --git a/node_modules/capacitor-auth-manager/android/src/main/java/com/aoneahsan/capacitor_auth_manager/GoogleAuthProvider.java b/node_modules/capacitor-auth-manager/android/src/main/java/com/aoneahsan/capacitor_auth_manager/GoogleAuthProvider.java
 --- a/node_modules/capacitor-auth-manager/android/src/main/java/com/aoneahsan/capacitor_auth_manager/GoogleAuthProvider.java
 +++ b/node_modules/capacitor-auth-manager/android/src/main/java/com/aoneahsan/capacitor_auth_manager/GoogleAuthProvider.java
-@@ -1,402 +1,365 @@
+@@ -1,402 +1,366 @@
 -package com.aoneahsan.capacitor_auth_manager;
 -
 -import android.app.Activity;
