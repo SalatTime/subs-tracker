@@ -7,6 +7,7 @@ on:
       - android-apk
       - phase-2-core
       - phase-2-backup-import
+      - ui-card-layout
   workflow_dispatch:
 
 permissions:
