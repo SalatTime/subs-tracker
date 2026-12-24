@@ -61,6 +61,8 @@ test("nested confirmation dialogs own Escape, focus and ARIA", () => {
   assert.match(app, /event\.key === "Escape"/);
   assert.match(app, /event\.stopImmediatePropagation\(\)/);
   assert.match(app, /event\.key !== "Tab"/);
+  assert.match(app, /window\.addEventListener\("keydown", onKeyDown, true\)/);
+  assert.match(app, /window\.removeEventListener\("keydown", onKeyDown, true\)/);
   assert.match(app, /returnFocus: \(confirmed\) => confirmed \? \$\("navSubscriptionsTab"\) : \$\("deleteSubscription"\)/);
   assert.match(app, /on: \{ closed: \(\) => \{ finish\(false\); cleanup\(outcome\); \} \}/);
   assert.doesNotMatch(app, /returnFocus\(outcome\)/);
@@ -85,6 +87,8 @@ test("toast messages also announce through a persistent live region", () => {
 test("the sheet keeps keyboard, history and focus behaviour", () => {
   assert.match(app, /function trapEditorFocus\(event\)/);
   assert.match(app, /event\.key !== "Tab"/);
+  assert.match(app, /window\.addEventListener\("keydown", onKeyDown, true\)/);
+  assert.match(app, /window\.removeEventListener\("keydown", onKeyDown, true\)/);
   assert.match(app, /returnFocus: \(confirmed\) => confirmed \? \$\("navSubscriptionsTab"\) : \$\("deleteSubscription"\)/);
   assert.match(app, /on: \{ closed: \(\) => \{ finish\(false\); cleanup\(outcome\); \} \}/);
   assert.doesNotMatch(app, /returnFocus\(outcome\)/);
