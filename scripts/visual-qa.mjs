@@ -549,20 +549,54 @@ async function run() {
     };
     report.externalClose = { escape: await runExternalClose("escape"), backdrop: await runExternalClose("backdrop") };
 
-    // A crafted backup name must stay literal in the F7 Dialog's HTML text slot.
-    await client.send("Emulation.setDeviceMetricsOverride", { width: 390, height: 844, deviceScaleFactor: 2, mobile: true }, sessionId);
-    await evaluate(client, sessionId, `(() => {
-      const payload = '<img src=x onerror="window.__xss=1">';
-      const raw = JSON.parse(localStorage.getItem("lopyra.subscriptions.v1") || "[]");
-      for (const item of raw) item.name = payload;
-      localStorage.setItem("lopyra.subscriptions.v1", JSON.stringify(raw));
+    const dialogState = () => evaluate(client, sessionId, `(() => {
+      const dialog = document.querySelector(".dialog");
+      const title = dialog ? dialog.querySelector(".dialog-title") : null;
+      const text = dialog ? dialog.querySelector(".dialog-text") : null;
+      const buttons = dialog ? [...dialog.querySelectorAll(".dialog-button")] : [];
+      const active = document.activeElement;
+      return {
+        open: Boolean(dialog && dialog.classList.contains("modal-in")),
+        role: dialog ? dialog.getAttribute("role") : null,
+        ariaModal: dialog ? dialog.getAttribute("aria-modal") : null,
+        labelledBy: dialog ? dialog.getAttribute("aria-labelledby") : null,
+        describedBy: dialog ? dialog.getAttribute("aria-describedby") : null,
+        titleId: title ? title.id : null,
+        textId: text ? text.id : null,
+        buttonCount: buttons.length,
+        activeId: active ? active.id || null : null,
+        activeText: active ? active.textContent.trim() : null,
+        activeInside: dialog ? dialog.contains(active) : false,
+        activeVisible: Boolean(active && active.getClientRects().length),
+        activeInsideEditor: Boolean(active && document.getElementById("editor").contains(active)),
+        editorOpen: document.getElementById("editor").classList.contains("modal-in"),
+        historyPushed: Boolean(history.state && history.state.lopyraEditor)
+      };
     })()`);
-    const xssReload = client.once("Page.loadEventFired", sessionId);
-    await client.send("Page.reload", {}, sessionId);
-    await xssReload;
-    await new Promise((resolve) => setTimeout(resolve, 300));
+    const pressKey = async (key, code, keyCode, modifiers = 0) => {
+      await client.send("Input.dispatchKeyEvent", { type: "keyDown", key, code, windowsVirtualKeyCode: keyCode, nativeVirtualKeyCode: keyCode, modifiers }, sessionId);
+      await client.send("Input.dispatchKeyEvent", { type: "keyUp", key, code, windowsVirtualKeyCode: keyCode, nativeVirtualKeyCode: keyCode, modifiers }, sessionId);
+    };
+    const dom = await client.send("DOM.getDocument", { depth: -1 }, sessionId);
+    const fileNode = await client.send("DOM.querySelector", { nodeId: dom.root.nodeId, selector: "#importBackupFile" }, sessionId);
+    const importBackup = async (file, confirm) => {
+      await evaluate(client, sessionId, 'document.querySelector(\'[data-view="settings"]\').click()');
+      await new Promise((resolve) => setTimeout(resolve, 250));
+      await evaluate(client, sessionId, 'document.getElementById("chooseBackup").focus()');
+      await client.send("DOM.setFileInputFiles", { files: [file], nodeId: fileNode.nodeId }, sessionId);
+      await new Promise((resolve) => setTimeout(resolve, 700));
+      if (confirm) {
+        await evaluate(client, sessionId, 'document.querySelector(".dialog-button:last-child").click()');
+        await new Promise((resolve) => setTimeout(resolve, 700));
+      }
+    };
+
+    const payload = '<img src=x onerror="window.__xss=1">';
+    const maliciousFile = path.join(outDir, label + "-import-xss-backup.json");
+    await writeFile(maliciousFile, JSON.stringify([{ id: "qa-import-xss", name: payload, price: 4.5, currency: "EUR", cycle: "month", category: "other", date: "2027-01-15", trialEndDate: null, channel: "unknown", manageUrl: null, cancelUrl: null }]));
+    await importBackup(maliciousFile, true);
     await evaluate(client, sessionId, 'document.querySelector(\'[data-view="subscriptions"]\').click()');
-    await new Promise((resolve) => setTimeout(resolve, 200));
+    await new Promise((resolve) => setTimeout(resolve, 250));
     await evaluate(client, sessionId, 'document.querySelector("#list .item").click()');
     await new Promise((resolve) => setTimeout(resolve, 250));
     await evaluate(client, sessionId, 'document.getElementById("deleteSubscription").click()');
@@ -574,37 +608,14 @@ async function run() {
         text: text ? text.textContent : null,
         html: text ? text.innerHTML : null,
         imgCount: text ? text.querySelectorAll("img").length : -1,
-        xss: window.__xss || null
+        xss: window.__xss || null,
+        importedVia: "backup"
       };
     })()`);
     const xssShot = await client.send("Page.captureScreenshot", { format: "png", captureBeyondViewport: false }, sessionId);
     const xssFile = path.join(outDir, label + "-delete-dialog-xss.png");
     await writeFile(xssFile, Buffer.from(xssShot.data, "base64"));
     report.screenshots.push(path.relative(root, xssFile));
-
-    const dialogState = () => evaluate(client, sessionId, `(() => {
-      const dialog = document.querySelector(".dialog");
-      const title = dialog ? dialog.querySelector(".dialog-title") : null;
-      const buttons = dialog ? [...dialog.querySelectorAll(".dialog-button")] : [];
-      const active = document.activeElement;
-      return {
-        open: Boolean(dialog && dialog.classList.contains("modal-in")),
-        role: dialog ? dialog.getAttribute("role") : null,
-        ariaModal: dialog ? dialog.getAttribute("aria-modal") : null,
-        labelledBy: dialog ? dialog.getAttribute("aria-labelledby") : null,
-        titleId: title ? title.id : null,
-        buttonCount: buttons.length,
-        activeId: active ? active.id || null : null,
-        activeText: active ? active.textContent.trim() : null,
-        activeInside: dialog ? dialog.contains(active) : false,
-        editorOpen: document.getElementById("editor").classList.contains("modal-in"),
-        historyPushed: Boolean(history.state && history.state.lopyraEditor)
-      };
-    })()`);
-    const pressKey = async (key, code, keyCode, modifiers = 0) => {
-      await client.send("Input.dispatchKeyEvent", { type: "keyDown", key, code, windowsVirtualKeyCode: keyCode, nativeVirtualKeyCode: keyCode, modifiers }, sessionId);
-      await client.send("Input.dispatchKeyEvent", { type: "keyUp", key, code, windowsVirtualKeyCode: keyCode, nativeVirtualKeyCode: keyCode, modifiers }, sessionId);
-    };
 
     const deleteSemantics = await dialogState();
     await evaluate(client, sessionId, 'document.querySelectorAll(".dialog-button")[1].focus()');
@@ -623,11 +634,12 @@ async function run() {
     await evaluate(client, sessionId, 'document.getElementById("deleteSubscription").click()');
     await new Promise((resolve) => setTimeout(resolve, 450));
     await evaluate(client, sessionId, 'document.querySelector(".dialog-button:last-child").click()');
-    await new Promise((resolve) => setTimeout(resolve, 500));
+    await new Promise((resolve) => setTimeout(resolve, 900));
+    deleteSemantics.afterConfirm = await dialogState();
+    deleteSemantics.confirmFocus = await evaluate(client, sessionId, 'document.activeElement ? document.activeElement.id || null : null');
     report.liveRegion = {
       delete: await evaluate(client, sessionId, 'document.getElementById("liveStatus").textContent')
     };
-    await new Promise((resolve) => setTimeout(resolve, 400));
 
     await evaluate(client, sessionId, 'document.querySelector(\'[data-view="settings"]\').click()');
     await new Promise((resolve) => setTimeout(resolve, 250));
@@ -637,12 +649,7 @@ async function run() {
 
     const importFile = path.join(outDir, label + "-import-backup.json");
     await writeFile(importFile, JSON.stringify([{ id: "qa-import", name: "Imported service", price: 4.5, currency: "EUR", cycle: "month", category: "other", date: "2027-01-15", trialEndDate: null, channel: "unknown", manageUrl: null, cancelUrl: null }]));
-    const dom = await client.send("DOM.getDocument", { depth: -1 }, sessionId);
-    const fileNode = await client.send("DOM.querySelector", { nodeId: dom.root.nodeId, selector: "#importBackupFile" }, sessionId);
-    await evaluate(client, sessionId, 'document.getElementById("chooseBackup").focus()');
-    await client.send("DOM.setFileInputFiles", { files: [importFile], nodeId: fileNode.nodeId }, sessionId);
-    await evaluate(client, sessionId, 'document.getElementById("importBackupFile").dispatchEvent(new Event("change", { bubbles: true }))');
-    await new Promise((resolve) => setTimeout(resolve, 600));
+    await importBackup(importFile, false);
     const importSemantics = await dialogState();
     const importShot = await client.send("Page.captureScreenshot", { format: "png", captureBeyondViewport: false }, sessionId);
     const importFileShot = path.join(outDir, label + "-import-dialog.png");
@@ -653,10 +660,8 @@ async function run() {
     importSemantics.afterCancelFocus = await evaluate(client, sessionId, 'document.activeElement ? document.activeElement.id || null : null');
     report.dialogA11y.import = importSemantics;
 
-    await evaluate(client, sessionId, 'document.getElementById("importBackupFile").dispatchEvent(new Event("change", { bubbles: true }))');
-    await new Promise((resolve) => setTimeout(resolve, 600));
-    await evaluate(client, sessionId, 'document.querySelector(".dialog-button:last-child").click()');
-    await new Promise((resolve) => setTimeout(resolve, 700));
+    await importBackup(importFile, true);
+    importSemantics.afterConfirmFocus = await evaluate(client, sessionId, 'document.activeElement ? document.activeElement.id || null : null');
     report.liveRegion.import = await evaluate(client, sessionId, 'document.getElementById("liveStatus").textContent');
 
     await evaluate(client, sessionId, 'document.querySelector(\'[data-view="overview"]\').click()');
@@ -737,14 +742,14 @@ function summarize(report) {
   }
   if (!report.dialogXss) {
     problems.push("dialog xss: delete confirmation was not inspected");
-  } else if (report.dialogXss.imgCount !== 0 || report.dialogXss.xss !== null || !report.dialogXss.text.includes("<img src=x")) {
-    problems.push("dialog xss: crafted name became markup " + JSON.stringify(report.dialogXss));
+  } else if (report.dialogXss.importedVia !== "backup" || report.dialogXss.imgCount !== 0 || report.dialogXss.xss !== null || !report.dialogXss.text.includes("<img src=x")) {
+    problems.push("dialog xss: crafted imported name became markup " + JSON.stringify(report.dialogXss));
   }
   if (!report.dialogA11y) {
     problems.push("dialog a11y: delete and import confirmations were not inspected");
   } else {
     for (const [name, result] of Object.entries(report.dialogA11y)) {
-      if (!result.open || result.role !== "alertdialog" || result.ariaModal !== "true" || result.labelledBy !== result.titleId) {
+      if (!result.open || result.role !== "alertdialog" || result.ariaModal !== "true" || result.labelledBy !== result.titleId || result.describedBy !== result.textId) {
         problems.push("dialog a11y (" + name + "): missing dialog semantics " + JSON.stringify(result));
       }
       if (result.activeId !== "lopyraDialogCancel" || !result.activeInside) {
@@ -754,11 +759,17 @@ function summarize(report) {
     const del = report.dialogA11y.delete;
     if (del.afterTab.activeId !== "lopyraDialogCancel") problems.push("dialog a11y (delete): Tab did not wrap to Cancel " + JSON.stringify(del.afterTab));
     if (del.afterShiftTab.activeId !== "lopyraDialogOk") problems.push("dialog a11y (delete): Shift+Tab did not wrap to the primary action " + JSON.stringify(del.afterShiftTab));
-    if (del.afterEscape.open || !del.afterEscape.editorOpen || !del.afterEscape.historyPushed || del.escapeFocus !== "deleteSubscription") {
-      problems.push("dialog a11y (delete): Escape did not cancel the dialog and preserve the sheet " + JSON.stringify(del.afterEscape) + " focus=" + del.escapeFocus);
+    if (del.afterEscape.open || !del.afterEscape.editorOpen || !del.afterEscape.historyPushed || del.escapeFocus !== "deleteSubscription" || !del.afterEscape.activeVisible || !del.afterEscape.activeInsideEditor) {
+      problems.push("dialog a11y (delete): Escape did not cancel inside the sheet " + JSON.stringify(del.afterEscape) + " focus=" + del.escapeFocus);
+    }
+    if (del.afterConfirm.open || del.afterConfirm.editorOpen || del.confirmFocus !== "navSubscriptionsTab" || !del.afterConfirm.activeVisible || del.afterConfirm.activeInsideEditor) {
+      problems.push("dialog a11y (delete): focus after confirm did not land on the visible Subscriptions tab " + JSON.stringify(del.afterConfirm) + " focus=" + del.confirmFocus);
     }
     if (report.dialogA11y.import.afterCancelFocus !== "chooseBackup") {
-      problems.push("dialog a11y (import): focus was not restored to #chooseBackup (got " + report.dialogA11y.import.afterCancelFocus + ")");
+      problems.push("dialog a11y (import): focus was not restored to #chooseBackup after Cancel (got " + report.dialogA11y.import.afterCancelFocus + ")");
+    }
+    if (report.dialogA11y.import.afterConfirmFocus !== "chooseBackup") {
+      problems.push("dialog a11y (import): focus was not restored to #chooseBackup after confirm (got " + report.dialogA11y.import.afterConfirmFocus + ")");
     }
   }
   if (!report.liveRegion) {

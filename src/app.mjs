@@ -315,10 +315,12 @@ function confirmAction({ title, text, okText, returnFocus = document.activeEleme
   if (!f7App) return Promise.resolve(window.confirm(text));
   return new Promise((resolve) => {
     let settled = false;
+    let outcome = false;
     let cleanup = () => {};
     const finish = (value) => {
       if (settled) return;
       settled = true;
+      outcome = Boolean(value);
       resolve(value);
     };
     const dialog = f7App.dialog.create({
@@ -331,7 +333,7 @@ function confirmAction({ title, text, okText, returnFocus = document.activeEleme
         { text: translate("cancel", locale), keyCodes: [27], onClick: () => finish(false) },
         { text: okText, strong: true, onClick: () => finish(true) }
       ],
-      on: { closed: () => { finish(false); cleanup(); } }
+      on: { closed: () => { cleanup(outcome); } }
     });
     dialog.open();
     cleanup = enhanceDialogFocus(dialog, {
@@ -395,12 +397,13 @@ function enhanceDialogFocus(dialog, { returnFocus, onCancel }) {
   };
   document.addEventListener("keydown", onKeyDown, true);
   let cleaned = false;
-  return () => {
+  return (confirmed = false) => {
     if (cleaned) return;
     cleaned = true;
     document.removeEventListener("keydown", onKeyDown, true);
-    if (returnFocus && returnFocus.isConnected) {
-      setTimeout(() => returnFocus.focus({ preventScroll: true }), 0);
+    const target = typeof returnFocus === "function" ? returnFocus(outcome) : returnFocus;
+    if (target && target.isConnected) {
+      setTimeout(() => target.focus({ preventScroll: true }), 0);
     }
   };
 }
@@ -469,9 +472,10 @@ function openEditorSheet() {
 function restoreEditorFocus() {
   const restore = lastEditorFocus;
   lastEditorFocus = null;
-  if (restore && document.contains(restore)) {
-    try { restore.focus({ preventScroll: true }); } catch {}
-  }
+  const target = restore && restore !== document.body && document.contains(restore) && !restore.closest("[hidden]")
+    ? restore
+    : $("homeAdd");
+  try { target?.focus({ preventScroll: true }); } catch {}
 }
 
 function closeEditorSheet({ fromHistory = false } = {}) {
@@ -1301,13 +1305,14 @@ $("deleteSubscription").addEventListener("click", async () => {
     title: translate("deleteSubscription", locale),
     text: deleteConfirmationText(item.name, locale),
     okText: translate("deleteAction", locale),
-    returnFocus: $("deleteSubscription")
+    returnFocus: (confirmed) => confirmed ? $("navSubscriptionsTab") : $("deleteSubscription")
   });
   if (!confirmed) return;
   try {
     const result = deleteSubscription(localStorage, editing);
     items = result.subscriptions;
     editing = null;
+    lastEditorFocus = $("navSubscriptionsTab");
     closeEditorSheet();
     render();
     showNotice("");

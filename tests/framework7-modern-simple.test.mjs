@@ -60,7 +60,8 @@ test("nested confirmation dialogs own Escape, focus and ARIA", () => {
   assert.match(app, /event\.key === "Escape"/);
   assert.match(app, /event\.stopImmediatePropagation\(\)/);
   assert.match(app, /event\.key !== "Tab"/);
-  assert.match(app, /returnFocus\.focus\(\{ preventScroll: true \}\)/);
+  assert.match(app, /returnFocus: \(confirmed\) => confirmed \? \$\("navSubscriptionsTab"\) : \$\("deleteSubscription"\)/);
+  assert.match(app, /const target = typeof returnFocus === "function" \? returnFocus\(outcome\) : returnFocus;/);
 });
 
 test("toast messages also announce through a persistent live region", () => {
@@ -72,10 +73,11 @@ test("toast messages also announce through a persistent live region", () => {
 test("the sheet keeps keyboard, history and focus behaviour", () => {
   assert.match(app, /function trapEditorFocus\(event\)/);
   assert.match(app, /event\.key !== "Tab"/);
+  assert.match(app, /returnFocus: \(confirmed\) => confirmed \? \$\("navSubscriptionsTab"\) : \$\("deleteSubscription"\)/);
   assert.match(app, /history\.pushState\(\{ lopyraEditor: true \}, ""\)/);
   assert.match(app, /window\.addEventListener\("popstate"/);
   assert.match(app, /closeEditorSheet\(\{ fromHistory: true \}\)/);
-  assert.match(app, /restore\.focus\(\{ preventScroll: true \}\)/);
+  assert.match(app, /target\?\.focus\(\{ preventScroll: true \}\)/);
 });
 
 test("native confirm copy stays readable while the F7 boundary escapes it", () => {
