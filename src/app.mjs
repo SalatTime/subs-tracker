@@ -1,4 +1,5 @@
 import { monthlyEquivalent } from "./domain/billing.mjs";
+import { groupMonthlyDistribution } from "./domain/distribution.mjs";
 import { shouldShowWelcome } from "./domain/onboarding.mjs";
 import { daysUntilDate } from "./domain/dates.mjs";
 import { STORAGE_KEY, loadSubscriptions, saveSubscriptions, parseBackupDocument } from "./storage/subscriptions.mjs";
@@ -22,6 +23,7 @@ const BUDGET_KEY = "lopyra.budget.v1";
 const WELCOME_KEY = "lopyra.welcome.completed.v1";
 const PROFILE_PHOTO_KEY = "lopyra.profile.photo.v1";
 let selectedSubscriptionId = null;
+let distributionCurrency = null;
 let googleSignInInFlight = false;
 let locale = "en";
 let items = [];
@@ -113,6 +115,14 @@ function applyLanguage() {
   document.documentElement.dir = getDirection(locale);
   const textFields = {
   "tagline": "tagline",
+  "chartTitle": "chartTitle",
+  "chartCurrencyLabel": "chartCurrencyLabel",
+  "chartEmptyTitle": "chartEmptyTitle",
+  "chartEmptyBody": "chartEmptyBody",
+  "subscriptionListHint": "subscriptionListHint",
+  "profilePhotoPickButton": "profilePhotoChange",
+  "profileSettingsTitle": "profileSettingsTitle",
+  "toolsOpenHint": "toolsOpenHint",
   "selectedSubscriptionTitle": "selectedSubscription",
   "selectedEdit": "editAction",
   "selectedDelete": "deleteAction",
@@ -601,13 +611,8 @@ function renderUpcoming() {
   }).join("");
 }
 
-function setActiveView(view) {
-  const targets = { overview: "overviewView", subscriptions: "subscriptionsView", calendar: "calendarView", insights: "insightsView" };
-  const target = $(targets[view] || "overviewView");
-  if (!target) return;
-  if (view === "subscriptions") $("list").scrollIntoView({ behavior: "smooth", block: "nearest" });
-  else target.scrollIntoView({ behavior: "smooth", block: "start" });
-}
+function openToolsDialog(section=null){const dialog=$("toolsDialog");if(!dialog.open)dialog.showModal();if(section==="upcoming")$("upcomingPanel").open=true;if(section==="calendar")$("calendarTools").open=true;if(section==="insights")$("insightsTools").open=true;}
+function setActiveView(view){if(view==="calendar")return openToolsDialog("calendar");if(view==="insights")return openToolsDialog("insights");if(view==="subscriptions"){$("toolsDialog").close();$("subscriptionsView").scrollIntoView({behavior:"smooth",block:"start"});return;}if(view==="upcoming")return openToolsDialog("upcoming");$("toolsDialog").close();$("overviewView").scrollIntoView({behavior:"smooth",block:"start"});}
 
 let shownSubscriptionId = null;
 
@@ -641,12 +646,7 @@ function renderSelectedSubscription() {
   }
   for (const button of $("list").querySelectorAll("[data-id]")) button.setAttribute("aria-pressed", String(button.dataset.id === selectedSubscriptionId));
 }
-function selectSubscription(id) {
-  if (!items.some((item) => item.id === id)) return;
-  selectedSubscriptionId = id;
-  renderSelectedSubscription();
-  render();
-}
+function selectSubscription(id){const item=items.find(v=>v.id===id);if(!item)return;selectedSubscriptionId=id;distributionCurrency=item.currency;render();}
 function deleteSelectedSubscription() {
   const item = items.find((candidate) => candidate.id === selectedSubscriptionId);
   if (!item || !window.confirm(translate("deleteConfirm", locale) + " " + item.name)) return;
@@ -658,32 +658,42 @@ function deleteSelectedSubscription() {
     if (areRemindersEnabled(localStorage)) synchronizeReminders(items, locale).then(renderReminderStatus).catch(() => {});
   } catch { showNotice(translate("saveError", locale)); }
 }
-function render() {
-  const totals = new Map();
-  for (const item of items) totals.set(item.currency, (totals.get(item.currency) || 0) + monthlyEquivalent(item.price, item.cycle));
-  $("monthly").textContent = totals.size ? [...totals.entries()].map(([currency, total]) => money(total, currency)).join(" · ") : money(0, "DZD");
-  $("count").textContent = String(items.length);
-  $("sideCount").textContent = String(items.length);
-  const sorted = [...items].sort((a, b) => a.date.localeCompare(b.date));
-  $("next").textContent = sorted.length ? formatDate(sorted[0].date, { month: "short", day: "numeric" }) : "—";
-  if (!selectedSubscriptionId || !items.some((item) => item.id === selectedSubscriptionId)) selectedSubscriptionId = sorted[0]?.id || null;
-  $("list").innerHTML = sorted.length
-    ? sorted.map((item) => {
-        const service = serviceForName(item.name);
-        const style = service ? ' style="--service-color:' + service.color + ';--service-icon-color:' + (service.iconColor || "#ffffff") + '"' : "";
-        return '<button type="button" class="item" data-id="' + escapeHtml(item.id) + '" aria-pressed="' +
-          String(item.id === selectedSubscriptionId) + '"><span class="avatar"' + style + ">" +
-          escapeHtml(service ? service.icon : item.name.trim().charAt(0).toUpperCase()) +
-          '</span><span class="details"><b>' + escapeHtml(item.name) + '</b><small>' +
-          escapeHtml(money(item.price, item.currency)) + "</small></span></button>";
-      }).join("")
-    : '<p class="empty">' + escapeHtml(translate("empty", locale)) + "</p>";
-  renderSelectedSubscription();
-  renderUpcoming();
-  renderSpendingInsights();
-  renderCalendar();
-  renderProfile();
-  if (storageReadError) showNotice(translate("storageError", locale));
+const DONUT_COLORS=Object.freeze(["#E53935","#FF625D","#B71C2C","#F07870","#8E1B29","#D64949","#F4B266","#6F2029"]);
+function shareLabel(value){return new Intl.NumberFormat(getIntlLocale(locale),{maximumFractionDigits:1}).format(value)+"%";}
+function renderMonthlyDistribution(groups){
+ const selector=$("distributionCurrency"),selectorLabel=$("chartCurrencyLabel"),svg=$("subscriptionDonut"),track='<circle class="donut-track" cx="120" cy="120" r="86"></circle>';
+ if(!groups.length){distributionCurrency=null;selector.hidden=true;selectorLabel.hidden=true;selector.innerHTML="";svg.innerHTML=track;$("monthly").textContent=money(0,budget.currency||"DZD");$("donutCenterFoot").textContent=translate("chartEmptyTitle",locale);$("chartCaption").textContent=translate("chartEmptyBody",locale);$("chartCurrencyHint").textContent=translate("chartEmptyBody",locale);$("chartEmpty").hidden=false;return;}
+ const group=groups.find(g=>g.currency===distributionCurrency)||groups.find(g=>g.currency===budget.currency)||groups[0];
+ distributionCurrency=group.currency;selector.hidden=groups.length<2;selectorLabel.hidden=groups.length<2;
+ selector.innerHTML=groups.map(g=>'<option value="'+escapeHtml(g.currency)+'">'+escapeHtml(g.currency+" · "+money(g.total,g.currency))+"</option>").join("");selector.value=group.currency;
+ $("chartCurrencyHint").textContent=groups.length>1?translate("chartCurrencyHint",locale):translate("chartSelectHint",locale);$("monthly").textContent=money(group.total,group.currency);$("chartEmpty").hidden=true;
+ const selected=group.items.find(i=>i.id===selectedSubscriptionId)||null;
+ $("donutCenterFoot").textContent=selected?selected.name+" · "+shareLabel(selected.share):group.count+" "+translate("activeSubscriptions",locale);
+ $("chartCaption").textContent=selected?shareLabel(selected.share)+" "+translate("chartShareLabel",locale):translate("chartSelectHint",locale);
+ const radius=86,circ=2*Math.PI*radius,gap=group.items.length>1?Math.min(7,circ/(group.items.length*2)):0,reduced=window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches;let offset=0;
+ svg.innerHTML=track+group.items.map((item,index)=>{
+  const length=Math.max(0,circ*item.share/100-gap),dash=reduced?length:0,active=item.id===selectedSubscriptionId?" selected":"";
+  const label=item.name+", "+shareLabel(item.share)+", "+money(item.monthlyAmount,group.currency);
+  const markup='<circle class="donut-segment'+active+'" data-segment-id="'+escapeHtml(item.id)+'" cx="120" cy="120" r="'+radius+'" stroke="'+DONUT_COLORS[index%DONUT_COLORS.length]+'" stroke-dasharray="'+dash+" "+circ+'" stroke-dashoffset="'+(-offset).toFixed(2)+'" tabindex="0" role="button" aria-pressed="'+String(item.id===selectedSubscriptionId)+'" aria-label="'+escapeHtml(label)+'"></circle>';
+  offset+=circ*item.share/100;return markup;
+ }).join("");
+ svg.setAttribute("aria-label",group.currency+" · "+money(group.total,group.currency)+" · "+group.count+" "+translate("activeSubscriptions",locale));
+ if(!reduced)requestAnimationFrame(()=>svg.querySelectorAll(".donut-segment").forEach(segment=>{const item=group.items.find(v=>v.id===segment.dataset.segmentId),length=item?Math.max(0,circ*item.share/100-gap):0;segment.setAttribute("stroke-dasharray",length.toFixed(2)+" "+circ.toFixed(2));}));
+}
+function renderSubscriptionRows(groups){
+ const byCurrency=new Map(groups.map(g=>[g.currency,g])),sorted=[...items].sort((a,b)=>a.date.localeCompare(b.date));
+ $("list").innerHTML=sorted.length?sorted.map(item=>{
+  const service=serviceForName(item.name),icon=service?service.icon:item.name.trim().charAt(0).toUpperCase(),style=service?' style="--service-color:'+service.color+';--service-icon-color:'+(service.iconColor||"#ffffff")+'"':"";
+  const cycle=translate(item.cycle==="week"?"weekly":item.cycle==="year"?"yearly":"monthly",locale),days=daysUntil(item.date),due=days<0?translate("overdue",locale):days===0?translate("today",locale):days===1?translate("tomorrow",locale):days+" "+translate("days",locale),share=byCurrency.get(item.currency)?.items.find(v=>v.id===item.id)?.share||0;
+  return '<button type="button" class="item subscription-row" data-id="'+escapeHtml(item.id)+'" aria-pressed="'+String(item.id===selectedSubscriptionId)+'"><span class="avatar"'+style+'>'+escapeHtml(icon)+'</span><span class="details"><b>'+escapeHtml(item.name)+'</b><small>'+escapeHtml(cycle+" · "+formatDate(item.date,{month:"short",day:"numeric"})+" · "+due)+'</small></span><span class="item-value"><b>'+escapeHtml(money(item.price,item.currency))+'</b><small>'+escapeHtml(shareLabel(share))+'</small></span></button>';
+ }).join(""):'<p class="empty">'+escapeHtml(translate("empty",locale))+'</p>';
+}
+function render(){
+ const groups=groupMonthlyDistribution(items),sorted=[...items].sort((a,b)=>a.date.localeCompare(b.date)),preferred=groups.find(g=>g.currency===budget.currency)||groups[0]||null;
+ if(!distributionCurrency||!groups.some(g=>g.currency===distributionCurrency))distributionCurrency=preferred?.currency||null;
+ if(!selectedSubscriptionId||!items.some(i=>i.id===selectedSubscriptionId))selectedSubscriptionId=groups.find(g=>g.currency===distributionCurrency)?.items[0]?.id||sorted[0]?.id||null;
+ $("count").textContent=String(items.length);$("sideCount").textContent=String(items.length);$("next").textContent=sorted.length?formatDate(sorted[0].date,{month:"short",day:"numeric"}):"—";
+ renderMonthlyDistribution(groups);renderSubscriptionRows(groups);renderSelectedSubscription();renderUpcoming();renderSpendingInsights();renderCalendar();renderProfile();if(storageReadError)showNotice(translate("storageError",locale));
 }
 
 function openEditor(item) {
@@ -706,10 +716,7 @@ function openEditor(item) {
 $("add").addEventListener("click", () => openEditor());
 $("homeAdd").addEventListener("click", () => openEditor());
 $("overviewViewAll").addEventListener("click", () => setActiveView("subscriptions"));
-$("selectedEdit").addEventListener("click", () => {
-  const item = items.find((candidate) => candidate.id === selectedSubscriptionId);
-  if (item) openEditor(item);
-});
+$("selectedEdit").addEventListener("click",()=>{const item=items.find(v=>v.id===selectedSubscriptionId);if(item){$("subscriptionDetailDialog").close();openEditor(item);}});
 $("selectedDelete").addEventListener("click", deleteSelectedSubscription);
 for (const button of $("bottomNav").querySelectorAll("[data-view]")) {
   button.addEventListener("click", () => setActiveView(button.dataset.view));
@@ -795,10 +802,15 @@ $("form").addEventListener("submit", async (event) => {
   }
 });
 
-$("list").addEventListener("click", (event) => {
-  const button = event.target.closest("[data-id]");
-  if (button) selectSubscription(button.dataset.id);
-});
+$("list").addEventListener("click",(event)=>{const button=event.target.closest("[data-id]");if(!button)return;selectSubscription(button.dataset.id);$("subscriptionDetailDialog").showModal();});
+$("subscriptionDonut").addEventListener("click",(event)=>{const segment=event.target.closest("[data-segment-id]");if(!segment)return;selectSubscription(segment.dataset.segmentId);$("subscriptionDetailDialog").showModal();});
+$("subscriptionDonut").addEventListener("keydown",(event)=>{if(event.key!=="Enter"&&event.key!==" ")return;const segment=event.target.closest("[data-segment-id]");if(!segment)return;event.preventDefault();selectSubscription(segment.dataset.segmentId);$("subscriptionDetailDialog").showModal();});
+$("distributionCurrency").addEventListener("change",()=>{distributionCurrency=$("distributionCurrency").value;const group=groupMonthlyDistribution(items).find(g=>g.currency===distributionCurrency);selectedSubscriptionId=group?.items[0]?.id||null;render();});
+$("closeSubscriptionDetail").addEventListener("click",()=>$("subscriptionDetailDialog").close());
+$("subscriptionDetailDialog").addEventListener("click",(event)=>{if(event.target===$("subscriptionDetailDialog"))$("subscriptionDetailDialog").close();});
+$("closeTools").addEventListener("click",()=>$("toolsDialog").close());
+$("toolsDialog").addEventListener("click",(event)=>{if(event.target===$("toolsDialog"))$("toolsDialog").close();});
+$("profilePhotoPickButton").addEventListener("click",()=>$("profilePhotoInput").click());
 
 $("chooseBackup").addEventListener("click", () => $("importBackupFile").click());
 
@@ -949,7 +961,7 @@ $("welcomeDialog").addEventListener("cancel", () => {
   completeFirstRunWelcome();
 });
 
-$("profilePhotoButton").addEventListener("click", () => $("profilePhotoInput").click());
+$("profilePhotoButton").addEventListener("click",()=>openToolsDialog());
 $("profilePhotoInput").addEventListener("change", async (event) => {
   const file = event.target.files?.[0];
   if (!file) return;
