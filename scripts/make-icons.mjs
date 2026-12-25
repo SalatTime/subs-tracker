@@ -12,7 +12,7 @@ await mkdir(www, { recursive: true });
 const readSvg = (name) => readFile(path.join(root, name), "utf8");
 const iconSvg = await readSvg("icon.svg");
 const backgroundSvg = await readSvg("icon-background.svg");
-const foregroundGroup = iconSvg.match(/<g>([\s\S]*?)<\/g><\/svg>$/)?.[1];
+const foregroundGroup = iconSvg.match(/<g>([\s\S]*?)<\/g>\s*<\/svg>$/)?.[1];
 if (!foregroundGroup) throw new Error("Could not derive adaptive icon foreground from icon.svg");
 const foregroundSvg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><g transform="translate(256 256) scale(0.88) translate(-256 -256)">${foregroundGroup}</g></svg>`;
 const monochromeGroup = foregroundGroup
