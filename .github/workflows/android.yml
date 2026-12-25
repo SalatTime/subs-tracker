@@ -8,6 +8,7 @@ on:
       - phase-2-core
       - phase-2-backup-import
       - ui-card-layout
+      - ui-modern
   workflow_dispatch:
 
 permissions:
@@ -48,6 +49,9 @@ jobs:
 
       - name: Install npm dependencies
         run: npm install
+
+      - name: Run Node.js test suite
+        run: npm test
 
       - name: Configure Google Sign-In Web client ID
         env:
