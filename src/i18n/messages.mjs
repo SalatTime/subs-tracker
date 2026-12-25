@@ -2,6 +2,11 @@ export const SUPPORTED_LOCALES = Object.freeze(["en", "ar", "fr", "es", "de", "p
 
 const MESSAGES = Object.freeze({
   en: Object.freeze({
+    chartMonthlyHint: "Monthly equivalents by subscription",
+    chartSelectHint: "Select a ring segment or a subscription",
+    chartShareLabel: "of this currency total",
+    addLabel: "Add subscription",
+
     greetingHello: "Hello,",
     greetingGuest: "Welcome to",
     profilePhotoHint: "Tap to choose photo",
@@ -139,6 +144,11 @@ remindersEnable: "Enable reminders",
     reminderInDays: "{name}: {event} in {days} days.",
   }),
   ar: Object.freeze({
+    chartMonthlyHint: "المكافئ الشهري لكل اشتراك",
+    chartSelectHint: "اختر جزءاً من الدائرة أو اشتراكاً",
+    chartShareLabel: "من إجمالي هذه العملة",
+    addLabel: "إضافة اشتراك",
+
     greetingHello: "مرحباً،",
     greetingGuest: "مرحباً بك في",
     profilePhotoHint: "اضغط لاختيار صورة",
@@ -276,6 +286,11 @@ remindersEnable: "تفعيل التذكيرات",
     reminderInDays: "{name}: {event} بعد {days} أيام.",
   }),
   fr: Object.freeze({
+    chartMonthlyHint: "Équivalent mensuel par abonnement",
+    chartSelectHint: "Touchez un segment ou un abonnement",
+    chartShareLabel: "du total dans cette devise",
+    addLabel: "Ajouter un abonnement",
+
     greetingHello: "Bonjour,",
     greetingGuest: "Bienvenue sur",
     profilePhotoHint: "Touchez pour choisir une photo",
@@ -413,6 +428,11 @@ remindersEnable: "Activer les rappels",
     reminderInDays: "{name} : {event} dans {days} jours.",
   }),
   es: Object.freeze({
+    chartMonthlyHint: "Equivalente mensual por suscripción",
+    chartSelectHint: "Selecciona un segmento o una suscripción",
+    chartShareLabel: "del total de esta moneda",
+    addLabel: "Añadir suscripción",
+
     greetingHello: "Hola,",
     greetingGuest: "Te damos la bienvenida a",
     profilePhotoHint: "Toca para elegir una foto",
@@ -550,6 +570,11 @@ remindersEnable: "Activar avisos",
     reminderInDays: "{name}: {event} en {days} días.",
   }),
   de: Object.freeze({
+    chartMonthlyHint: "Monatlicher Gegenwert je Abo",
+    chartSelectHint: "Segment oder Abo auswählen",
+    chartShareLabel: "der Summe dieser Währung",
+    addLabel: "Abo hinzufügen",
+
     greetingHello: "Hallo,",
     greetingGuest: "Willkommen bei",
     profilePhotoHint: "Tippen, um ein Foto auszuwählen",
@@ -687,6 +712,11 @@ remindersEnable: "Erinnerungen aktivieren",
     reminderInDays: "{name}: {event} in {days} Tagen.",
   }),
   pt: Object.freeze({
+    chartMonthlyHint: "Equivalente mensal por subscrição",
+    chartSelectHint: "Selecione um segmento ou uma subscrição",
+    chartShareLabel: "do total nesta moeda",
+    addLabel: "Adicionar subscrição",
+
     greetingHello: "Olá,",
     greetingGuest: "Boas-vindas ao",
     profilePhotoHint: "Toque para escolher uma foto",
@@ -824,6 +854,11 @@ remindersEnable: "Ativar lembretes",
     reminderInDays: "{name}: {event} em {days} dias.",
   }),
   tr: Object.freeze({
+    chartMonthlyHint: "Abonelik başına aylık karşılık",
+    chartSelectHint: "Bir halka dilimi veya abonelik seçin",
+    chartShareLabel: "bu para birimindeki toplamın",
+    addLabel: "Abonelik ekle",
+
     greetingHello: "Merhaba,",
     greetingGuest: "Lopyra'ya hoş geldin",
     profilePhotoHint: "Fotoğraf seçmek için dokun",
