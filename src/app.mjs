@@ -609,9 +609,22 @@ function setActiveView(view) {
   else target.scrollIntoView({ behavior: "smooth", block: "start" });
 }
 
+let shownSubscriptionId = null;
+
+function replayAnimation(element, className) {
+  element.classList.remove(className);
+  void element.offsetWidth;
+  element.classList.add(className);
+}
+
 function renderSelectedSubscription() {
   const item = items.find((candidate) => candidate.id === selectedSubscriptionId) || null;
   if (!item) selectedSubscriptionId = null;
+  if (selectedSubscriptionId !== shownSubscriptionId) {
+    shownSubscriptionId = selectedSubscriptionId;
+    const panel = $("selectedSubscriptionDetails").closest(".selected-subscription-panel");
+    if (panel) replayAnimation(panel, "swap");
+  }
   $("selectedSubscriptionEmpty").hidden = Boolean(item);
   $("selectedSubscriptionDetails").hidden = !item;
   $("selectedEdit").disabled = !item;
@@ -739,6 +752,7 @@ $("name").addEventListener("input", () => {
 });
 
 $("language").addEventListener("change", () => {
+  replayAnimation($("appShell"), "language-swap");
   locale = resolveLocale($("language").value);
   try { localStorage.setItem(LOCALE_KEY, locale); } catch {}
   applyLanguage();
