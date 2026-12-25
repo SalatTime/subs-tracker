@@ -43,7 +43,9 @@ test("profile photo is cropped to 256px and saved locally, not exported to backu
   assert.match(app, /canvas\.height = side/);
   assert.match(app, /localStorage\.setItem\(PROFILE_PHOTO_KEY, photoData\)/);
   assert.match(app, /localStorage\.removeItem\(PROFILE_PHOTO_KEY\)/);
-  assert.doesNotMatch(app.slice(app.indexOf("function downloadBackup()"), app.indexOf("function refreshDeviceReminders()")), /PROFILE_PHOTO_KEY/);
+  const exportCode = app.slice(app.indexOf("function downloadBackup()"), app.indexOf('$("exportBackup").addEventListener'));
+  assert.match(exportCode, /subscriptions: items/);
+  assert.doesNotMatch(exportCode, /PROFILE_PHOTO_KEY|profilePhoto/);
 });
 
 test("new interface copy is present in all seven locales", () => {
