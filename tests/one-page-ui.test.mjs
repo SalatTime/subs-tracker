@@ -5,7 +5,7 @@ import { SUPPORTED_LOCALES,hasTranslation,translate,getDirection } from "../src/
 const html=await readFile(new URL("../index.html",import.meta.url),"utf8");
 const app=await readFile(new URL("../src/app.mjs",import.meta.url),"utf8");
 test("Home is donut-first, simple and has no subscription side rail",()=>{
- assert.match(html,/id="subscriptionDonut"/);assert.match(html,/class="distribution-card"/);
+ assert.match(html,/id="subscriptionDonut"/);assert.match(html,/class="[^"]*distribution-card/);
  assert.match(html,/id="add" class="add-subscription-button"/);assert.doesNotMatch(html,/class="subscription-sidebar"/);
  assert.match(html,/#bottomNav\{display:none!important\}/);
 });
