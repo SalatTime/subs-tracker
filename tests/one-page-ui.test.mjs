@@ -17,7 +17,7 @@ test("ring and list use actual saved subscription records",()=>{
  assert.match(app,/function selectSubscription\(id\)/);assert.match(app,/renderSelectedSubscription\(\)/);
  assert.match(app,/saveSubscriptions\(localStorage, items\.filter/);
 });
-test("calendar and billing keep existing domain logic",()=>{assert.match(app,/getEventsForMonth\(items/);assert.match(app,/monthlyEquivalent\(item\.price, item\.cycle\)/);});
+test("calendar and billing retain existing domain logic",async()=>{assert.match(app,/getEventsForMonth\(items/);const distribution=await readFile(new URL("../src/domain/distribution.mjs",import.meta.url),"utf8");assert.match(distribution,/monthlyEquivalent\(item\.price,item\.cycle\)/);});
 test("photo stays local and excluded from backup",()=>{
  assert.match(app,/const PROFILE_PHOTO_KEY = "lopyra\.profile\.photo\.v1"/);assert.match(app,/const side = 256/);
  assert.match(app,/localStorage\.setItem\(PROFILE_PHOTO_KEY, photoData\)/);
