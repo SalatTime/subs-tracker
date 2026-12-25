@@ -107,6 +107,37 @@ jobs:
           chmod 600 "$HOME/.android/debug.keystore"
           test -s "$HOME/.android/debug.keystore"
 
+      - name: Force Gradle to use the cached debug signing key
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          path = Path("android/app/build.gradle")
+          content = path.read_text(encoding="utf-8")
+          marker = "// LOPYRA_STABLE_DEBUG_SIGNING"
+          if marker not in content:
+              content += """
+          // LOPYRA_STABLE_DEBUG_SIGNING
+          afterEvaluate {
+              def stableKey = new File(System.getProperty("user.home"), ".android/debug.keystore")
+              if (!stableKey.isFile()) {
+                  throw new GradleException("Stable Lopyra debug keystore is missing: " + stableKey)
+              }
+              def stableSigning = android.signingConfigs.getByName("debug")
+              stableSigning.storeFile = stableKey
+              stableSigning.storePassword = "android"
+              stableSigning.keyAlias = "androiddebugkey"
+              stableSigning.keyPassword = "android"
+              android.buildTypes.getByName("debug").signingConfig = stableSigning
+              println("LOPYRA_STABLE_DEBUG_KEY=" + stableSigning.storeFile.canonicalPath)
+          }
+          """
+              path.write_text(content, encoding="utf-8")
+          PY
+
+      - name: Verify Gradle debug signing configuration
+        run: |
+          cd android
+          ./gradlew :app:signingReport --console=plain
       - name: Build debug APK
         run: |
           cd android
