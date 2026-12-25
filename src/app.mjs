@@ -117,6 +117,7 @@ function applyLanguage() {
   "nextLabel": "nextRenewal",
   "overviewTitle": "overviewTitle",
   "overviewSideTitle": "subscriptions",
+  "annualLabel": "annualSpend",
   "overviewBudgetTitle": "budgetTitle",
   "overviewCategoryTitle": "categoryBreakdown",
   "upcomingTitle": "upcomingTitle",
@@ -184,6 +185,8 @@ function applyLanguage() {
   $("bottomNav").setAttribute("aria-label", translate("navigationLabel", locale));
   $("overviewSidePanel").setAttribute("aria-label", translate("subscriptions", locale));
   $("overviewSideList").setAttribute("aria-label", translate("subscriptions", locale));
+  $("weekStrip").setAttribute("aria-label", translate("calendarTitle", locale));
+  $("overviewBudgetProgress").setAttribute("aria-label", translate("budgetTitle", locale));
   $("language").value = locale;
   $("language").setAttribute("aria-label", translate("languageLabel", locale));
   const frequencyLabels = {
@@ -627,11 +630,17 @@ function setActiveView(view) {
 
 function render() {
   const totals = new Map();
+  const annualTotals = new Map();
   for (const item of items) {
-    totals.set(item.currency, (totals.get(item.currency) || 0) + monthlyEquivalent(item.price, item.cycle));
+    const monthlyAmount = monthlyEquivalent(item.price, item.cycle);
+    totals.set(item.currency, (totals.get(item.currency) || 0) + monthlyAmount);
+    annualTotals.set(item.currency, (annualTotals.get(item.currency) || 0) + monthlyAmount * 12);
   }
   $("monthly").textContent = totals.size
     ? [...totals.entries()].map(([currency, total]) => money(total, currency)).join(" · ")
+    : money(0, "DZD");
+  $("annualTotal").textContent = annualTotals.size
+    ? [...annualTotals.entries()].map(([currency, total]) => money(total, currency)).join(" · ")
     : money(0, "DZD");
   $("count").textContent = String(items.length);
   if (totals.size === 1) countUp(...[...totals][0]);
