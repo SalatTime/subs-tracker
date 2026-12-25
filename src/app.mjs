@@ -26,6 +26,7 @@ let items = [];
 let storageReadError = false;
 let editing = null;
 let selectedServiceId = null;
+let selectedOverviewSubscriptionId = null;
 let calendarView = new Date(new Date().getFullYear(), new Date().getMonth(), 1);
 let selectedCalendarDate = localDateValue();
 
@@ -115,6 +116,9 @@ function applyLanguage() {
   "activeLabel": "activeSubscriptions",
   "nextLabel": "nextRenewal",
   "overviewTitle": "overviewTitle",
+  "overviewSideTitle": "subscriptions",
+  "overviewBudgetTitle": "budgetTitle",
+  "overviewCategoryTitle": "categoryBreakdown",
   "upcomingTitle": "upcomingTitle",
   "overviewViewAll": "viewAll",
   "homeAdd": "add",
@@ -178,6 +182,8 @@ function applyLanguage() {
   $("serviceSearch").setAttribute("aria-label", translate("serviceSearchLabel", locale));
   $("serviceOptions").setAttribute("aria-label", translate("serviceSuggestions", locale));
   $("bottomNav").setAttribute("aria-label", translate("navigationLabel", locale));
+  $("overviewSidePanel").setAttribute("aria-label", translate("subscriptions", locale));
+  $("overviewSideList").setAttribute("aria-label", translate("subscriptions", locale));
   $("language").value = locale;
   $("language").setAttribute("aria-label", translate("languageLabel", locale));
   const frequencyLabels = {
@@ -472,6 +478,109 @@ function renderWeek() {
   }).join("");
 }
 
+function overviewDueText(remaining) {
+  if (remaining < 0) return translate("overdue", locale);
+  if (remaining === 0) return translate("today", locale);
+  if (remaining === 1) return translate("tomorrow", locale);
+  return remaining + " " + translate("days", locale);
+}
+
+function renderOverviewSideList() {
+  const target = $("overviewSideList");
+  const sorted = [...items].sort((a, b) => a.date.localeCompare(b.date));
+  $("overviewSideCount").textContent = String(items.length);
+  $("overviewWorkspace").classList.toggle("is-empty", sorted.length === 0);
+  $("overviewSidePanel").hidden = sorted.length === 0;
+
+  if (!sorted.length) {
+    selectedOverviewSubscriptionId = null;
+    target.innerHTML = "";
+    return;
+  }
+
+  if (!sorted.some((item) => item.id === selectedOverviewSubscriptionId)) {
+    selectedOverviewSubscriptionId = sorted[0].id;
+  }
+
+  target.innerHTML = sorted.map((item) => {
+    const selected = item.id === selectedOverviewSubscriptionId;
+    const service = serviceForName(item.name);
+    const icon = service ? service.icon : item.name.trim().charAt(0).toUpperCase();
+    const amount = money(item.price, item.currency);
+    const label = item.name + " · " + amount + " · " + overviewDueText(daysUntil(item.date));
+    return '<button class="overview-side-item" type="button" role="option" aria-selected="' +
+      String(selected) + '" data-overview-sub-id="' + escapeHtml(item.id) +
+      '" aria-label="' + escapeHtml(label) + '">' +
+      '<span class="overview-side-icon" aria-hidden="true">' + escapeHtml(icon) + '</span>' +
+      '<span class="overview-side-name">' + escapeHtml(item.name) + '</span>' +
+      '<span class="overview-side-price">' + escapeHtml(amount) + '</span></button>';
+  }).join("");
+}
+
+function renderOverviewSelectedDetail() {
+  const selected = items.find((item) => item.id === selectedOverviewSubscriptionId);
+  const card = $("overviewSelectedCard");
+  if (!selected) {
+    card.hidden = true;
+    $("overviewSelectedEdit").removeAttribute("data-item-id");
+    return;
+  }
+
+  card.hidden = false;
+  const cycle = translate(
+    selected.cycle === "week" ? "weekly" : selected.cycle === "year" ? "yearly" : "monthly",
+    locale
+  );
+  $("overviewSelectedName").textContent = selected.name;
+  $("overviewSelectedMeta").textContent =
+    translate(categoryKey(effectiveCategory(selected)), locale) + " · " + cycle;
+  $("overviewSelectedDue").textContent =
+    translate("nextRenewal", locale) + " · " + overviewDueText(daysUntil(selected.date)) +
+    " · " + formatDate(selected.date, { month: "short", day: "numeric" });
+  $("overviewSelectedPrice").textContent = money(selected.price, selected.currency);
+  $("overviewSelectedEdit").dataset.itemId = selected.id;
+  $("overviewSelectedEdit").setAttribute(
+    "aria-label",
+    translate("editTitle", locale) + ": " + selected.name
+  );
+  $("overviewSelectedEdit").textContent = translate("editTitle", locale);
+}
+
+function renderOverviewBudget() {
+  const status = getBudgetStatus(items, budget);
+  const ring = $("overviewBudgetRing");
+  const circumference = 2 * Math.PI * 35;
+  const percentage = status.configured ? Math.max(0, Math.min(100, status.percentage)) : 0;
+  ring.style.strokeDasharray = circumference.toFixed(2);
+  ring.style.strokeDashoffset = (circumference * (1 - percentage / 100)).toFixed(2);
+  ring.classList.toggle("over", status.overBudget);
+  $("overviewBudgetPercent").textContent = status.configured ? Math.round(percentage) + "%" : "—";
+
+  if (!status.configured) {
+    $("overviewBudgetText").textContent = translate("budgetNotSet", locale);
+  } else {
+    const remaining = status.overBudget
+      ? translate("budgetExceeded", locale) + " · " + money(Math.abs(status.remaining), status.currency)
+      : money(status.remaining, status.currency) + " " + translate("budgetAvailable", locale);
+    $("overviewBudgetText").textContent =
+      translate("budgetSpent", locale) + ": " + money(status.spent, status.currency) +
+      " / " + money(status.budget, status.currency) + " · " + remaining;
+  }
+
+  const groups = summarizeSpending(items);
+  const leaders = groups.map((group) => {
+    const leader = group.categories[0];
+    if (!leader) return "";
+    return '<span class="overview-category-chip"><strong>' +
+      escapeHtml(translate(categoryKey(leader.category), locale)) +
+      '</strong><span>' + escapeHtml(group.currency + " · " + money(leader.amount, group.currency)) +
+      "</span></span>";
+  }).filter(Boolean);
+  $("overviewCategoryList").innerHTML = leaders.length
+    ? leaders.join("")
+    : '<p class="muted-copy">' + escapeHtml(translate("empty", locale)) + "</p>";
+}
+
 function renderUpcoming() {
   const target = $("upcomingList");
   const sorted = [...items].sort((a, b) => a.date.localeCompare(b.date)).slice(0, 3);
@@ -562,6 +671,9 @@ function render() {
       }).join("")
     : '<p class="empty">' + escapeHtml(translate("empty", locale)) + "</p>";
 
+  renderOverviewSideList();
+  renderOverviewSelectedDetail();
+  renderOverviewBudget();
   renderWeek();
   renderUpcoming();
   renderSpendingInsights();
@@ -600,6 +712,19 @@ $("upcomingList").addEventListener("click", (event) => {
   const button = event.target.closest("[data-upcoming-id]");
   if (!button) return;
   const item = items.find((candidate) => candidate.id === button.dataset.upcomingId);
+  if (item) openEditor(item);
+});
+
+$("overviewSideList").addEventListener("click", (event) => {
+  const button = event.target.closest("[data-overview-sub-id]");
+  if (!button) return;
+  selectedOverviewSubscriptionId = button.dataset.overviewSubId;
+  renderOverviewSideList();
+  renderOverviewSelectedDetail();
+});
+
+$("overviewSelectedEdit").addEventListener("click", () => {
+  const item = items.find((candidate) => candidate.id === $("overviewSelectedEdit").dataset.itemId);
   if (item) openEditor(item);
 });
 $("serviceSearch").addEventListener("input", () => renderServiceSuggestions($("serviceSearch").value));
@@ -696,6 +821,7 @@ $("saveBudget").addEventListener("click", () => {
     localStorage.setItem(BUDGET_KEY, JSON.stringify(budget));
     showNotice("");
     renderSpendingInsights();
+    renderOverviewBudget();
   } catch {
     showNotice(translate("saveError", locale));
   }
