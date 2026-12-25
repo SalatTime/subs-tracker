@@ -32,6 +32,6 @@ test("Home side-list is touch-friendly and stacks on narrow screens", () => {
 
 test("Home primary colors are scoped to the Home view", () => {
   assert.match(html, /#overviewView \.statement[\s\S]*?background:#102D33/);
-  assert.match(html, /#overviewView \.home-subscriptions-panel[\s\S]*?background:#FFFFFF/);
+  assert.match(html, /#overviewView \.home-subscriptions-panel[\s\S]*?background:#F4F8F5/);
   assert.doesNotMatch(html, /https:\/\/cdn\.tailwindcss\.com/);
 });
