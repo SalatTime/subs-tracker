@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
-import { SUPPORTED_LOCALES, hasTranslation, translate } from "../src/i18n/messages.mjs";
+import { SUPPORTED_LOCALES, hasTranslation, translate, getDirection } from "../src/i18n/messages.mjs";
 
 const html = await readFile(new URL("../index.html", import.meta.url), "utf8");
 const app = await readFile(new URL("../src/app.mjs", import.meta.url), "utf8");
@@ -56,4 +56,25 @@ test("new interface copy is present in all seven locales", () => {
       assert.ok(translate(key, locale).length > 0, locale + " empty " + key);
     }
   }
+});
+
+
+test("Arabic uses RTL while the other supported locales remain LTR", () => {
+  assert.equal(getDirection("ar"), "rtl");
+  for (const locale of SUPPORTED_LOCALES.filter((value) => value !== "ar")) {
+    assert.equal(getDirection(locale), "ltr", locale);
+  }
+});
+
+test("Android and PWA generated theme colors match the approved navy hero", async () => {
+  const workflow = await readFile(new URL("../.github/workflows/android.yml", import.meta.url), "utf8");
+  const manifest = await readFile(new URL("../manifest.webmanifest", import.meta.url), "utf8");
+  const iconBuilder = await readFile(new URL("../scripts/make-icons.mjs", import.meta.url), "utf8");
+  const androidTheme = await readFile(new URL("../scripts/patch-android-theme.py", import.meta.url), "utf8");
+  assert.match(html, /<meta name="theme-color" content="#1F3F6E">/);
+  assert.match(manifest, /"theme_color": "#1F3F6E"/);
+  assert.match(iconBuilder, /const brandDeep = "#1F3F6E"/);
+  assert.match(workflow, /--iconBackgroundColor '#1F3F6E' --splashBackgroundColor '#1F3F6E'/);
+  assert.match(androidTheme, /"android:statusBarColor": "#1F3F6E"/);
+  assert.match(androidTheme, /"android:navigationBarColor": "#1F3F6E"/);
 });
