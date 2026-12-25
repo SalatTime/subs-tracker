@@ -37,6 +37,7 @@ let locale = "en";
 let items = [];
 let storageReadError = false;
 let editing = null;
+let selectedHomeSubscriptionId = null;
 let selectedServiceId = null;
 let categoryFilter = null;
 let calendarView = new Date(new Date().getFullYear(), new Date().getMonth(), 1);
@@ -1035,6 +1036,31 @@ function renderUpcoming() {
   }).join("");
 }
 
+function renderHomeSubscriptionList() {
+  const target = $("homeSubscriptionsList");
+  if (!target) return;
+  const sorted = [...items].sort((a, b) => a.date.localeCompare(b.date));
+  $("homeSubscriptionsTitle").textContent = translate("navServices", locale);
+  $("homeSubscriptionsCount").textContent = String(items.length);
+  $("homeSubscriptionsViewAll").textContent = translate("viewAll", locale);
+
+  target.innerHTML = sorted.map((item) => {
+    const due = dueState(item.date);
+    const service = serviceForName(item.name);
+    const selected = item.id === selectedHomeSubscriptionId;
+    return '<button class="home-subscription-row" type="button" data-home-subscription-id="' +
+      escapeHtml(item.id) + '" aria-current="' + (selected ? "true" : "false") +
+      '" aria-label="' + escapeHtml(item.name + ", " + money(item.price, item.currency) + ", " + due.text) + '">' +
+      serviceIconMarkup(service, "home-subscription-mark", item.name.trim().charAt(0).toUpperCase()) +
+      '<span class="home-subscription-copy"><b class="home-subscription-name" dir="auto">' +
+      escapeHtml(item.name) + '</b><small class="home-subscription-meta">' +
+      escapeHtml(cycleText(item.cycle)) + '</small></span>' +
+      '<span class="home-subscription-side"><b class="home-subscription-price">' +
+      escapeHtml(money(item.price, item.currency)) + '</b><small class="home-subscription-due ' +
+      due.className + '">' + escapeHtml(due.text) + '</small></span></button>';
+  }).join("");
+}
+
 function setActiveView(view) {
   const views = {
     overview: "overviewView",
@@ -1082,6 +1108,7 @@ function render() {
   $("homeEmpty").hidden = !empty;
   $("homeOverview").hidden = empty;
   $("homeMorePanel").hidden = empty;
+  renderHomeSubscriptionList();
 
   const searchQuery = $("subscriptionSearch").value.trim();
   const normalizedQuery = searchQuery.toLocaleLowerCase(getIntlLocale(locale));
@@ -1244,6 +1271,16 @@ $("clearFilter").addEventListener("click", () => {
 for (const button of document.querySelectorAll("[data-view]")) {
   button.addEventListener("click", () => setActiveView(button.dataset.view));
 }
+$("homeSubscriptionsViewAll").addEventListener("click", () => setActiveView("subscriptions"));
+$("homeSubscriptionsList").addEventListener("click", (event) => {
+  const button = event.target.closest("[data-home-subscription-id]");
+  if (!button) return;
+  const item = items.find((candidate) => candidate.id === button.dataset.homeSubscriptionId);
+  if (!item) return;
+  selectedHomeSubscriptionId = item.id;
+  renderHomeSubscriptionList();
+  openEditor(item);
+});
 $("upcomingList").addEventListener("click", (event) => {
   const button = event.target.closest("[data-upcoming-id]");
   if (!button) return;

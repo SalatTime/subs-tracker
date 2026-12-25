@@ -498,6 +498,242 @@ input[type]:focus-visible,select:focus-visible,textarea:focus-visible{border-col
   .service-grid{grid-template-columns:1fr}
 }
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}}
+
+/* Home-only customer layout: calm teal/mint palette, with a real side list on wide screens. */
+#overviewView .home-workspace{
+  display:grid;
+  grid-template-columns:minmax(0,1fr) minmax(280px,340px);
+  align-items:start;
+  gap:18px;
+}
+#overviewView .home-primary{min-width:0}
+#overviewView .statement{
+  margin:0;
+  padding:24px;
+  border:1px solid rgba(85,215,184,.24);
+  border-radius:28px;
+  background:#102D33;
+  color:#F4F8F5;
+  box-shadow:0 16px 34px rgba(16,45,51,.16);
+}
+#overviewView .statement-label{color:#55D7B8}
+#overviewView .statement-total{color:#F4F8F5}
+#overviewView .statement-next{color:#F4F8F5}
+#overviewView .statement-due{color:#B6CBC7}
+#overviewView .statement-due b{color:#F4F8F5}
+#overviewView .statement .due-soon,
+#overviewView .statement .due-overdue{color:#D8EB84!important}
+#overviewView .statement-meta{
+  border-top-color:rgba(244,248,245,.18);
+  color:#B6CBC7;
+}
+#overviewView .statement-meta b{color:#F4F8F5}
+#overviewView .statement .add-cta{
+  min-height:48px;
+  padding:8px 18px 8px 10px;
+  border-radius:999px;
+  background:#55D7B8;
+  color:#102D33;
+  box-shadow:none;
+}
+#overviewView .statement .add-cta:hover{background:#D8EB84}
+#overviewView .statement .add-cta-plus{background:#D8EB84;color:#102D33}
+#overviewView .home-subscriptions-panel{
+  min-width:0;
+  padding:17px;
+  border:1px solid rgba(85,113,119,.20);
+  border-radius:26px;
+  background:#FFFFFF;
+  color:#102D33;
+  box-shadow:0 10px 28px rgba(16,45,51,.07);
+}
+#overviewView .home-subscriptions-header,
+#overviewView .home-subscriptions-heading{
+  display:flex;
+  align-items:center;
+  gap:9px;
+}
+#overviewView .home-subscriptions-header{justify-content:space-between}
+#overviewView .home-subscriptions-heading{min-width:0;flex-wrap:wrap}
+#overviewView .home-subscriptions-header h2{
+  margin:0;
+  color:#102D33;
+  font-size:17px;
+  font-weight:780;
+  letter-spacing:-.025em;
+}
+#overviewView .home-subscriptions-count{
+  display:inline-flex;
+  min-width:25px;
+  min-height:25px;
+  align-items:center;
+  justify-content:center;
+  padding:2px 7px;
+  border-radius:999px;
+  background:#E9F1EC;
+  color:#557177;
+  font-size:11px;
+  font-weight:750;
+  font-variant-numeric:tabular-nums;
+}
+#overviewView .home-subscriptions-view-all{
+  min-height:44px;
+  padding:7px 9px;
+  border:0;
+  border-radius:999px;
+  background:#E9F1EC;
+  color:#102D33;
+  font-size:12px;
+  font-weight:750;
+}
+#overviewView .home-subscription-list{
+  display:grid;
+  max-height:min(64vh,640px);
+  gap:5px;
+  margin-top:12px;
+  overflow-y:auto;
+  overscroll-behavior:contain;
+}
+#overviewView .home-subscription-row{
+  display:grid;
+  width:100%;
+  min-width:0;
+  min-height:66px;
+  grid-template-columns:42px minmax(0,1fr) auto;
+  align-items:center;
+  gap:10px;
+  padding:9px;
+  border:1px solid transparent;
+  border-radius:17px;
+  background:transparent;
+  color:#102D33;
+  text-align:start;
+  transition:background .15s ease,border-color .15s ease;
+}
+#overviewView .home-subscription-row:hover{background:#F4F8F5}
+#overviewView .home-subscription-row[aria-current="true"]{
+  border-color:rgba(85,215,184,.48);
+  background:rgba(85,215,184,.16);
+}
+#overviewView .home-subscription-row:focus-visible{
+  outline:3px solid #55D7B8;
+  outline-offset:2px;
+}
+#overviewView .home-subscription-mark{
+  display:grid;
+  width:42px;
+  height:42px;
+  flex:0 0 42px;
+  place-items:center;
+  overflow:hidden;
+  border-radius:14px;
+  font-size:14px;
+  font-weight:800;
+}
+#overviewView .home-subscription-mark img{
+  display:block;
+  width:100%;
+  height:100%;
+  object-fit:contain;
+  border-radius:inherit;
+}
+#overviewView .home-subscription-copy{min-width:0}
+#overviewView .home-subscription-name{
+  display:block;
+  overflow:hidden;
+  color:#102D33;
+  font-size:13px;
+  font-weight:760;
+  line-height:1.3;
+  text-overflow:ellipsis;
+  white-space:nowrap;
+}
+#overviewView .home-subscription-meta{
+  display:block;
+  overflow:hidden;
+  margin-top:3px;
+  color:#557177;
+  font-size:11px;
+  line-height:1.3;
+  text-overflow:ellipsis;
+  white-space:nowrap;
+}
+#overviewView .home-subscription-side{min-width:0;text-align:end}
+#overviewView .home-subscription-price{
+  display:block;
+  color:#102D33;
+  font-size:12px;
+  font-weight:780;
+  font-variant-numeric:tabular-nums;
+  white-space:nowrap;
+}
+#overviewView .home-subscription-due{
+  display:inline-block;
+  max-width:100%;
+  overflow:hidden;
+  margin-top:4px;
+  padding:3px 7px;
+  border-radius:999px;
+  background:#E9F1EC;
+  color:#557177;
+  font-size:10px;
+  font-weight:700;
+  text-overflow:ellipsis;
+  white-space:nowrap;
+}
+#overviewView .home-subscription-row .home-subscription-due.due-soon,
+#overviewView .home-subscription-row .home-subscription-due.due-overdue{
+  background:#D8EB84;
+  color:#102D33!important;
+}
+@media(max-width:760px){
+  #overviewView .home-workspace{grid-template-columns:minmax(0,1fr);gap:14px}
+  #overviewView .home-primary{order:1}
+  #overviewView .home-subscriptions-panel{order:2}
+  #overviewView .home-subscription-list{max-height:none;overflow:visible}
+  #overviewView .statement{align-items:stretch;gap:16px}
+  #overviewView .statement-action{align-self:flex-start}
+}
+@media(max-width:380px){
+  #overviewView .home-subscriptions-panel{padding:14px;border-radius:22px}
+  #overviewView .home-subscription-row{grid-template-columns:38px minmax(0,1fr) auto;gap:8px;padding:8px}
+  #overviewView .home-subscription-mark{width:38px;height:38px;flex-basis:38px}
+  #overviewView .home-subscription-name{font-size:12px}
+  #overviewView .home-subscription-meta{font-size:10px}
+  #overviewView .home-subscription-price{font-size:11px}
+  #overviewView .home-subscription-due{font-size:9px;padding:3px 5px}
+}
+@media(prefers-color-scheme:dark){
+  #overviewView .home-subscriptions-panel{
+    border-color:rgba(85,215,184,.20);
+    background:#15333A;
+    color:#F4F8F5;
+    box-shadow:0 12px 30px rgba(0,0,0,.20);
+  }
+  #overviewView .home-subscriptions-header h2{color:#F4F8F5}
+  #overviewView .home-subscriptions-count{background:#1A3C42;color:#B6CBC7}
+  #overviewView .home-subscriptions-view-all{background:#1A3C42;color:#55D7B8}
+  #overviewView .home-subscription-row{color:#F4F8F5}
+  #overviewView .home-subscription-row:hover{background:#1A3C42}
+  #overviewView .home-subscription-row[aria-current="true"]{
+    border-color:rgba(85,215,184,.42);
+    background:rgba(85,215,184,.12);
+  }
+  #overviewView .home-subscription-name,
+  #overviewView .home-subscription-price{color:#F4F8F5}
+  #overviewView .home-subscription-meta,
+  #overviewView .home-subscription-due{color:#B6CBC7}
+  #overviewView .home-subscription-due{background:#1A3C42}
+  #overviewView .home-subscription-row .home-subscription-due.due-soon,
+  #overviewView .home-subscription-row .home-subscription-due.due-overdue{
+    background:#D8EB84;
+    color:#102D33!important;
+  }
+}
+@media(prefers-reduced-motion:reduce){
+  #overviewView .home-subscription-row{transition:none}
+}
+
 </style>
 <script>
 if ("serviceWorker" in navigator) {
@@ -551,28 +787,46 @@ if ("serviceWorker" in navigator) {
     </section>
 
     <div id="homeOverview">
-      <section class="statement" aria-labelledby="summaryLabel">
-        <div class="statement-copy card-content">
-          <p class="statement-label" id="summaryLabel">Next payment</p>
-          <p class="statement-total" id="nextPaymentAmount">—</p>
-          <p class="statement-next">
-            <span class="statement-service" id="nextPaymentName" dir="auto"></span>
-            <span class="statement-due"><span id="nextPaymentWhen"></span><b id="next"></b></span>
-          </p>
-          <p class="statement-meta">
-            <span class="meta-item"><b id="monthly">€0.00</b> <span id="monthlyLabel">a month</span></span>
-            <span class="meta-item meta-next"><b id="count">0</b> <span id="activeLabel">subscriptions</span></span>
-          </p>
+      <div class="home-workspace">
+        <div class="home-primary">
+          <section class="statement" aria-labelledby="summaryLabel">
+            <div class="statement-copy card-content">
+              <p class="statement-label" id="summaryLabel">Next payment</p>
+              <p class="statement-total" id="nextPaymentAmount">—</p>
+              <p class="statement-next">
+                <span class="statement-service" id="nextPaymentName" dir="auto"></span>
+                <span class="statement-due"><span id="nextPaymentWhen"></span><b id="next"></b></span>
+              </p>
+              <p class="statement-meta">
+                <span class="meta-item"><b id="monthly">€0.00</b> <span id="monthlyLabel">a month</span></span>
+                <span class="meta-item meta-next"><b id="count">0</b> <span id="activeLabel">subscriptions</span></span>
+              </p>
+            </div>
+            <div class="statement-action">
+              <button class="add-cta" id="homeAdd" type="button">
+                <span class="add-cta-plus" aria-hidden="true">+</span>
+                <span id="homeAddLabel">Add subscription</span>
+              </button>
+            </div>
+          </section>
         </div>
-        <div class="statement-action">
-          <button class="add-cta" id="homeAdd" type="button">
-            <span class="add-cta-plus" aria-hidden="true">+</span>
-            <span id="homeAddLabel">Add subscription</span>
-          </button>
-        </div>
-      </section>
 
-      <div class="overview-grid">
+        <aside class="home-subscriptions-panel" aria-labelledby="homeSubscriptionsTitle">
+          <header class="home-subscriptions-header">
+            <div class="home-subscriptions-heading">
+              <h2 id="homeSubscriptionsTitle">Subscriptions</h2>
+              <span class="home-subscriptions-count" id="homeSubscriptionsCount">0</span>
+            </div>
+            <button class="home-subscriptions-view-all" id="homeSubscriptionsViewAll" type="button">View all</button>
+          </header>
+          <div class="home-subscription-list" id="homeSubscriptionsList" aria-live="polite"></div>
+        </aside>
+      </div>
+    </div>
+
+    <details class="more-panel" id="homeMorePanel">
+      <summary id="homeMoreSummary">More about your spending</summary>
+      <div class="more-panel-body">
         <section class="section card" id="upcomingPanel" aria-labelledby="upcomingTitle">
           <header class="section-head">
             <h2 id="upcomingTitle">Coming up</h2>
@@ -585,12 +839,6 @@ if ("serviceWorker" in navigator) {
           <span id="homeActivityLabel">Recent activity</span>
           <span class="link-row-end" aria-hidden="true">›</span>
         </button>
-      </div>
-    </div>
-
-    <details class="more-panel" id="homeMorePanel">
-      <summary id="homeMoreSummary">More about your spending</summary>
-      <div class="more-panel-body">
         <section class="category-cards f7-category-section" aria-labelledby="categoryCardsTitle">
           <div class="category-cards-head">
             <h2 id="categoryCardsTitle">Browse by category</h2>
