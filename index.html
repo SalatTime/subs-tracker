@@ -824,23 +824,26 @@ if ("serviceWorker" in navigator) {
       </div>
     </div>
 
-    <details class="more-panel" id="homeMorePanel">
-      <summary id="homeMoreSummary">More about your spending</summary>
-      <div class="more-panel-body">
-        <div class="overview-grid">
-        <section class="section card" id="upcomingPanel" aria-labelledby="upcomingTitle">
+    
+    <div class="overview-grid">
+      <section class="section card" id="upcomingPanel" aria-labelledby="upcomingTitle">
           <header class="section-head">
             <h2 id="upcomingTitle">Coming up</h2>
             <button class="text-action" id="overviewViewAll" type="button">View all</button>
           </header>
           <div id="upcomingList" class="ledger"></div>
         </section>
+    </div>
+
+<details class="more-panel" id="homeMorePanel">
+      <summary id="homeMoreSummary">More about your spending</summary>
+      <div class="more-panel-body">
+        
         <button class="link-row" id="homeActivityLink" type="button" data-view="insights">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></svg>
           <span id="homeActivityLabel">Recent activity</span>
           <span class="link-row-end" aria-hidden="true">›</span>
         </button>
-        </div>
         <section class="category-cards f7-category-section" aria-labelledby="categoryCardsTitle">
           <div class="category-cards-head">
             <h2 id="categoryCardsTitle">Browse by category</h2>
