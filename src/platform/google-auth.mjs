@@ -56,8 +56,9 @@ async function authManager() {
           clientId,
           serverClientId: clientId,
           scopes: ["openid", "email", "profile"],
-          // Legacy GoogleSignIn account chooser first; Credential Manager is the fallback.
-          androidFlow: "auto"
+          // Use Credential Manager directly to avoid the legacy account-chooser
+          // activity returning to its chooser without resolving the sign-in promise.
+          androidFlow: "credential-manager"
         }
       },
       // Only non-secret profile metadata is saved by Lopyra; native credentials stay in memory.
