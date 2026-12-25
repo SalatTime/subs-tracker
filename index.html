@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#282056">
+<meta name="theme-color" content="#102D33">
 <meta name="description" content="Lopyra helps you track subscriptions, recurring bills, free trials, budgets and renewal dates.">
 <meta name="lopyra-google-web-client-id" content="">
 <link rel="manifest" href="manifest.webmanifest">
@@ -69,6 +69,115 @@ button:active{transform:scale(.96)}
 .app-view:not([hidden]){animation:view-in .22s ease-out}
 @keyframes view-in{from{opacity:0;transform:translateY(8px)}}
 @media(prefers-reduced-motion:reduce){button,.nav-add{transition:none}.app-view:not([hidden]){animation:none}button:active,.nav-add:active{transform:none}}
+
+/* Lopyra modern side-list workspace — local CSS only */
+:root{
+  --bg:#F4F8F5;--surface:#F4F8F5;--surface-soft:#EAF2ED;
+  --ink:#102D33;--muted:#557177;--line:rgba(85,113,119,.22);
+  --accent:#102D33;--accent-ink:#F4F8F5;--accent-soft:rgba(85,215,184,.18);
+  --positive:#55D7B8;--positive-soft:rgba(85,215,184,.16);
+  --warning:#D8EB84;--warning-soft:rgba(216,235,132,.22);
+  --hero-a:#102D33;--hero-b:#557177;
+  --shadow:0 10px 26px rgba(16,45,51,.07);
+  --shadow-hero:0 16px 34px rgba(16,45,51,.18);--radius:26px
+}
+@media(prefers-color-scheme:dark){
+  :root{
+    color-scheme:dark;--bg:#0D252A;--surface:#15333A;--surface-soft:#1A3C42;
+    --ink:#F4F8F5;--muted:#B6CBC7;--line:rgba(85,215,184,.20);
+    --accent:#55D7B8;--accent-ink:#102D33;--accent-soft:rgba(85,215,184,.15);
+    --positive:#55D7B8;--positive-soft:rgba(85,215,184,.15);
+    --warning:#D8EB84;--warning-soft:rgba(216,235,132,.14);
+    --hero-a:#102D33;--hero-b:#557177;
+    --shadow:0 12px 30px rgba(0,0,0,.20);--shadow-hero:0 18px 42px rgba(0,0,0,.30)
+  }
+}
+#overviewView .page-title{margin-bottom:14px}
+.overview-workspace{display:grid;grid-template-columns:86px minmax(0,1fr);gap:12px;align-items:start}
+.overview-workspace.is-empty{grid-template-columns:minmax(0,1fr)}
+.overview-side-panel{position:sticky;top:12px;min-width:0;overflow:hidden;border:1px solid var(--line);border-radius:22px;background:var(--surface);box-shadow:var(--shadow)}
+.overview-side-panel[hidden]{display:none!important}
+.overview-side-heading{display:flex;align-items:center;justify-content:space-between;gap:4px;padding:11px 8px;border-bottom:1px solid var(--line);color:var(--muted);font-size:10px;font-weight:750}
+.overview-side-heading span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.overview-side-heading b{display:grid;min-width:22px;height:22px;place-items:center;border-radius:50%;background:var(--accent-soft);color:var(--ink);font-size:10px}
+.overview-side-list{display:grid;max-height:min(68vh,620px);overflow-y:auto;overscroll-behavior:contain}
+.overview-side-item{display:flex;width:100%;min-width:0;min-height:72px;flex-direction:column;align-items:center;justify-content:center;gap:4px;padding:8px 5px;border:0;border-bottom:1px solid var(--line);border-radius:0;background:transparent;color:var(--ink);text-align:center;transition:background .14s ease,transform .14s ease}
+.overview-side-item:last-child{border-bottom:0}
+.overview-side-item[aria-selected="true"]{background:var(--accent-soft)}
+.overview-side-icon{display:grid;width:34px;height:34px;flex:0 0 34px;place-items:center;border-radius:50%;background:var(--accent-soft);color:var(--accent);font-size:13px;font-weight:850}
+.overview-side-name{display:block;width:100%;overflow:hidden;color:var(--ink);font-size:10px;font-weight:760;text-overflow:ellipsis;white-space:nowrap}
+.overview-side-price{display:block;max-width:100%;overflow:hidden;color:var(--muted);font-size:9px;text-overflow:ellipsis;white-space:nowrap}
+.overview-main-column{display:grid;min-width:0;gap:12px}
+#overviewView .summary{padding:20px 18px;border-radius:27px;background:linear-gradient(145deg,var(--hero-a),var(--hero-b));box-shadow:var(--shadow-hero)}
+#overviewView .summary:after{right:-70px;bottom:-142px;width:270px;height:250px;border-color:rgba(85,215,184,.24);box-shadow:0 0 0 26px rgba(85,215,184,.055),0 0 0 54px rgba(85,215,184,.035)}
+#overviewView .summary .total{font-size:clamp(25px,6vw,36px)}
+#overviewView .stats{gap:8px;margin-top:16px}
+#overviewView .stats>div{padding:10px 9px;border:1px solid rgba(85,215,184,.20);border-radius:17px;background:rgba(85,215,184,.10);backdrop-filter:blur(8px)}
+#overviewView .stats .eyebrow{font-size:9px;letter-spacing:0}
+#overviewView .stats b{font-size:14px}
+.overview-detail-card,.overview-budget-card{min-width:0;padding:16px;border:1px solid var(--line);border-radius:24px;background:var(--surface);box-shadow:var(--shadow)}
+.overview-detail-card[hidden]{display:none!important}
+.overview-detail-top{display:flex;align-items:flex-start;justify-content:space-between;gap:8px}
+.overview-detail-copy{min-width:0}
+.overview-detail-copy h2{margin:0;overflow:hidden;color:var(--ink);font-size:15px;font-weight:800;text-overflow:ellipsis;white-space:nowrap}
+.overview-detail-copy p{margin:4px 0 0;color:var(--muted);font-size:11px;line-height:1.45}
+.overview-detail-edit{min-height:48px;flex:0 0 auto;padding:8px 11px;border:0;border-radius:999px;background:var(--accent-soft);color:var(--ink);font-size:10px;font-weight:760}
+.overview-detail-foot{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:13px;padding-top:12px;border-top:1px solid var(--line)}
+.overview-detail-foot span{min-width:0;color:var(--muted);font-size:10px;line-height:1.4}
+.overview-detail-foot strong{flex:0 0 auto;color:var(--ink);font-size:13px;font-variant-numeric:tabular-nums}
+#overviewView #weekStrip{margin:0;padding:9px 5px;border-radius:20px;background:var(--surface);box-shadow:var(--shadow)}
+#overviewView .week div{font-size:10px}
+#overviewView .week b{width:30px;height:30px;font-size:13px}
+.overview-budget-content{display:grid;grid-template-columns:76px minmax(0,1fr);align-items:center;gap:13px}
+.overview-budget-ring{position:relative;width:76px;height:76px}
+.overview-budget-ring svg{display:block;width:100%;height:100%;overflow:visible}
+.overview-budget-track,.overview-budget-progress{fill:none;stroke-width:8}
+.overview-budget-track{stroke:var(--line)}
+.overview-budget-progress{stroke:var(--accent);stroke-linecap:round;stroke-dasharray:219.91;stroke-dashoffset:219.91;transform:rotate(-90deg);transform-origin:44px 44px;transition:stroke-dashoffset .28s ease}
+.overview-budget-progress.over{stroke:#D8EB84}
+.overview-budget-percent{position:absolute;inset:0;display:grid;place-items:center;color:var(--ink);font-size:13px;font-weight:850;font-variant-numeric:tabular-nums}
+.overview-budget-copy{min-width:0}
+.overview-budget-copy strong{display:block;color:var(--ink);font-size:14px;font-weight:800}
+.overview-budget-copy p{margin:5px 0 0;color:var(--muted);font-size:11px;line-height:1.45;overflow-wrap:anywhere}
+.overview-category-section{margin-top:15px;padding-top:13px;border-top:1px solid var(--line)}
+.overview-category-section h3{margin:0 0 9px;color:var(--muted);font-size:10px;font-weight:800}
+.overview-category-list{display:flex;flex-wrap:wrap;gap:7px}
+.overview-category-chip{display:flex;min-width:0;flex-direction:column;gap:2px;padding:7px 10px;border:1px solid var(--line);border-radius:14px;background:var(--surface-soft)}
+.overview-category-chip strong{color:var(--ink);font-size:10px;font-weight:760}
+.overview-category-chip span{color:var(--muted);font-size:9px;font-variant-numeric:tabular-nums}
+#overviewView .feature-panel{margin:0;padding:15px;border-radius:23px}
+#overviewView .upcoming-item{min-height:64px;border-radius:17px}
+#overviewView .avatar{border-radius:50%}
+#overviewView .primary,#overviewView .secondary{min-height:48px;border-radius:999px}
+#overviewView .text-action{min-height:48px;padding:8px 5px}
+.primary,.secondary{min-height:48px}
+.calendar-nav{width:48px;height:48px}
+.calendar-day{min-height:48px}
+.welcome-skip{min-height:48px}
+.bottom-nav{grid-template-columns:repeat(5,minmax(0,1fr));align-items:center}
+.nav-add{width:52px;height:52px;min-width:52px;min-height:52px;border-radius:50%;background:#55D7B8;color:#102D33}
+@media(max-width:380px){
+  .overview-workspace{grid-template-columns:68px minmax(0,1fr);gap:8px}
+  .overview-side-heading{padding:10px 5px;font-size:9px}
+  .overview-side-heading b{min-width:19px;height:19px}
+  .overview-side-item{min-height:70px;padding:7px 3px}
+  .overview-side-icon{width:30px;height:30px;flex-basis:30px}
+  #overviewView .summary{padding:17px 13px}
+  #overviewView .stats>div{padding:9px 7px}
+  #overviewView .stats b{font-size:12px}
+  .overview-detail-card,.overview-budget-card{padding:13px;border-radius:21px}
+  .overview-detail-edit{padding-inline:8px;font-size:9px}
+  .overview-budget-content{grid-template-columns:64px minmax(0,1fr);gap:9px}
+  .overview-budget-ring{width:64px;height:64px}
+  .overview-budget-percent{font-size:11px}
+  .overview-budget-copy strong{font-size:12px}
+  .overview-budget-copy p{font-size:10px}
+}
+@media(prefers-reduced-motion:reduce){
+  .overview-side-item,.overview-budget-progress{transition:none!important}
+  .overview-side-item:active{transform:none}
+}
+
 </style>
 <script>
 if ("serviceWorker" in navigator) {
@@ -87,11 +196,92 @@ if ("serviceWorker" in navigator) {
 <p id="notice" class="notice" role="status" hidden></p>
 <section id="overviewView" class="app-view">
 <div class="page-title"><h1 id="overviewTitle">Overview</h1></div>
-<div class="week" id="weekStrip"></div>
-<section class="summary"><div class="eyebrow" id="summaryLabel">YOUR RECURRING SPEND · MONTHLY</div><div class="total" id="monthly">$0.00</div><div class="stats"><div><span class="eyebrow" id="activeLabel">Active subscriptions</span><b id="count">0</b></div><div><span class="eyebrow" id="nextLabel">Next renewal</span><b id="next">—</b></div></div></section>
-<div class="overview-actions"><button class="primary" id="homeAdd" type="button">＋ Add</button></div>
-<section class="feature-panel" id="upcomingPanel"><div class="panel-heading"><h2 id="upcomingTitle">Upcoming payments</h2><button class="text-action" id="overviewViewAll" type="button">View all</button></div><div id="upcomingList" class="upcoming-list"></div></section>
-<section class="feature-panel" id="remindersPanel"><div class="reminder-row"><div class="reminder-copy"><strong id="remindersTitle">Device reminders</strong><p id="remindersDescription"></p><p id="reminderStatus" aria-live="polite"></p></div><button class="primary reminder-button" id="reminderToggle" type="button">Enable reminders</button></div><div class="reminder-settings"><div class="grid reminder-controls"><div><label id="reminderTimeLabel" for="reminderTime">Alert time</label><input id="reminderTime" type="time" value="09:00" required></div><div><label id="reminderFrequencyLabel" for="reminderFrequency">Alerts per event</label><select id="reminderFrequency"><option value="1">1 · On the due day</option><option value="2" selected>2 · 1 day before + due day</option><option value="3">3 · 3 days, 1 day + due day</option><option value="4">4 · 7, 3, 1 day + due day</option></select></div></div><div class="grid reminder-actions"><button class="secondary" id="saveReminderSettings" type="button">Save preferences</button><button class="secondary" id="testReminder" type="button">Send test alert</button></div><button class="secondary" id="exactAlarmButton" type="button" hidden style="width:100%;margin-top:10px">Allow precise timing</button></div></section>
+<div class="overview-workspace is-empty" id="overviewWorkspace">
+  <aside class="overview-side-panel" id="overviewSidePanel" aria-label="Subscriptions" hidden>
+    <div class="overview-side-heading">
+      <span id="overviewSideTitle">Subscriptions</span>
+      <b id="overviewSideCount">0</b>
+    </div>
+    <div class="overview-side-list" id="overviewSideList" role="listbox" aria-label="Subscriptions"></div>
+  </aside>
+  <div class="overview-main-column">
+    <section class="summary">
+      <div class="eyebrow" id="summaryLabel">YOUR RECURRING SPEND · MONTHLY</div>
+      <div class="total" id="monthly">$0.00</div>
+      <div class="stats">
+        <div><span class="eyebrow" id="activeLabel">Active subscriptions</span><b id="count">0</b></div>
+        <div><span class="eyebrow" id="nextLabel">Next renewal</span><b id="next">—</b></div>
+      </div>
+    </section>
+
+    <article class="overview-detail-card" id="overviewSelectedCard" hidden>
+      <div class="overview-detail-top">
+        <div class="overview-detail-copy">
+          <h2 id="overviewSelectedName"></h2>
+          <p id="overviewSelectedMeta"></p>
+        </div>
+        <button class="overview-detail-edit" id="overviewSelectedEdit" type="button">Edit subscription</button>
+      </div>
+      <div class="overview-detail-foot">
+        <span id="overviewSelectedDue"></span>
+        <strong id="overviewSelectedPrice"></strong>
+      </div>
+    </article>
+
+    <div class="week" id="weekStrip" aria-label="Upcoming seven days"></div>
+
+    <section class="overview-budget-card" id="overviewBudgetCard">
+      <div class="overview-budget-content">
+        <div class="overview-budget-ring">
+          <svg viewBox="0 0 88 88" role="img" aria-label="Budget progress">
+            <circle class="overview-budget-track" cx="44" cy="44" r="35"></circle>
+            <circle class="overview-budget-progress" id="overviewBudgetRing" cx="44" cy="44" r="35"></circle>
+          </svg>
+          <span class="overview-budget-percent" id="overviewBudgetPercent">—</span>
+        </div>
+        <div class="overview-budget-copy">
+          <strong id="overviewBudgetTitle">Monthly budget</strong>
+          <p id="overviewBudgetText">Set a monthly budget to see how much is left.</p>
+        </div>
+      </div>
+      <div class="overview-category-section">
+        <h3 id="overviewCategoryTitle">Spending by category</h3>
+        <div class="overview-category-list" id="overviewCategoryList"></div>
+      </div>
+    </section>
+
+    <div class="overview-actions"><button class="primary" id="homeAdd" type="button">＋ Add</button></div>
+    <section class="feature-panel" id="upcomingPanel">
+      <div class="panel-heading">
+        <h2 id="upcomingTitle">Upcoming payments</h2>
+        <button class="text-action" id="overviewViewAll" type="button">View all</button>
+      </div>
+      <div id="upcomingList" class="upcoming-list"></div>
+    </section>
+
+    <section class="feature-panel" id="remindersPanel">
+      <div class="reminder-row">
+        <div class="reminder-copy">
+          <strong id="remindersTitle">Device reminders</strong>
+          <p id="remindersDescription"></p>
+          <p id="reminderStatus" aria-live="polite"></p>
+        </div>
+        <button class="primary reminder-button" id="reminderToggle" type="button">Enable reminders</button>
+      </div>
+      <div class="reminder-settings">
+        <div class="grid reminder-controls">
+          <div><label id="reminderTimeLabel" for="reminderTime">Alert time</label><input id="reminderTime" type="time" value="09:00" required></div>
+          <div><label id="reminderFrequencyLabel" for="reminderFrequency">Alerts per event</label><select id="reminderFrequency"><option value="1">1 · On the due day</option><option value="2" selected>2 · 1 day before + due day</option><option value="3">3 · 3 days, 1 day + due day</option><option value="4">4 · 7, 3, 1 day + due day</option></select></div>
+        </div>
+        <div class="grid reminder-actions">
+          <button class="secondary" id="saveReminderSettings" type="button">Save preferences</button>
+          <button class="secondary" id="testReminder" type="button">Send test alert</button>
+        </div>
+        <button class="secondary" id="exactAlarmButton" type="button" hidden style="width:100%;margin-top:10px">Allow precise timing</button>
+      </div>
+    </section>
+  </div>
+</div>
 </section>
 <section id="subscriptionsView" class="app-view" hidden><div class="page-head"><h1 id="listTitle">Your subscriptions</h1><button class="primary" id="add" type="button">＋ Add</button></div><div id="list" aria-live="polite"></div></section>
 <section id="calendarView" class="app-view" hidden><div class="page-title"><h1 id="calendarPageTitle">Renewal calendar</h1></div><section class="feature-panel" id="calendarPanel"><div class="calendar-top"><button class="calendar-nav" id="calendarPrev" type="button" aria-label="Previous month">‹</button><strong class="calendar-month" id="calendarMonth"></strong><button class="calendar-nav" id="calendarNext" type="button" aria-label="Next month">›</button></div><div id="calendarWeekdays" class="calendar-grid"></div><div id="calendarGrid" class="calendar-grid"></div><div id="calendarEvents" class="calendar-events" aria-live="polite"></div></section></section>
