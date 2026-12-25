@@ -20,6 +20,8 @@ const $ = (id) => document.getElementById(id);
 const LOCALE_KEY = "lopyra.locale.v1";
 const BUDGET_KEY = "lopyra.budget.v1";
 const WELCOME_KEY = "lopyra.welcome.completed.v1";
+const PROFILE_PHOTO_KEY = "lopyra.profile.photo.v1";
+let selectedSubscriptionId = null;
 let googleSignInInFlight = false;
 let locale = "en";
 let items = [];
@@ -111,6 +113,14 @@ function applyLanguage() {
   document.documentElement.dir = getDirection(locale);
   const textFields = {
   "tagline": "tagline",
+  "selectedSubscriptionTitle": "selectedSubscription",
+  "selectedEdit": "editAction",
+  "selectedDelete": "deleteAction",
+  "calendarFiveDaysTitle": "nextFiveDays",
+  "calendarFullMonthLabel": "fullMonthCalendar",
+  "settingsToolsTitle": "settingsTools",
+  "profilePhotoHint": "profilePhotoHint",
+  "removeProfilePhoto": "removePhoto",
   "summaryLabel": "monthlySpend",
   "activeLabel": "activeSubscriptions",
   "nextLabel": "nextRenewal",
@@ -203,6 +213,7 @@ function applyLanguage() {
   render();
   renderReminderStatus();
   renderGoogleAccount();
+  renderProfile();
 }
 
 function showNotice(message) {
@@ -211,7 +222,74 @@ function showNotice(message) {
   notice.hidden = !message;
 }
 
+
+function profileInitials(name) {
+  const parts = String(name || "L").trim().split(/\s+/).filter(Boolean);
+  return (parts.length > 1 ? parts[0].charAt(0) + parts[parts.length - 1].charAt(0) : (parts[0] || "L").slice(0, 2)).toLocaleUpperCase(locale);
+}
+function renderProfile() {
+  const profile = getGoogleProfile(localStorage);
+  let localPhoto = null;
+  try { localPhoto = localStorage.getItem(PROFILE_PHOTO_KEY); } catch {}
+  const googlePhoto = profile?.imageUrl || null;
+  const photo = localPhoto || googlePhoto;
+  const name = profile?.name?.trim() || profile?.email?.trim() || "";
+  const initials = $("profileInitials");
+  const image = $("profilePhotoImage");
+  initials.textContent = profileInitials(name || "L");
+  initials.hidden = Boolean(photo);
+  image.hidden = !photo;
+  image.onerror = () => {
+    if (localPhoto && googlePhoto && image.src !== googlePhoto) {
+      image.onerror = null;
+      image.src = googlePhoto;
+      image.hidden = false;
+      initials.hidden = true;
+    } else {
+      image.hidden = true;
+      initials.hidden = false;
+    }
+  };
+  if (photo) image.src = photo;
+  else image.removeAttribute("src");
+  $("removeProfilePhoto").hidden = !localPhoto;
+  $("removeProfilePhoto").setAttribute("aria-label", translate("removePhoto", locale));
+  const prefix = name ? translate("greetingHello", locale) : translate("greetingGuest", locale);
+  $("greetingTitle").innerHTML = escapeHtml(prefix) + ' <span>' + escapeHtml(name || "Lopyra") + "</span>";
+}
+async function saveLocalProfilePhoto(file) {
+  if (!file || !file.type.startsWith("image/") || file.size > 10 * 1024 * 1024) throw new TypeError("Unsupported or oversized profile image.");
+  const sourceUrl = URL.createObjectURL(file);
+  try {
+    const image = await new Promise((resolve, reject) => {
+      const source = new Image();
+      source.onload = () => resolve(source);
+      source.onerror = () => reject(new Error("Image could not be decoded."));
+      source.src = sourceUrl;
+    });
+    const side = 256;
+    const canvas = document.createElement("canvas");
+    canvas.width = side;
+    canvas.height = side;
+    const context = canvas.getContext("2d", { alpha: false });
+    if (!context) throw new Error("Canvas is unavailable.");
+    const crop = Math.min(image.naturalWidth, image.naturalHeight);
+    context.drawImage(image, (image.naturalWidth-crop)/2, (image.naturalHeight-crop)/2, crop, crop, 0, 0, side, side);
+    let quality = 0.82;
+    let photoData = canvas.toDataURL("image/jpeg", quality);
+    while (photoData.length > 420000 && quality > 0.55) {
+      quality -= 0.08;
+      photoData = canvas.toDataURL("image/jpeg", quality);
+    }
+    if (photoData.length > 420000) throw new RangeError("Profile image is too large after compression.");
+    localStorage.setItem(PROFILE_PHOTO_KEY, photoData);
+  } finally {
+    URL.revokeObjectURL(sourceUrl);
+  }
+}
+
 function renderGoogleAccount(statusMessage = null) {
+  renderProfile();
   const panel = $("googleAccountPanel");
   panel.hidden = !isGoogleSignInSupported();
   if (panel.hidden) return;
@@ -368,13 +446,25 @@ function renderSpendingInsights() {
           " · " + escapeHtml(money(group.total, group.currency)) + "</div>" + rows;
       }).join("")
     : '<p class="muted-copy">' + escapeHtml(translate("empty", locale)) + "</p>";
+  const ring = $("budgetRing");
+  const ringText = $("budgetRingText");
+  const percentage = budgetStatus.configured && Number.isFinite(budgetStatus.percentage)
+    ? Math.max(0, Math.min(100, budgetStatus.percentage)) : 0;
+  ring.style.setProperty("--progress", percentage.toFixed(1));
+  ringText.textContent = budgetStatus.configured ? Math.round(percentage) + "%" : "—";
+  ring.setAttribute("aria-label", budgetStatus.configured
+    ? Math.round(percentage) + "% " + translate("budgetTitle", locale)
+    : translate("budgetNotSet", locale));
+
 }
 
 function renderCalendar() {
   const year = calendarView.getFullYear();
   const month = calendarView.getMonth();
   const monthEvents = getEventsForMonth(items, year, month);
-  $("calendarMonth").textContent = calendarView.toLocaleDateString(getIntlLocale(locale), { month: "long", year: "numeric" });
+  const monthLabel = calendarView.toLocaleDateString(getIntlLocale(locale), { month: "long", year: "numeric" });
+  $("calendarMonth").textContent = monthLabel;
+  $("calendarMonthFull").textContent = monthLabel;
 
   const weekdays = Array.from({ length: 7 }, (_, index) => {
     const day = new Date(2025, 5, 2 + index);
@@ -417,6 +507,42 @@ function renderCalendar() {
         escapeHtml(translate(event.kind === "trial" ? "calendarTrial" : "calendarRenewal", locale)) +
         " · " + escapeHtml(money(event.price, event.currency)) + "</span></div>"
       ).join("")
+    : '<p class="muted-copy">' + escapeHtml(translate("calendarNoEvents", locale)) + "</p>";
+  renderFiveDayCalendar();
+
+}
+
+
+function renderFiveDayCalendar() {
+  const target = $("calendarFiveDays");
+  const center = dateOnly(selectedCalendarDate);
+  const days = Array.from({ length: 5 }, (_, index) => {
+    const day = new Date(center);
+    day.setDate(center.getDate() + index - 2);
+    return day;
+  });
+  const months = new Map();
+  for (const day of days) {
+    const monthKey = day.getFullYear() + "-" + day.getMonth();
+    if (!months.has(monthKey)) months.set(monthKey, getEventsForMonth(items, day.getFullYear(), day.getMonth()));
+  }
+  target.innerHTML = days.map((day) => {
+    const value = localDateValue(day);
+    const selected = value === selectedCalendarDate;
+    const monthKey = day.getFullYear() + "-" + day.getMonth();
+    const hasEvents = months.get(monthKey).some((event) => event.date === value);
+    return '<button type="button" class="calendar-five-day ' + (hasEvents ? "has-events" : "") +
+      '" data-five-day="' + value + '" aria-pressed="' + String(selected) + '" aria-label="' +
+      escapeHtml(formatDate(value, { weekday: "long", month: "long", day: "numeric" })) + '">' +
+      "<small>" + escapeHtml(day.toLocaleDateString(getIntlLocale(locale), { weekday: "short" })) +
+      "</small><b>" + day.getDate() + "</b></button>";
+  }).join("");
+  const selectedDate = dateOnly(selectedCalendarDate);
+  const monthEvents = getEventsForMonth(items, selectedDate.getFullYear(), selectedDate.getMonth());
+  const events = monthEvents.filter((event) => event.date === selectedCalendarDate);
+  $("calendarMiniEvents").innerHTML = events.length
+    ? events.map((event) => '<div class="calendar-event"><span class="event-mark"></span><span class="calendar-event-name">' +
+      escapeHtml(event.name) + '</span><span class="calendar-event-meta">' + escapeHtml(money(event.price, event.currency)) + "</span></div>").join("")
     : '<p class="muted-copy">' + escapeHtml(translate("calendarNoEvents", locale)) + "</p>";
 }
 
@@ -476,68 +602,75 @@ function renderUpcoming() {
 }
 
 function setActiveView(view) {
-  const views = { overview: "overviewView", subscriptions: "subscriptionsView", calendar: "calendarView", insights: "insightsView" };
-  const active = views[view] ? view : "overview";
-  const targetId = views[active];
-  for (const id of Object.values(views)) $(id).hidden = id !== targetId;
-  for (const button of $("bottomNav").querySelectorAll("[data-view]")) {
-    if (button.dataset.view === active) button.setAttribute("aria-current", "page");
-    else button.removeAttribute("aria-current");
-  }
-  window.scrollTo({ top: 0, behavior: "smooth" });
+  const targets = { overview: "overviewView", subscriptions: "subscriptionsView", calendar: "calendarView", insights: "insightsView" };
+  const target = $(targets[view] || "overviewView");
+  if (!target) return;
+  if (view === "subscriptions") $("list").scrollIntoView({ behavior: "smooth", block: "nearest" });
+  else target.scrollIntoView({ behavior: "smooth", block: "start" });
 }
 
+function renderSelectedSubscription() {
+  const item = items.find((candidate) => candidate.id === selectedSubscriptionId) || null;
+  if (!item) selectedSubscriptionId = null;
+  $("selectedSubscriptionEmpty").hidden = Boolean(item);
+  $("selectedSubscriptionDetails").hidden = !item;
+  $("selectedEdit").disabled = !item;
+  $("selectedDelete").disabled = !item;
+  if (item) {
+    const cycle = translate(item.cycle === "week" ? "weekly" : item.cycle === "year" ? "yearly" : "monthly", locale);
+    const remaining = daysUntil(item.date);
+    const due = remaining < 0 ? translate("overdue", locale) : remaining === 0 ? translate("today", locale)
+      : remaining === 1 ? translate("tomorrow", locale) : remaining + " " + translate("days", locale);
+    $("selectedName").textContent = item.name;
+    $("selectedPrice").textContent = money(item.price, item.currency);
+    $("selectedMeta").textContent = cycle + " · " + translate(categoryKey(effectiveCategory(item)), locale);
+    $("selectedDue").textContent = due + " · " + formatDate(item.date, { year: "numeric", month: "long", day: "numeric" });
+  }
+  for (const button of $("list").querySelectorAll("[data-id]")) button.setAttribute("aria-pressed", String(button.dataset.id === selectedSubscriptionId));
+}
+function selectSubscription(id) {
+  if (!items.some((item) => item.id === id)) return;
+  selectedSubscriptionId = id;
+  renderSelectedSubscription();
+  render();
+}
+function deleteSelectedSubscription() {
+  const item = items.find((candidate) => candidate.id === selectedSubscriptionId);
+  if (!item || !window.confirm(translate("deleteConfirm", locale) + " " + item.name)) return;
+  try {
+    items = saveSubscriptions(localStorage, items.filter((candidate) => candidate.id !== item.id));
+    selectedSubscriptionId = items[0]?.id || null;
+    showNotice("");
+    render();
+    if (areRemindersEnabled(localStorage)) synchronizeReminders(items, locale).then(renderReminderStatus).catch(() => {});
+  } catch { showNotice(translate("saveError", locale)); }
+}
 function render() {
   const totals = new Map();
-  for (const item of items) {
-    totals.set(item.currency, (totals.get(item.currency) || 0) + monthlyEquivalent(item.price, item.cycle));
-  }
-  $("monthly").textContent = totals.size
-    ? [...totals.entries()].map(([currency, total]) => money(total, currency)).join(" · ")
-    : money(0, "DZD");
+  for (const item of items) totals.set(item.currency, (totals.get(item.currency) || 0) + monthlyEquivalent(item.price, item.cycle));
+  $("monthly").textContent = totals.size ? [...totals.entries()].map(([currency, total]) => money(total, currency)).join(" · ") : money(0, "DZD");
   $("count").textContent = String(items.length);
-
+  $("sideCount").textContent = String(items.length);
   const sorted = [...items].sort((a, b) => a.date.localeCompare(b.date));
-  $("next").textContent = sorted.length
-    ? formatDate(sorted[0].date, { month: "short", day: "numeric" })
-    : "—";
-
+  $("next").textContent = sorted.length ? formatDate(sorted[0].date, { month: "short", day: "numeric" }) : "—";
+  if (!selectedSubscriptionId || !items.some((item) => item.id === selectedSubscriptionId)) selectedSubscriptionId = sorted[0]?.id || null;
   $("list").innerHTML = sorted.length
     ? sorted.map((item) => {
-        const remaining = daysUntil(item.date);
-        const dueText = remaining < 0
-          ? translate("overdue", locale)
-          : remaining === 0
-            ? translate("today", locale)
-            : remaining === 1
-              ? translate("tomorrow", locale)
-              : remaining + " " + translate("days", locale);
-        const cycleText = translate(item.cycle === "week" ? "weekly" : item.cycle === "year" ? "yearly" : "monthly", locale);
-        const serviceIcon = serviceForName(item.name);
-        const avatarStyle = serviceIcon
-          ? ' style="--service-color:' + serviceIcon.color + ';--service-icon-color:' + (serviceIcon.iconColor || "#ffffff") + '"'
-          : "";
-        const trial = item.trialEndDate
-          ? '<small>' + escapeHtml(translate("calendarTrial", locale)) + ": " + escapeHtml(formatDate(item.trialEndDate)) + "</small>"
-          : "";
-        return '<button class="item" data-id="' + escapeHtml(item.id) + '"><span class="avatar"' + avatarStyle + ">" +
-          escapeHtml(serviceIcon ? serviceIcon.icon : item.name.trim().charAt(0).toUpperCase()) +
-          '</span><span class="details"><b>' + escapeHtml(item.name) + "</b><small>" +
-          escapeHtml(money(item.price, item.currency)) + " / " + escapeHtml(cycleText) +
-          " · " + escapeHtml(translate(categoryKey(effectiveCategory(item)), locale)) +
-          "</small>" + trial + '</span><span class="due ' + (remaining <= 3 ? "soon" : "") + '">' +
-          escapeHtml(dueText) + "<small>" + escapeHtml(formatDate(item.date)) +
-          "</small></span></button>";
+        const service = serviceForName(item.name);
+        const style = service ? ' style="--service-color:' + service.color + ';--service-icon-color:' + (service.iconColor || "#ffffff") + '"' : "";
+        return '<button type="button" class="item" data-id="' + escapeHtml(item.id) + '" aria-pressed="' +
+          String(item.id === selectedSubscriptionId) + '"><span class="avatar"' + style + ">" +
+          escapeHtml(service ? service.icon : item.name.trim().charAt(0).toUpperCase()) +
+          '</span><span class="details"><b>' + escapeHtml(item.name) + '</b><small>' +
+          escapeHtml(money(item.price, item.currency)) + "</small></span></button>";
       }).join("")
     : '<p class="empty">' + escapeHtml(translate("empty", locale)) + "</p>";
-
+  renderSelectedSubscription();
   renderUpcoming();
   renderSpendingInsights();
   renderCalendar();
-
-  if (storageReadError) {
-    showNotice(translate("storageError", locale));
-  }
+  renderProfile();
+  if (storageReadError) showNotice(translate("storageError", locale));
 }
 
 function openEditor(item) {
@@ -560,6 +693,11 @@ function openEditor(item) {
 $("add").addEventListener("click", () => openEditor());
 $("homeAdd").addEventListener("click", () => openEditor());
 $("overviewViewAll").addEventListener("click", () => setActiveView("subscriptions"));
+$("selectedEdit").addEventListener("click", () => {
+  const item = items.find((candidate) => candidate.id === selectedSubscriptionId);
+  if (item) openEditor(item);
+});
+$("selectedDelete").addEventListener("click", deleteSelectedSubscription);
 for (const button of $("bottomNav").querySelectorAll("[data-view]")) {
   button.addEventListener("click", () => setActiveView(button.dataset.view));
 }
@@ -567,7 +705,7 @@ $("upcomingList").addEventListener("click", (event) => {
   const button = event.target.closest("[data-upcoming-id]");
   if (!button) return;
   const item = items.find((candidate) => candidate.id === button.dataset.upcomingId);
-  if (item) openEditor(item);
+  if (item) selectSubscription(item.id);
 });
 $("serviceSearch").addEventListener("input", () => renderServiceSuggestions($("serviceSearch").value));
 
@@ -633,6 +771,7 @@ $("form").addEventListener("submit", async (event) => {
     items = saveSubscriptions(localStorage, nextItems);
     showNotice("");
     $("editor").close();
+    selectedSubscriptionId = record.id;
     render();
     if (areRemindersEnabled(localStorage)) {
       synchronizeReminders(items, locale).then(renderReminderStatus).catch(() => {});
@@ -644,9 +783,7 @@ $("form").addEventListener("submit", async (event) => {
 
 $("list").addEventListener("click", (event) => {
   const button = event.target.closest("[data-id]");
-  if (!button) return;
-  const item = items.find((candidate) => candidate.id === button.dataset.id);
-  if (item) openEditor(item);
+  if (button) selectSubscription(button.dataset.id);
 });
 
 $("chooseBackup").addEventListener("click", () => $("importBackupFile").click());
@@ -763,6 +900,14 @@ $("calendarNext").addEventListener("click", () => {
   selectedCalendarDate = localDateValue(calendarView);
   renderCalendar();
 });
+$("calendarFiveDays").addEventListener("click", (event) => {
+  const button = event.target.closest("[data-five-day]");
+  if (!button) return;
+  selectedCalendarDate = button.dataset.fiveDay;
+  const [year, month] = selectedCalendarDate.split("-").map(Number);
+  calendarView = new Date(year, month - 1, 1);
+  renderCalendar();
+});
 $("calendarGrid").addEventListener("click", (event) => {
   const button = event.target.closest("[data-calendar-date]");
   if (!button) return;
@@ -788,6 +933,25 @@ $("welcomeContinueWithoutAccount").addEventListener("click", () => {
 $("welcomeDialog").addEventListener("cancel", () => {
   // Android Back or Escape means "continue without connecting an account".
   completeFirstRunWelcome();
+});
+
+$("profilePhotoButton").addEventListener("click", () => $("profilePhotoInput").click());
+$("profilePhotoInput").addEventListener("change", async (event) => {
+  const file = event.target.files?.[0];
+  if (!file) return;
+  try {
+    await saveLocalProfilePhoto(file);
+    renderProfile();
+    showNotice(translate("photoSaved", locale));
+  } catch { showNotice(translate("photoError", locale)); }
+  finally { event.target.value = ""; }
+});
+$("removeProfilePhoto").addEventListener("click", () => {
+  try {
+    localStorage.removeItem(PROFILE_PHOTO_KEY);
+    renderProfile();
+    showNotice(translate("photoRemoved", locale));
+  } catch { showNotice(translate("photoError", locale)); }
 });
 
 $("googleSignOut").addEventListener("click", async () => {

@@ -5,6 +5,7 @@ on:
     branches:
       - main
       - android-apk
+      - ui-one-page
       - phase-2-core
       - phase-2-backup-import
   workflow_dispatch:
