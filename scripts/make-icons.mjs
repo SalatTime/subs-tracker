@@ -15,7 +15,9 @@ const backgroundSvg = await readSvg("icon-background.svg");
 const foregroundGroup = iconSvg.match(/<g>([\s\S]*?)<\/g><\/svg>$/)?.[1];
 if (!foregroundGroup) throw new Error("Could not derive adaptive icon foreground from icon.svg");
 const foregroundSvg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><g transform="translate(256 256) scale(0.88) translate(-256 -256)">${foregroundGroup}</g></svg>`;
-const monochromeGroup = foregroundGroup.replace(/fill="#[0-9a-fA-F]{6}"/g, 'fill="#FFFFFF"');
+const monochromeGroup = foregroundGroup
+  .replace(/fill="(?:#[0-9a-fA-F]{6}|url\(#[^)]+\))"/g, 'fill="#FFFFFF"')
+  .replace(/stroke="(?:#[0-9a-fA-F]{6}|url\(#[^)]+\))"/g, 'stroke="#FFFFFF"');
 const monochromeSvg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><g transform="translate(256 256) scale(0.88) translate(-256 -256)">${monochromeGroup}</g></svg>`;
 await writeFile(path.join(root, "icon-foreground.svg"), foregroundSvg);
 await writeFile(path.join(root, "icon-monochrome.svg"), monochromeSvg);
