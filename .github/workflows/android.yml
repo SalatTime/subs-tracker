@@ -86,10 +86,20 @@ jobs:
       - name: Show patched Android styles
         run: cat android/app/src/main/res/values/styles.xml
 
+      - name: Restore stable debug signing key for Google OAuth
+        uses: actions/cache@v4
+        with:
+          path: ~/.android/debug.keystore
+          key: lopyra-android-debug-keystore-v1
+
       - name: Build debug APK
         run: |
           cd android
           ./gradlew assembleDebug
+
+      - name: Show debug APK signing fingerprint for Google OAuth
+        run: |
+          "$ANDROID_HOME/build-tools/36.0.0/apksigner" verify --verbose --print-certs android/app/build/outputs/apk/debug/app-debug.apk
 
       - name: Upload debug APK
         uses: actions/upload-artifact@v4

@@ -23,3 +23,10 @@ test("rejects incomplete identity and non-HTTPS profile photo URLs", () => {
   });
   assert.equal(profile.imageUrl, null);
 });
+
+test("incomplete Google identity is reported with a safe diagnostic code",()=>{
+  assert.throws(
+    () => normalizeGoogleProfile({ user: { uid: "google-subject-123" } }),
+    (error) => error.code === "GOOGLE_IDENTITY_INCOMPLETE"
+  );
+});

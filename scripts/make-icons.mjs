@@ -9,22 +9,34 @@ const www = path.join(root, "www");
 const brandDeep = "#09090B";
 await mkdir(assets, { recursive: true });
 await mkdir(www, { recursive: true });
-const readSvg = (name) => readFile(path.join(root, name), "utf8");
-const iconSvg = await readSvg("icon.svg");
-const backgroundSvg = await readSvg("icon-background.svg");
-const foregroundGroup = iconSvg.match(/<g>([\s\S]*?)<\/g>\s*<\/svg>$/)?.[1];
-if (!foregroundGroup) throw new Error("Could not derive adaptive icon foreground from icon.svg");
-const foregroundSvg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><g transform="translate(256 256) scale(0.88) translate(-256 -256)">${foregroundGroup}</g></svg>`;
-const monochromeGroup = foregroundGroup
-  .replace(/fill="(?:#[0-9a-fA-F]{6}|url\(#[^)]+\))"/g, 'fill="#FFFFFF"')
-  .replace(/stroke="(?:#[0-9a-fA-F]{6}|url\(#[^)]+\))"/g, 'stroke="#FFFFFF"');
-const monochromeSvg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><g transform="translate(256 256) scale(0.88) translate(-256 -256)">${monochromeGroup}</g></svg>`;
-await writeFile(path.join(root, "icon-foreground.svg"), foregroundSvg);
-await writeFile(path.join(root, "icon-monochrome.svg"), monochromeSvg);
-const icon1024 = await sharp(Buffer.from(iconSvg)).resize(1024, 1024).png().toBuffer();
-const foreground1024 = await sharp(Buffer.from(foregroundSvg)).resize(1024, 1024).png().toBuffer();
-const background1024 = await sharp(Buffer.from(backgroundSvg)).resize(1024, 1024).png().toBuffer();
-const monochrome1024 = await sharp(Buffer.from(monochromeSvg)).resize(1024, 1024).png().toBuffer();
+
+// The user-approved master image is the single source for every full-colour app icon.
+const masterPath = path.join(assets, "lopyra-icon-master.webp");
+const icon1024 = await sharp(masterPath)
+  .resize(1024, 1024, { fit: "cover" })
+  .flatten({ background: brandDeep })
+  .png()
+  .toBuffer();
+const foreground1024 = icon1024;
+const background1024 = await sharp({
+  create: { width: 1024, height: 1024, channels: 3, background: brandDeep }
+}).png().toBuffer();
+
+// Build a white alpha-mask from the visible artwork for Android themed icons.
+const monochromeMask = await sharp(icon1024)
+  .removeAlpha()
+  .greyscale()
+  .threshold(14)
+  .png()
+  .toBuffer();
+const whiteCanvas = await sharp({
+  create: { width: 1024, height: 1024, channels: 3, background: "#FFFFFF" }
+}).png().toBuffer();
+const monochrome1024 = await sharp(whiteCanvas)
+  .joinChannel(monochromeMask)
+  .png()
+  .toBuffer();
+
 await sharp(icon1024).resize(192, 192).png().toFile(path.join(root, "icon-192.png"));
 await sharp(icon1024).resize(512, 512).png().toFile(path.join(root, "icon-512.png"));
 await copyFile(path.join(root, "icon-192.png"), path.join(www, "icon-192.png"));
@@ -34,14 +46,24 @@ await sharp(foreground1024).png().toFile(path.join(assets, "icon-foreground.png"
 await sharp(background1024).png().toFile(path.join(assets, "icon-background.png"));
 await sharp(monochrome1024).png().toFile(path.join(assets, "icon-monochrome.png"));
 await sharp(icon1024).resize(512, 512).png().toFile(path.join(assets, "google-play-icon-512.png"));
+
 const splashBase = await sharp(background1024).resize(2732, 2732).png().toBuffer();
-const splashMark = await sharp(foreground1024).resize(900, 900).png().toBuffer();
-await sharp(splashBase).composite([{ input: splashMark, gravity: "centre" }]).png().toFile(path.join(assets, "splash.png"));
+const splashMark = await sharp(foreground1024).resize(1350, 1350).png().toBuffer();
+await sharp(splashBase)
+  .composite([{ input: splashMark, gravity: "centre" }])
+  .png()
+  .toFile(path.join(assets, "splash.png"));
+
 const manifestPath = path.join(root, "manifest.webmanifest");
 const manifest = JSON.parse(await readFile(manifestPath, "utf8"));
-manifest.name = "Lopyra"; manifest.short_name = "Lopyra"; manifest.theme_color = brandDeep;
-manifest.icons = [{ src: "icon-192.png", sizes: "192x192", type: "image/png", purpose: "any" }, { src: "icon-512.png", sizes: "512x512", type: "image/png", purpose: "any" }];
+manifest.name = "Lopyra";
+manifest.short_name = "Lopyra";
+manifest.theme_color = brandDeep;
+manifest.icons = [
+  { src: "icon-192.png", sizes: "192x192", type: "image/png", purpose: "any" },
+  { src: "icon-512.png", sizes: "512x512", type: "image/png", purpose: "any" }
+];
 const manifestJson = JSON.stringify(manifest, null, 2) + "\n";
 await writeFile(manifestPath, manifestJson);
 await writeFile(path.join(www, "manifest.webmanifest"), manifestJson);
-console.log("Generated Lopyra app, adaptive, monochrome, Play Store and PWA icon assets.");
+console.log("Generated Lopyra icons from assets/lopyra-icon-master.webp.");

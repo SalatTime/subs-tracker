@@ -379,13 +379,18 @@ async function connectGoogleAccount(button, statusNode, fromWelcome = false) {
       $("welcomeDialog").close();
     }
   } catch (error) {
-    const reason = String(error?.code || error?.message || error);
+    const code = typeof error?.code === "string"
+      ? error.code.replace(/[^A-Za-z0-9_.-]/g, "").slice(0, 64)
+      : "";
+    const reason = [code, error?.message, error].filter(Boolean).join(" ");
     const message = translate(
       /cancel/i.test(reason) ? "googleSignInCancelled" : "googleSignInError",
       locale
     );
-    if (fromWelcome) statusNode.textContent = message;
-    else renderGoogleAccount(message);
+    const feedback = code ? message + " · " + code : message;
+    statusNode.dataset.authError = code;
+    if (fromWelcome) statusNode.textContent = feedback;
+    else renderGoogleAccount(feedback);
   } finally {
     googleSignInInFlight = false;
     button.disabled = !isGoogleSignInConfigured();
@@ -806,6 +811,90 @@ $("list").addEventListener("click",(event)=>{const button=event.target.closest("
 $("subscriptionDonut").addEventListener("click",(event)=>{const segment=event.target.closest("[data-segment-id]");if(!segment)return;selectSubscription(segment.dataset.segmentId);$("subscriptionDetailDialog").showModal();});
 $("subscriptionDonut").addEventListener("keydown",(event)=>{if(event.key!=="Enter"&&event.key!==" ")return;const segment=event.target.closest("[data-segment-id]");if(!segment)return;event.preventDefault();selectSubscription(segment.dataset.segmentId);$("subscriptionDetailDialog").showModal();});
 $("distributionCurrency").addEventListener("change",()=>{distributionCurrency=$("distributionCurrency").value;const group=groupMonthlyDistribution(items).find(g=>g.currency===distributionCurrency);selectedSubscriptionId=group?.items[0]?.id||null;render();});
+function installSheetDrag(dialog) {
+  const handle = dialog.querySelector(".sheet-grabber");
+  if (!handle || typeof window.PointerEvent !== "function") return;
+
+  let pointerId = null;
+  let startY = 0;
+  let lastY = 0;
+  let lastAt = 0;
+  let distance = 0;
+  let velocity = 0;
+  let closeTimer = 0;
+
+  function reset() {
+    if (closeTimer) window.clearTimeout(closeTimer);
+    closeTimer = 0;
+    dialog.style.removeProperty("transform");
+    dialog.style.removeProperty("transition");
+  }
+
+  function finish(event, canceled = false) {
+    if (event.pointerId !== pointerId) return;
+    const activePointer = pointerId;
+    pointerId = null;
+    try {
+      if (handle.hasPointerCapture(activePointer)) handle.releasePointerCapture(activePointer);
+    } catch {}
+    if (canceled) {
+      dialog.style.transition = window.matchMedia("(prefers-reduced-motion: reduce)").matches
+        ? "none" : "transform 180ms ease-out";
+      dialog.style.transform = "translateY(0)";
+      closeTimer = window.setTimeout(reset, 190);
+      return;
+    }
+
+    const threshold = Math.max(96, Math.min(160, dialog.offsetHeight * 0.22));
+    const shouldClose = distance >= threshold || (distance >= 48 && velocity >= 0.75);
+    if (shouldClose) {
+      dialog.style.transition = window.matchMedia("(prefers-reduced-motion: reduce)").matches
+        ? "none" : "transform 180ms cubic-bezier(.25,.8,.25,1)";
+      dialog.style.transform = "translateY(" + Math.max(distance, dialog.offsetHeight) + "px)";
+      closeTimer = window.setTimeout(() => {
+        if (dialog.open) dialog.close();
+        reset();
+      }, 190);
+    } else {
+      dialog.style.transition = window.matchMedia("(prefers-reduced-motion: reduce)").matches
+        ? "none" : "transform 200ms cubic-bezier(.2,.8,.2,1)";
+      dialog.style.transform = "translateY(0)";
+      closeTimer = window.setTimeout(reset, 210);
+    }
+  }
+
+  handle.addEventListener("pointerdown", (event) => {
+    if (!dialog.open || pointerId !== null || event.isPrimary === false ||
+        (event.pointerType === "mouse" && event.button !== 0)) return;
+    if (closeTimer) window.clearTimeout(closeTimer);
+    closeTimer = 0;
+    pointerId = event.pointerId;
+    startY = lastY = event.clientY;
+    lastAt = Date.now();
+    distance = velocity = 0;
+    dialog.style.transition = "none";
+    try { handle.setPointerCapture(pointerId); } catch {}
+  });
+
+  handle.addEventListener("pointermove", (event) => {
+    if (event.pointerId !== pointerId) return;
+    const now = Date.now();
+    distance = Math.max(0, event.clientY - startY);
+    velocity = (event.clientY - lastY) / Math.max(1, now - lastAt);
+    lastY = event.clientY;
+    lastAt = now;
+    dialog.style.transform = "translateY(" + distance.toFixed(1) + "px)";
+  });
+
+  handle.addEventListener("pointerup", (event) => finish(event));
+  handle.addEventListener("pointercancel", (event) => finish(event, true));
+  handle.addEventListener("lostpointercapture", (event) => finish(event, true));
+  dialog.addEventListener("close", reset);
+}
+
+installSheetDrag($("subscriptionDetailDialog"));
+installSheetDrag($("toolsDialog"));
+
 $("closeSubscriptionDetail").addEventListener("click",()=>$("subscriptionDetailDialog").close());
 $("subscriptionDetailDialog").addEventListener("click",(event)=>{if(event.target===$("subscriptionDetailDialog"))$("subscriptionDetailDialog").close();});
 $("closeTools").addEventListener("click",()=>$("toolsDialog").close());

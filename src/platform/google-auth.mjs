@@ -91,6 +91,9 @@ export async function signInWithGoogle(storage = localStorage) {
     return profile;
   } catch (error) {
     authDiagnostic("sign-in-failed", error);
+    // Recreate the native bridge on the next explicit retry after a failed flow.
+    configuredClientId = "";
+    authManagerPromise = null;
     throw error;
   }
 }

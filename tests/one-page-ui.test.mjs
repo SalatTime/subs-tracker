@@ -28,3 +28,21 @@ test("new copy is translated and Arabic remains RTL",()=>{
  for(const l of SUPPORTED_LOCALES)for(const k of ["chartTitle","chartCurrencyLabel","chartCurrencyHint","chartEmptyTitle","chartEmptyBody","chartSelectHint","chartShareLabel","profilePhotoChange","profileSettingsTitle","toolsOpenHint","subscriptionListHint"]){assert.equal(hasTranslation(k,l),true,l+" "+k);assert.ok(translate(k,l).length);}
  assert.equal(getDirection("ar"),"rtl");
 });
+
+test("Red Orbit sheets support pointer drag-to-dismiss",()=>{
+ assert.match(html, /class="sheet-grabber"/);
+ assert.match(html, /touch-action:none/);
+ assert.match(app, /function installSheetDrag\(dialog\)/);
+ assert.match(app, /setPointerCapture\(pointerId\)/);
+ assert.match(app, /pointercancel/);
+ assert.match(app, /dialog\.close\(\)/);
+});
+test("the exact approved image is used for the PWA and in-app brand marks",()=>{
+ assert.match(html, /src="icon-192\.png"/);
+ assert.match(html, /src="icon-512\.png"/);
+ assert.match(html, /href="icon-192\.png"/);
+});
+test("Google failures retain a safe native error code for diagnosis",()=>{
+ assert.match(app, /statusNode\.dataset\.authError = code/);
+ assert.match(app, /message \+ " · " \+ code/);
+});

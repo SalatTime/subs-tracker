@@ -1,6 +1,10 @@
 export function normalizeGoogleProfile(result) {
   const user = result?.user;
-  if (!result?.credential?.idToken || !user?.uid) throw new Error("Google identity is incomplete.");
+  if (!result?.credential?.idToken || !user?.uid) {
+    const error = new Error("Google identity is incomplete. Check the Android OAuth client and signing certificate.");
+    error.code = "GOOGLE_IDENTITY_INCOMPLETE";
+    throw error;
+  }
   return {
     id: String(user.uid).slice(0, 256),
     name: typeof user.displayName === "string" ? user.displayName.slice(0, 160) : "",
