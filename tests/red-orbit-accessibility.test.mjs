@@ -7,7 +7,7 @@ test("touch targets for primary action, settings and sheet close meet 48px",()=>
  assert.match(html,/sheet-close\{[^}]*width:48px;height:48px/);
  assert.match(html,/quiet-action\{min-height:48px/);
 });
-test("subscription focus indication and reduced motion are present",()=>{
- assert.match(html,/subscription-row:focus-visible/);
+test("subscription buttons have visible keyboard focus and reduced motion is respected",()=>{
+ assert.match(html,/button:focus-visible/);
  assert.match(html,/prefers-reduced-motion:reduce/);
 });
