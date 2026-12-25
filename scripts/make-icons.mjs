@@ -6,7 +6,7 @@ import { fileURLToPath } from "node:url";
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const assets = path.join(root, "assets");
 const www = path.join(root, "www");
-const brandDeep = "#1F3F6E";
+const brandDeep = "#09090B";
 await mkdir(assets, { recursive: true });
 await mkdir(www, { recursive: true });
 const readSvg = (name) => readFile(path.join(root, name), "utf8");
