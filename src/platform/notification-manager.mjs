@@ -88,11 +88,13 @@ export async function requestReminderPermission() {
   let exactAlarmGranted = false;
   let exactAlarmStatus = "denied";
   try {
-    const exactAlarm = await requestExactAlarmPermission();
-    exactAlarmGranted = exactAlarm.exactAlarmGranted;
-    exactAlarmStatus = exactAlarm.exactAlarmStatus || "denied";
+    // Do not open Android's separate exact-alarm settings during first-run setup.
+    // The user can opt in later from the existing precise-reminder control.
+    const exactAlarm = await checkExactAlarmPermission();
+    exactAlarmGranted = exactAlarm.exact_alarm === "granted";
+    exactAlarmStatus = exactAlarm.exact_alarm || "denied";
   } catch {
-    // Keep best-effort notifications available if exact timing is declined or unavailable.
+    // Notifications remain available with Android's best-effort delivery timing.
   }
   return {
     available: true,
