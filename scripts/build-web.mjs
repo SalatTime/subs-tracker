@@ -36,7 +36,7 @@ if (!stagedHtml.includes(buildIdentityMarker)) {
 }
 await writeFile(
   stagedIndex,
-  stagedHtml.replace(buildIdentityMarker, \`<meta name="lopyra-build-commit" content="\${buildCommit}">\`),
+  stagedHtml.replace(buildIdentityMarker, `<meta name="lopyra-build-commit" content="${buildCommit}">`),
   "utf8"
 );
 await build({ entryPoints: [path.join(root, "src/app.mjs")], bundle: true, format: "esm", platform: "browser", target: ["es2020"], outfile: path.join(out, "app.js") });
