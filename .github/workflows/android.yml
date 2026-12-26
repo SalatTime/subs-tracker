@@ -58,6 +58,9 @@ jobs:
           GOOGLE_WEB_CLIENT_ID: ${{ vars.GOOGLE_WEB_CLIENT_ID }}
         run: python3 scripts/google-auth-setup.py configure index.html
 
+      - name: Run regression tests
+        run: npm test
+
       - name: Build complete offline PWA assets
         run: npm run build:web
 
