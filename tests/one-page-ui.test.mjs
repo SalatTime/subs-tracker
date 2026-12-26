@@ -15,6 +15,13 @@ test("Home is donut-first, simple and has no subscription side rail",()=>{
  assert.match(html,/\.orbit-ui \.bottom-nav \.nav-button\.active/);
  assert.match(app,/button\.classList\.toggle\("active",active\)/);
 });
+test("Red Orbit retains distinct system light and dark themes",()=>{
+ assert.match(html,/@media\\(prefers-color-scheme:light\\)/);
+ assert.match(html,/@media\\(prefers-color-scheme:dark\\)/);
+ assert.match(html,/--orbit-bg:#F4F4F6/);
+ assert.match(html,/--orbit-bg:#09090B/);
+ assert.match(html,/\.orbit-ui \.bottom-nav \.nav-button\.active/);
+});
 test("Android build identity placeholder is embedded in the app shell",()=>{
  assert.match(html,/<meta name="lopyra-build-commit" content="">/);
 });
