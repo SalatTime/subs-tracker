@@ -57,6 +57,24 @@ jobs:
       - name: Build complete offline PWA assets
         run: npm run build:web
 
+      - name: Embed exact source commit in Android app shell
+        env:
+          LOPYRA_BUILD_COMMIT: ${{ github.sha }}
+        run: |
+          python3 - <<'PY'
+          import os
+          from pathlib import Path
+          target = Path("www/index.html")
+          html = target.read_text(encoding="utf-8")
+          marker = '<meta name="lopyra-build-commit" content="">'
+          if marker not in html:
+              raise SystemExit("Build identity marker is missing from the PWA shell.")
+          identity = os.environ["LOPYRA_BUILD_COMMIT"]
+          html = html.replace(marker, f'<meta name="lopyra-build-commit" content="{identity}">', 1)
+          target.write_text(html, encoding="utf-8")
+          print("Embedded Lopyra build commit:", identity)
+          PY
+
       - name: Add Android platform if missing
         run: |
           if [ ! -d android ]; then
