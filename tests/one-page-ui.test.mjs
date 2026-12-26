@@ -60,3 +60,12 @@ test("Google sign-in uses the recommended automatic Android flow",()=>{
  assert.match(googleAuth,/androidFlow:\s*"auto"/);
  assert.doesNotMatch(googleAuth,/androidFlow:\s*"credential-manager"/);
 });
+
+test("Red Orbit controls meet Android 48dp targets and visible contrast",()=>{
+ const css=html.slice(html.lastIndexOf("/* Red Orbit"),html.lastIndexOf("</style>"));
+ assert.match(css,/\.orbit-profile-button\{width:48px;height:48px;flex-basis:48px\}/);
+ assert.match(css,/\.currency-switch select,\.settings-language select\{min-height:48px\}/);
+ assert.match(css,/\.calendar-nav\{width:48px;height:48px;min-width:48px\}/);
+ assert.match(css,/\.orbit-ui \.tools-disclosure \.primary,\.orbit-ui #editor \.primary,\.orbit-ui \.selected-actions button\{color:#0F0F0F\}/);
+ assert.match(css,/#6F6D7E/);
+});

@@ -9,3 +9,13 @@ lopyra-signing-setup.json
 android/
 www/
 node_modules/
+
+# Generated PWA / store image outputs (regenerate with scripts/make-icons.mjs).
+/icon-192.png
+/icon-512.png
+/assets/icon-only.png
+/assets/icon-foreground.png
+/assets/icon-background.png
+/assets/icon-monochrome.png
+/assets/google-play-icon-512.png
+/assets/splash.png

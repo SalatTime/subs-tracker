@@ -23,6 +23,9 @@ jobs:
       - name: Run core tests
         run: npm test
 
+      - name: Build complete offline PWA assets
+        run: npm run build:web
+
       - name: Check app module syntax
         run: node --check src/app.mjs
 

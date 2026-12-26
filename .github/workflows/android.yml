@@ -54,11 +54,8 @@ jobs:
           GOOGLE_WEB_CLIENT_ID: ${{ vars.GOOGLE_WEB_CLIENT_ID }}
         run: python3 scripts/google-auth-setup.py configure index.html
 
-      - name: Stage PWA files
-        run: node scripts/build-web.mjs
-
-      - name: Generate PNG icon and splash sources
-        run: node scripts/make-icons.mjs
+      - name: Build complete offline PWA assets
+        run: npm run build:web
 
       - name: Add Android platform if missing
         run: |

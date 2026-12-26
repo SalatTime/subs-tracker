@@ -121,6 +121,17 @@ body.orbit-ui main.app-shell{display:block;width:min(100%,480px);min-height:100s
 @keyframes orbit-glow{0%,100%{opacity:.45;transform:scale(.97)}50%{opacity:.82;transform:scale(1.025)}}@keyframes sheet-rise{from{opacity:.2;transform:translateY(22px)}to{opacity:1;transform:translateY(0)}}
 @media(max-width:380px){body.orbit-ui main.app-shell{padding:11px 13px calc(22px + env(safe-area-inset-bottom))}.orbit-top{margin-bottom:14px}.distribution-card{padding:14px 12px;border-radius:26px}.donut-stage{width:min(74vw,270px)}.donut-center{padding:30% 19%}.donut-center #monthly{font-size:clamp(23px,7vw,30px)}.subscription-list .item{grid-template-columns:40px minmax(0,1fr) auto;min-height:64px;gap:8px;padding:8px 6px}.subscription-list .avatar{width:40px;height:40px;flex-basis:40px}.subscription-list .details b{font-size:13px}.subscription-list .details small{font-size:10px}}
 @media(prefers-reduced-motion:reduce){.donut-stage:before,.donut-segment,.subscription-list .item,.add-subscription-button,.orbit-sheet[open]{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
+
+/* Red Orbit accessibility audit fixes — keep Android targets >=48dp. */
+.orbit-profile-button{width:48px;height:48px;flex-basis:48px}
+.currency-switch select,.settings-language select{min-height:48px}
+.calendar-nav{width:48px;height:48px;min-width:48px}
+.orbit-ui .tools-disclosure .primary,.orbit-ui #editor .primary,.orbit-ui .selected-actions button{color:#0F0F0F}
+.orbit-sheet,.orbit-sheet .sheet-close,.orbit-sheet .quiet-action,.orbit-sheet .orbit-select,
+.orbit-sheet .currency-switch select,.orbit-sheet .calendar-nav,.orbit-sheet .tools-disclosure,
+.orbit-sheet .profile-settings-card,.orbit-sheet .tools-disclosure .budget-box,
+.orbit-sheet .tools-disclosure .calendar-card,.orbit-sheet input,.orbit-sheet select,
+#editor,#welcomeDialog{border-color:#6F6D7E}
 </style>
 <script>
 if ("serviceWorker" in navigator) {
