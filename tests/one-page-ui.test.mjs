@@ -5,6 +5,7 @@ import { SUPPORTED_LOCALES,hasTranslation,translate,getDirection } from "../src/
 const html=await readFile(new URL("../index.html",import.meta.url),"utf8");
 const app=await readFile(new URL("../src/app.mjs",import.meta.url),"utf8");
 const googleAuth=await readFile(new URL("../src/platform/google-auth.mjs",import.meta.url),"utf8");
+const androidWorkflow=await readFile(new URL("../.github/workflows/android.yml",import.meta.url),"utf8");
 test("Home is donut-first, simple and has no subscription side rail",()=>{
  assert.match(html,/id="subscriptionDonut"/);assert.match(html,/class="[^"]*distribution-card/);
  assert.match(html,/id="add" class="add-subscription-button"/);assert.doesNotMatch(html,/class="subscription-sidebar"/);
@@ -15,6 +16,12 @@ test("Home is donut-first, simple and has no subscription side rail",()=>{
 });
 test("Android build identity placeholder is embedded in the app shell",()=>{
  assert.match(html,/<meta name="lopyra-build-commit" content="">/);
+});
+test("Android APK build embeds and verifies the exact source commit",()=>{
+ assert.match(androidWorkflow,/LOPYRA_BUILD_COMMIT:\\s*\\$\\{\\{ github\\.sha \\}\\}/);
+ assert.match(androidWorkflow,/www\\/index\\.html/);
+ assert.match(androidWorkflow,/assets\\/public\\/index\\.html/);
+ assert.match(androidWorkflow,/Verify APK embeds the exact source commit/);
 });
 test("all supporting features remain reachable from Settings",()=>{
  for(const id of ["toolsDialog","upcomingPanel","calendarView","calendarFiveDays","calendarGrid","insightsPanel","insightsView","budgetAmount","remindersPanel","exportBackup","googleAccountPanel","language","welcomeDialog","editor","form"])assert.match(html,new RegExp('id="'+id+'"'),id);
