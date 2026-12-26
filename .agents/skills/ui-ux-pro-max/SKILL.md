@@ -1,11 +1,16 @@
 ---
 name: ui-ux-pro-max
-description: "UI/UX design intelligence for web, mobile, and desktop. This skill should be used when designing, building, reviewing, or fixing interfaces, including pages, components, design systems, accessibility, interaction, responsive layout, typography, color, charts, and stack-specific UI implementation. Searchable local data: 80 searchable styles (51 active), 194 product palettes and reasoning profiles, 74 font pairings, 141 UX guidelines, 105 icons, 20 GSAP presets, 25 chart types, and 23 stacks."
+description: "UI/UX design intelligence for web, mobile, and desktop. This skill should be used when designing, building, reviewing, or fixing interfaces, including pages, components, design systems, accessibility, interaction, responsive layout, typography, color, charts, and stack-specific UI implementation. Searchable local data: 80 searchable styles (51 active), 194 product palettes and reasoning profiles, 74 font pairings, 141 UX guidelines, 105 icons, 20 GSAP presets, 25 chart types, and core vanilla web/mobile guidance."
 ---
 
 # UI/UX Pro Max - Design Intelligence
 
 Searchable local UI/UX guidance: 80 searchable styles (51 active), 194 product palettes and exact reasoning profiles, 74 font pairings, 141 UX guidelines, 105 curated icons, 20 GSAP presets, 25 chart types, and 23 technology stacks.
+
+
+## Lopyra installation profile
+
+This repository carries a curated subset of the upstream catalogue. The large Google Fonts catalogue and the framework-specific stack CSV bundles are intentionally not included. For Lopyra, use only these available domains: style, color, chart, landing, product, ux, typography, icons, gsap, react, and web. Do not query the google-fonts domain or pass --stack. The app is vanilla HTML/CSS/JavaScript and must remain offline; do not turn any font URL, CSS import, package suggestion, or framework recommendation into a runtime dependency.
 
 ## When to Apply
 
