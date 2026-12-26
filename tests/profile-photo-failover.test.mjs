@@ -51,12 +51,12 @@ test("nextProfilePhotoIndex walks the list and stops at the end", () => {
   assert.equal(nextProfilePhotoIndex([], 0), -1);
 });
 
-test("initials stay visible until a photo actually loads", () => {
+test("photo-only mode hides initials whenever a profile photo source exists", () => {
   const image = fakeImage();
   const initials = { hidden: false };
   renderProfilePhoto({ image, initials, localPhoto: "data:image/jpeg;base64,local", googlePhoto: "https://google.example/a.png" });
-  assert.equal(initials.hidden, false);
-  assert.equal(image.hidden, true);
+  assert.equal(initials.hidden, true);
+  assert.equal(image.hidden, false);
   assert.equal(image.src, "data:image/jpeg;base64,local");
 
   load(image);
@@ -71,8 +71,8 @@ test("fails over from the local photo to the Google photo without a blank contro
 
   image.onerror();
   assert.equal(image.src, "https://google.example/a.png");
-  assert.equal(initials.hidden, false);
-  assert.equal(image.hidden, true);
+  assert.equal(initials.hidden, true);
+  assert.equal(image.hidden, false);
 
   load(image);
   assert.equal(image.hidden, false);
@@ -110,8 +110,8 @@ test("stale callbacks from an older render cannot change the current state", () 
   staleError();
   staleLoad();
   assert.equal(image.src, "https://google.example/a.png");
-  assert.equal(image.hidden, true);
-  assert.equal(initials.hidden, false);
+  assert.equal(image.hidden, false);
+  assert.equal(initials.hidden, true);
 
   load(image);
   assert.equal(image.hidden, false);
@@ -149,8 +149,8 @@ test("rerendering during an in-flight photo request does not restart it", () => 
   assert.equal(image.src, src);
   assert.equal(image.onload, loadHandler);
   assert.equal(image.onerror, errorHandler);
-  assert.equal(image.hidden, true);
-  assert.equal(initials.hidden, false);
+  assert.equal(image.hidden, false);
+  assert.equal(initials.hidden, true);
 });
 
 test("a newly selected local photo takes priority over an already loaded Google photo", () => {
