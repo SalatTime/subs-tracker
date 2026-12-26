@@ -111,8 +111,8 @@ html,body{min-height:100%;background:var(--bg)}body{font-family:ui-sans-serif,sy
 @media(prefers-reduced-motion:reduce){.orbit-ui .bottom-nav .nav-button{transition:none}}
 
 /* Red Orbit — donut-first compact Home */
-:root{color-scheme:dark;--orbit-bg:#09090B;--orbit-panel:#15151B;--orbit-text:#F5F5F7;--orbit-muted:#A8A8B2;--orbit-red:#E53935;--orbit-amber:#FF4D57}
-html,body{min-height:100%;background:#09090B!important;color:#F5F5F7!important}body.orbit-ui{font-family:Inter,system-ui,-apple-system,"Segoe UI",sans-serif;background:radial-gradient(ellipse at 50% -8%,rgba(229,57,53,.16),transparent 42%),#09090B!important}
+:root{--orbit-bg:#F4F4F6;--orbit-panel:#FFFFFF;--orbit-text:#111114;--orbit-muted:#55555F;--orbit-red:#C52B38;--orbit-amber:#FF4D57}@media(prefers-color-scheme:dark){:root{color-scheme:dark;--orbit-bg:#09090B;--orbit-panel:#15151B;--orbit-text:#F5F5F7;--orbit-muted:#A8A8B2;--orbit-red:#E53945;--orbit-amber:#FF4D57}}
+html,body{min-height:100%;background:var(--orbit-bg)!important;color:var(--orbit-text)!important}body.orbit-ui{font-family:Inter,system-ui,-apple-system,"Segoe UI",sans-serif;background:radial-gradient(ellipse at 50% -8%,rgba(229,57,53,.10),transparent 42%),var(--orbit-bg)!important}
 body.orbit-ui main.app-shell{display:block;width:min(100%,480px);min-height:100svh;margin:auto;padding:14px 17px calc(112px + env(safe-area-inset-bottom));background:transparent}
 .orbit-top{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:2px 0 18px;padding:2px 1px}.orbit-brand{display:flex;align-items:center;gap:10px;min-width:0}.orbit-mark{display:block;width:38px;height:38px;flex:0 0 38px;object-fit:cover;overflow:hidden;border-radius:12px;box-shadow:0 7px 18px rgba(229,57,53,.19)}.orbit-brand-copy>strong{display:block;color:#fff;font-size:17px;font-weight:900}.orbit-brand-copy h1{margin:2px 0 0;color:#A8A8B2;font-size:12px}.orbit-brand-copy h1 span{color:#FF6964}.orbit-brand-copy p{display:none}.orbit-profile-button{width:46px;height:46px;flex:0 0 46px;border:1px solid #393039;background:#21171B;color:#FFD6D4;box-shadow:0 6px 19px rgba(0,0,0,.28)}.orbit-profile-button img{width:100%;height:100%;object-fit:cover;border-radius:50%}
 .orbit-ui .notice{margin:0 0 13px;padding:11px 13px;border:1px solid rgba(244,178,102,.28);border-radius:16px;background:#211A16;color:#FFD5AA;font-size:13px}.orbit-home{display:grid;gap:18px;min-width:0}
@@ -164,6 +164,36 @@ body.orbit-ui main.app-shell{display:block;width:min(100%,480px);min-height:100s
 }
 .orbit-ui .calendar-day {
   min-height: 48px;
+}
+/* System light theme: preserve the Red Orbit identity with readable light surfaces. */
+@media(prefers-color-scheme:light){
+  .orbit-ui .orbit-top .orbit-brand-copy>strong,.orbit-ui .subscription-heading h2{color:#111114}
+  .orbit-ui .orbit-brand-copy h1,.orbit-ui .subscription-heading p{color:#55555F}
+  .orbit-ui .distribution-card{border-color:#E0E0E5;background:linear-gradient(155deg,#FFFFFF,#F1F1F4 82%);box-shadow:inset 0 1px 0 #FFFFFF,0 16px 34px rgba(17,17,20,.09)}
+  .orbit-ui .distribution-card:before{border-color:rgba(197,43,56,.14);box-shadow:0 0 0 19px rgba(197,43,56,.035),0 0 0 42px rgba(197,43,56,.02)}
+  .orbit-ui .distribution-copy h2,.orbit-ui .donut-center #monthly,.orbit-ui .chart-footer b,.orbit-ui .chart-empty strong{color:#111114}
+  .orbit-ui .distribution-copy p,.orbit-ui .donut-center #summaryLabel,.orbit-ui .donut-center small,.orbit-ui .chart-caption,.orbit-ui .chart-footer span,.orbit-ui .chart-empty p{color:#55555F}
+  .orbit-ui .donut-track{stroke:#D8D8DE}
+  .orbit-ui .chart-footer{border-top-color:#E0E0E5}
+  .orbit-ui .subscription-list .item{border-color:#E3E3E8;background:#FFFFFF;color:#111114;box-shadow:0 3px 10px rgba(17,17,20,.035)}
+  .orbit-ui .subscription-list .item:hover,.orbit-ui .subscription-list .item[aria-pressed="true"]{border-color:rgba(197,43,56,.45);background:#FCE8EA}
+  .orbit-ui .subscription-list .details b,.orbit-ui .subscription-list .item-value b{color:#111114}
+  .orbit-ui .subscription-list .details small{color:#666670}
+  .orbit-ui .subscription-list .item-value small{background:#FCE8EA;color:#8F1825}
+  .orbit-ui .list-count{border-color:#F1C7CC;background:#FCE8EA;color:#8F1825}
+  .orbit-ui .orbit-sheet,#editor,#welcomeDialog{border-color:#DEDEE4;background:#FFFFFF;color:#111114;box-shadow:0 -16px 45px rgba(17,17,20,.18)}
+  .orbit-ui .sheet-header h2,.orbit-ui .profile-settings-copy strong,.orbit-ui .selected-service-name{color:#111114}
+  .orbit-ui .sheet-header p,.orbit-ui .profile-settings-copy span,.orbit-ui .selected-service-meta{color:#62626C}
+  .orbit-ui .sheet-grabber:before{background:#C7C7CF}
+  .orbit-ui .profile-settings-card,.orbit-ui .selected-subscription-panel,.orbit-ui .tools-disclosure,.orbit-ui .budget-box,.orbit-ui .calendar-card{border-color:#DEDEE4}
+  .orbit-ui .profile-settings-card,.orbit-ui .selected-subscription-panel,.orbit-ui .tools-disclosure,.orbit-ui .budget-box{background:#F7F7F9}
+  .orbit-ui .quiet-action,.orbit-ui .orbit-select,.orbit-ui .orbit-sheet input,.orbit-ui .orbit-sheet select{border-color:#D4D4DC;background:#FFFFFF;color:#111114}
+  .orbit-ui .selected-due{background:#F1F1F4;color:#111114}
+  .orbit-ui .selected-actions .delete-button{border-color:#D4D4DC;background:#F1F1F4;color:#8F1825}
+  .orbit-ui .bottom-nav{border-color:#DEDEE4;background:rgba(255,255,255,.96);box-shadow:0 12px 35px rgba(17,17,20,.16)}
+  .orbit-ui .bottom-nav .nav-button{color:#55555F}
+  .orbit-ui .bottom-nav .nav-button.active{background:#FCE8EA;color:#8F1825}
+  .orbit-ui .notice{border-color:#F1C7CC;background:#FCE8EA;color:#8F1825}
 }
 </style>
 <script>
