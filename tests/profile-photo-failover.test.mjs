@@ -134,6 +134,46 @@ test("a successfully shown photo is not restarted by a rerender", () => {
   assert.equal(initials.hidden, true);
 });
 
+
+test("rerendering during an in-flight photo request does not restart it", () => {
+  const image = fakeImage();
+  const initials = { hidden: false };
+  const args = { image, initials, localPhoto: "data:image/jpeg;base64,local", googlePhoto: "https://google.example/a.png" };
+  renderProfilePhoto(args);
+  const src = image.src;
+  const loadHandler = image.onload;
+  const errorHandler = image.onerror;
+
+  const result = renderProfilePhoto(args);
+  assert.equal(result.loading, true);
+  assert.equal(image.src, src);
+  assert.equal(image.onload, loadHandler);
+  assert.equal(image.onerror, errorHandler);
+  assert.equal(image.hidden, true);
+  assert.equal(initials.hidden, false);
+});
+
+test("a newly selected local photo takes priority over an already loaded Google photo", () => {
+  const image = fakeImage();
+  const initials = { hidden: false };
+  renderProfilePhoto({ image, initials, googlePhoto: "https://google.example/a.png" });
+  load(image);
+  assert.equal(image.hidden, false);
+
+  renderProfilePhoto({
+    image,
+    initials,
+    localPhoto: "data:image/jpeg;base64,new-local",
+    googlePhoto: "https://google.example/a.png"
+  });
+  assert.equal(image.src, "data:image/jpeg;base64,new-local");
+  assert.equal(image.hidden, true);
+  assert.equal(initials.hidden, false);
+  load(image);
+  assert.equal(image.hidden, false);
+  assert.equal(initials.hidden, true);
+});
+
 test("header photo is wired through the failover helper and stays private", () => {
   assert.match(app, /renderProfilePhoto\(\{/);
   assert.match(app, /localPhoto,\s*googlePhoto: profile\?\.imageUrl \|\| null/);
