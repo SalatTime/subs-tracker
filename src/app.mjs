@@ -576,6 +576,7 @@ function showFirstRunWelcome() {
     googleButton.hidden = !(isGoogleSignInSupported() && isGoogleSignInConfigured());
     if (!googleButton.hidden) renderGoogleDiagnostic("welcome");
     renderWelcomeSetupStatus();
+    $("welcomeReminderCard").hidden = localStorage.getItem(REMINDER_ONBOARDING_KEY) === "1" || areRemindersEnabled(localStorage);
     $("welcomeDialog").showModal();
   } catch {
     // A storage or dialog issue must never prevent access to the app.
