@@ -102,7 +102,6 @@ jobs:
         run: |
           python3 - <<'PY'
           import os
-          import re
           from pathlib import Path
 
           version_code = os.environ.get("ANDROID_VERSION_CODE", "")
@@ -113,9 +112,25 @@ jobs:
           if not gradle_file.is_file():
               raise SystemExit("Generated Android app/build.gradle is missing")
 
-          content = gradle_file.read_text(encoding="utf-8")
-          content, code_count = re.subn(
-              r'(?m)^(\\s*versionCode\\s*=?\\s*)\\d+\\s*
+          lines = gradle_file.read_text(encoding="utf-8").splitlines()
+          code_lines = [i for i, line in enumerate(lines) if line.strip().startswith("versionCode ")]
+          name_lines = [i for i, line in enumerate(lines) if line.strip().startswith("versionName ")]
+          if len(code_lines) != 1 or len(name_lines) != 1:
+              raise SystemExit(
+                  f"Expected one defaultConfig versionCode/versionName; "
+                  f"found versionCode={len(code_lines)}, versionName={len(name_lines)}"
+              )
+
+          code_index = code_lines[0]
+          name_index = name_lines[0]
+          code_indent = lines[code_index][:len(lines[code_index]) - len(lines[code_index].lstrip())]
+          name_indent = lines[name_index][:len(lines[name_index]) - len(lines[name_index].lstrip())]
+          lines[code_index] = f"{code_indent}versionCode {int(version_code)}"
+          lines[name_index] = f'{name_indent}versionName "1.0.{int(version_code)}"'
+
+          gradle_file.write_text("\n".join(lines) + "\n", encoding="utf-8")
+          print(f"Configured debug versionCode={version_code}, versionName=1.0.{version_code}")
+          PY
 
       - name: Apply Lopyra Android themed monochrome icon
         run: python3 scripts/patch-android-icons.py android/app/src/main/res
