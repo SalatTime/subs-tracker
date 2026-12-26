@@ -6,6 +6,7 @@ on:
       - main
       - ui-one-page
       - polish/red-orbit-quality-pass
+      - feature/first-run-widget-setup
     tags:
       - "v*"
   workflow_dispatch:
