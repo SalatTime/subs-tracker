@@ -28,3 +28,9 @@ test("the quality layer respects reduced-motion preferences and visible focus", 
   assert.match(qualityLayer, /:where\(button,input,select,summary,\[tabindex="0"\]\):focus-visible/);
   assert.match(qualityLayer, /@media\(prefers-reduced-motion:reduce\)[\s\S]*animation:none!important;transition:none!important/);
 });
+
+test("dark theme boundaries meet the minimum interface contrast target", () => {
+  assert.match(html, /@media\(prefers-color-scheme:dark\)\{\:root\{[^}]*--line:#6F5D6F/);
+  assert.match(html, /--panel-line:#6F5D6F/);
+  assert.match(html, /\.orbit-profile-button\{[^}]*border:1px solid #6F5D6F/);
+});
