@@ -132,6 +132,28 @@ body.orbit-ui main.app-shell{display:block;width:min(100%,480px);min-height:100s
 .orbit-sheet .profile-settings-card,.orbit-sheet .tools-disclosure .budget-box,
 .orbit-sheet .tools-disclosure .calendar-card,.orbit-sheet input,.orbit-sheet select,
 #editor,#welcomeDialog{border-color:#6F6D7E}
+
+/* Mobile interaction accessibility — keep visible controls at Android's 48dp minimum. */
+.orbit-ui .primary,
+.orbit-ui .secondary,
+.orbit-ui .welcome-skip {
+  min-height: 48px;
+}
+.orbit-ui .text-action {
+  display: inline-flex;
+  min-height: 48px;
+  align-items: center;
+  justify-content: center;
+  padding: 8px 10px;
+}
+.orbit-ui .month-calendar > summary {
+  display: flex;
+  min-height: 48px;
+  align-items: center;
+}
+.orbit-ui .calendar-day {
+  min-height: 48px;
+}
 </style>
 <script>
 if ("serviceWorker" in navigator) {
@@ -152,7 +174,7 @@ if ("serviceWorker" in navigator) {
 <div class="donut-stage"><svg id="subscriptionDonut" class="subscription-donut" viewBox="0 0 240 240" role="group" aria-label="Monthly subscription distribution"><circle class="donut-track" cx="120" cy="120" r="86"></circle></svg><div class="donut-center"><span id="summaryLabel">YOUR RECURRING SPEND · MONTHLY</span><strong id="monthly">0.00 DZD</strong><small id="donutCenterFoot">0 subscriptions</small></div></div>
 <div class="chart-caption"><span class="chart-live-dot"></span><span id="chartCaption">Tap a coloured ring or a subscription</span></div><div class="chart-footer"><div><b id="count">0</b><span id="activeLabel">Active subscriptions</span></div><div><span id="nextLabel">Next renewal</span><b id="next">—</b></div></div><div id="chartEmpty" class="chart-empty" hidden><strong id="chartEmptyTitle"></strong><p id="chartEmptyBody"></p></div></section>
 <section id="subscriptionsView" class="app-view subscription-section"><div class="subscription-heading"><div><h2 id="listTitle">Your subscriptions</h2><p id="subscriptionListHint">Tap one to see its details</p></div><span class="list-count" id="sideCount">0</span></div><div id="list" class="subscription-list" aria-live="polite"></div></section>
-<button id="add" class="add-subscription-button" type="button"><span class="add-plus">＋</span><span id="addLabel">Add subscription</span></button><button id="homeAdd" type="button" hidden>＋ Add</button></section>
+<button id="add" class="add-subscription-button" type="button"><span class="add-plus" aria-hidden="true">＋</span><span id="addLabel">Add subscription</span></button><button id="homeAdd" type="button" hidden>＋ Add</button></section>
 <dialog id="subscriptionDetailDialog" class="orbit-sheet"><div class="sheet-grabber"></div><header class="sheet-header"><h2 id="selectedSubscriptionTitle">Selected subscription</h2><button id="closeSubscriptionDetail" class="sheet-close" type="button" aria-label="Close">×</button></header><section class="selected-subscription-panel" id="selectedSubscriptionPanel"><div class="selected-empty" id="selectedSubscriptionEmpty"></div><div id="selectedSubscriptionDetails" hidden><div class="selected-detail-top"><div><h3 class="selected-service-name" id="selectedName"></h3><p class="selected-service-meta" id="selectedMeta"></p></div><div class="selected-service-price" id="selectedPrice"></div></div><div class="selected-due" id="selectedDue"></div><div class="selected-actions"><button id="selectedEdit" type="button"></button><button id="selectedDelete" class="delete-button" type="button"></button></div></div></section></dialog>
 <dialog id="toolsDialog" class="orbit-sheet tools-sheet"><div class="sheet-grabber"></div><header class="sheet-header"><div><h2 id="settingsToolsTitle">Settings &amp; tools</h2><p id="toolsOpenHint">Your preferences and all app tools</p></div><button id="closeTools" class="sheet-close" type="button" aria-label="Close">×</button></header>
 <section class="profile-settings-card"><div class="profile-settings-row"><div class="profile-settings-copy"><strong id="profileSettingsTitle">Profile photo</strong><span id="profilePhotoHint">Choose a photo for this device</span></div><button id="profilePhotoPickButton" class="quiet-action" type="button"></button><button id="removeProfilePhoto" class="quiet-action" type="button" hidden></button></div></section>

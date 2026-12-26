@@ -1,4 +1,4 @@
-const CACHE = "lopyra-shell-v11";
+const CACHE = "lopyra-shell-v12";
 const CORE = [
   "./", "./index.html", "./manifest.webmanifest", "./icon.svg", "./logo.svg",
   "./icon-192.png", "./icon-512.png", "./app.js",
@@ -8,7 +8,12 @@ const CORE = [
 ];
 
 self.addEventListener("install", event => {
-  event.waitUntil(caches.open(CACHE).then(cache => cache.addAll(CORE)));
+  event.waitUntil(
+    caches.open(CACHE).then(cache => cache.addAll(CORE)).catch((error) => {
+      console.error("[Lopyra Offline] Failed to cache the app shell.", error);
+      throw error;
+    })
+  );
   self.skipWaiting();
 });
 

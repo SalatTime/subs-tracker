@@ -153,7 +153,7 @@ function applyLanguage() {
   "overviewViewAll": "viewAll",
   "homeAdd": "add",
   "listTitle": "subscriptions",
-  "add": "add",
+  "addLabel": "add",
   "calendarPageTitle": "calendarTitle",
   "insightsPageTitle": "analyticsTitle",
   "navHome": "overviewTitle",
@@ -1173,7 +1173,9 @@ async function refreshDeviceReminders() {
 }
 
 if ("serviceWorker" in navigator && location.protocol.startsWith("http")) {
-  navigator.serviceWorker.register("./sw.js").catch(() => {});
+  navigator.serviceWorker.register("./sw.js").catch((error) => {
+    console.warn("[Lopyra Offline] Service worker registration failed.", error);
+  });
 }
 
 setActiveView("overview");
