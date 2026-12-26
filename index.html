@@ -447,6 +447,45 @@ body.orbit-ui main.app-shell{
 .profile-photo-button img[hidden]{
   display:none!important;
 }
+
+/* First-run reminder: a focused Red Orbit setup surface, independent of the generic welcome sheet. */
+#reminderOnboardingDialog{width:min(92vw,430px);max-height:min(88dvh,700px);padding:0;overflow:auto;border:1px solid #49363B;border-radius:30px;background:#111114;color:#F5F5F7;box-shadow:0 30px 90px rgba(0,0,0,.58)}
+#reminderOnboardingDialog::backdrop{background:rgba(5,5,8,.76);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
+#reminderOnboardingDialog .welcome-content{padding:22px 22px 20px;background:radial-gradient(ellipse at 50% 27%,rgba(229,57,69,.15),transparent 44%),linear-gradient(180deg,#1B171B 0%,#111114 58%)}
+#reminderOnboardingDialog .welcome-brand{justify-content:flex-start;margin-bottom:17px}
+#reminderOnboardingDialog .welcome-brand-name{color:#F7F7F8}
+#reminderOnboardingDialog .welcome-eyebrow{margin:0 0 8px;color:#FF777D;font-size:10px;letter-spacing:.13em;text-align:start}
+#reminderOnboardingDialog .welcome-title{color:#FFF;font-size:clamp(24px,6vw,29px);line-height:1.14;text-align:start}
+#reminderOnboardingDialog .welcome-description{max-width:none;margin:9px 0 16px;color:#C2BEC5;font-size:13px;line-height:1.6;text-align:start}
+.reminder-orbit-visual{position:relative;display:grid;height:112px;place-items:center;overflow:hidden;margin:0 0 19px;border:1px solid rgba(255,255,255,.09);border-radius:22px;background:radial-gradient(circle at 50% 50%,rgba(229,57,69,.18),transparent 38%),linear-gradient(110deg,#21191E,#17171C)}
+.reminder-orbit-track{position:absolute;width:78px;height:78px;border:1px solid rgba(255,119,125,.42);border-radius:50%;box-shadow:0 0 0 12px rgba(229,57,69,.045),0 0 0 25px rgba(229,57,69,.025)}
+.reminder-orbit-track:before{position:absolute;inset:10px;border:1px dashed rgba(255,255,255,.25);border-radius:50%;content:""}
+.reminder-orbit-core{position:relative;display:grid;width:48px;height:48px;place-items:center;border:1px solid rgba(255,255,255,.2);border-radius:16px;background:linear-gradient(145deg,#F04A55,#B91F30);color:#FFF;font-size:27px;font-weight:700;box-shadow:0 9px 24px rgba(229,57,69,.32)}
+.reminder-orbit-chip{position:absolute;display:flex;min-height:27px;align-items:center;padding:5px 9px;border:1px solid rgba(255,255,255,.11);border-radius:999px;background:#29242A;color:#E9E4E8;font-size:9px;font-weight:800;letter-spacing:.06em;box-shadow:0 5px 14px rgba(0,0,0,.22)}
+.reminder-orbit-chip-top{inset-block-start:14px;inset-inline-start:12px}
+.reminder-orbit-chip-bottom{inset-block-end:13px;inset-inline-end:12px;color:#FFD5D6}
+#reminderOnboardingDialog .welcome-privacy{margin:0 0 16px;border-color:#39343C;border-radius:16px;background:#1B1A20}
+#reminderOnboardingDialog .welcome-privacy p{color:#C5C1C9;font-size:11px}
+#reminderOnboardingDialog .welcome-privacy-icon{background:#332126;color:#FF9A9F}
+#reminderOnboardingDialog #reminderOnboardingEnable{width:100%;min-height:54px;margin:0;border-radius:999px;background:linear-gradient(105deg,#C52B38,#E53945);color:#FFF;font-size:14px;font-weight:850;box-shadow:0 10px 26px rgba(229,57,69,.25)}
+#reminderOnboardingDialog #reminderOnboardingLater{min-height:48px;margin-top:5px;border-radius:999px;color:#B9B4BE;font-size:13px}
+#reminderOnboardingDialog #reminderOnboardingLater:active{background:#252229}
+#reminderOnboardingDialog .welcome-status{color:#C5C1C9}
+@media(prefers-color-scheme:light){
+ #reminderOnboardingDialog{border-color:#E7DADD;background:#FFF;color:#171317}
+ #reminderOnboardingDialog .welcome-content{background:radial-gradient(ellipse at 50% 27%,rgba(229,57,69,.09),transparent 44%),linear-gradient(180deg,#FFF5F5 0%,#FFFFFF 58%)}
+ #reminderOnboardingDialog .welcome-brand-name,#reminderOnboardingDialog .welcome-title{color:#171317}
+ #reminderOnboardingDialog .welcome-description,#reminderOnboardingDialog .welcome-privacy p,#reminderOnboardingDialog .welcome-status{color:#5D555B}
+ #reminderOnboardingDialog .welcome-privacy{border-color:#E8DFE1;background:#FFF}
+ #reminderOnboardingDialog .welcome-privacy-icon{background:#FCE8EA;color:#A51F2B}
+ #reminderOnboardingDialog #reminderOnboardingLater{color:#655D63}
+}
+@media(max-width:360px){
+ #reminderOnboardingDialog .welcome-content{padding:19px 17px 17px}
+ .reminder-orbit-visual{height:96px;margin-bottom:15px}
+}
+@media(prefers-reduced-motion:reduce){.reminder-orbit-core{transition:none!important;animation:none!important}}
+
 </style>
 <script>
 if ("serviceWorker" in navigator) {
@@ -496,6 +535,12 @@ if ("serviceWorker" in navigator) {
 <dialog id="reminderOnboardingDialog" class="welcome-dialog" aria-labelledby="reminderOnboardingTitle" aria-describedby="reminderOnboardingDescription">
  <div class="welcome-content">
   <div class="welcome-brand"><img class="welcome-app-icon" src="icon-512.png" width="54" height="54" alt=""><span class="welcome-brand-name">Lopyra</span></div>
+  <div class="reminder-orbit-visual" aria-hidden="true">
+   <span class="reminder-orbit-track"></span>
+   <span class="reminder-orbit-core">↻</span>
+   <span class="reminder-orbit-chip reminder-orbit-chip-top">● &nbsp; RENEWAL</span>
+   <span class="reminder-orbit-chip reminder-orbit-chip-bottom">✓ &nbsp; ON TIME</span>
+  </div>
   <p class="welcome-eyebrow" id="reminderOnboardingEyebrow">STAY AHEAD OF RENEWALS</p>
   <h2 class="welcome-title" id="reminderOnboardingTitle">Device reminders</h2>
   <p class="welcome-description" id="reminderOnboardingDescription">Choose when you want alerts before each renewal.</p>
