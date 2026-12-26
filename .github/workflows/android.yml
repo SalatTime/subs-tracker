@@ -144,6 +144,13 @@ jobs:
                       throw new GradleException("Stable Lopyra debug keystore is missing: " + stableKey)
                   }
                   def androidExtension = project.extensions.getByName("android")
+                  def versionCodeText = System.getenv("ANDROID_VERSION_CODE")
+                  if (!versionCodeText || !(versionCodeText ==~ /[1-9][0-9]*/)) {
+                      throw new GradleException("ANDROID_VERSION_CODE must be a positive integer")
+                  }
+                  def buildVersionCode = Integer.parseInt(versionCodeText)
+                  androidExtension.defaultConfig.versionCode = buildVersionCode
+                  androidExtension.defaultConfig.versionName = "1.0." + buildVersionCode
                   def stableSigning = androidExtension.signingConfigs.getByName("debug")
                   stableSigning.storeFile = stableKey
                   stableSigning.storePassword = "android"
@@ -156,11 +163,15 @@ jobs:
           GRADLE
 
       - name: Verify Gradle debug signing configuration
+        env:
+          ANDROID_VERSION_CODE: ${{ github.run_number }}
         run: |
           cd android
           ./gradlew -I lopyra-stable-debug-signing.init.gradle :app:signingReport --console=plain
 
       - name: Build debug APK
+        env:
+          ANDROID_VERSION_CODE: ${{ github.run_number }}
         run: |
           cd android
           ./gradlew -I lopyra-stable-debug-signing.init.gradle assembleDebug --console=plain
@@ -171,9 +182,20 @@ jobs:
         run: |
           unzip -p android/app/build/outputs/apk/debug/app-debug.apk assets/public/index.html | grep -F "content=\"$LOPYRA_BUILD_COMMIT\""
 
-      - name: Show debug APK signing fingerprint for Google OAuth
+      - name: Verify Android update identity and version
+        env:
+          ANDROID_VERSION_CODE: ${{ github.run_number }}
         run: |
-          "$ANDROID_HOME/build-tools/36.0.0/apksigner" verify --verbose --print-certs android/app/build/outputs/apk/debug/app-debug.apk
+          APK="android/app/build/outputs/apk/debug/app-debug.apk"
+          BADGING="$("$ANDROID_HOME/build-tools/36.0.0/aapt" dump badging "$APK")"
+          printf '%s\n' "$BADGING"
+          printf '%s\n' "$BADGING" | grep -F "package: name='com.salattime.lopyra' versionCode='$ANDROID_VERSION_CODE'"
+
+      - name: Verify stable debug signing certificate
+        run: |
+          SIGNATURE="$("$ANDROID_HOME/build-tools/36.0.0/apksigner" verify --verbose --print-certs android/app/build/outputs/apk/debug/app-debug.apk)"
+          printf '%s\n' "$SIGNATURE"
+          printf '%s\n' "$SIGNATURE" | grep -F "Signer #1 certificate SHA-1 digest: 09d3e4ef44674c9403b4bae86fe11ca9b4f41156"
 
       - name: Upload debug APK
         uses: actions/upload-artifact@v4
