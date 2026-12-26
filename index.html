@@ -439,6 +439,12 @@ body.orbit-ui main.app-shell{
 
 
 /* WCAG AA contrast refinements verified for light and dark themes. */
+
+/* Respect the hidden state inside the two-layer profile avatar grid. */
+.profile-photo-button .profile-initials[hidden],
+.profile-photo-button img[hidden]{
+  display:none!important;
+}
 </style>
 <script>
 if ("serviceWorker" in navigator) {
