@@ -62,7 +62,7 @@ test("upcoming payments are sorted, capped at three and keep days-left labels", 
   assert.equal(getUpcomingPayments(subscriptions).length, 3);
   assert.match(app, /getUpcomingPayments\(items, 3\)/);
   assert.match(app, /function dueLabel\(value\)/);
-  assert.match(app, /if \\(item\\) \\{ selectSubscription\\(item\\.id\\); \\$\\("subscriptionDetailDialog"\\)\\.showModal\\(\\); \\}/);
+  assert.ok(app.includes('if (item) { selectSubscription(item.id); $("subscriptionDetailDialog").showModal(); }'));
 });
 
 test("subscription search and sort operate on real saved records", () => {
