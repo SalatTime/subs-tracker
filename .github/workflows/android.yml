@@ -8,6 +8,7 @@ on:
       - ui-one-page
       - phase-2-core
       - phase-2-backup-import
+      - security/audit-npm-dependencies
   workflow_dispatch:
 
 permissions:
@@ -47,7 +48,7 @@ jobs:
           "$SDKMANAGER" --install "platform-tools" "platforms;android-36" "build-tools;36.0.0"
 
       - name: Install npm dependencies
-        run: npm install
+        run: npm ci
 
       - name: Configure Google Sign-In Web client ID
         env:
