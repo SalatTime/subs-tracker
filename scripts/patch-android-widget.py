@@ -142,15 +142,6 @@ public class LopyraWidgetProvider extends AppWidgetProvider {
         for (int id : appWidgetIds) updateAppWidget(context, manager, id);
     }
 
-    @Override
-    public void onReceive(Context context, Intent intent) {
-        super.onReceive(context, intent);
-        if (intent != null && AppWidgetManager.ACTION_APPWIDGET_UPDATE.equals(intent.getAction())) {
-            AppWidgetManager manager = AppWidgetManager.getInstance(context);
-            int[] ids = manager.getAppWidgetIds(new ComponentName(context, LopyraWidgetProvider.class));
-            for (int id : ids) updateAppWidget(context, manager, id);
-        }
-    }
 }
 """
 
@@ -248,7 +239,7 @@ WIDGET_INFO = """<?xml version="1.0" encoding="utf-8"?>
     android:resizeMode="horizontal|vertical"
     android:updatePeriodMillis="0"
     android:widgetCategory="home_screen"
-    android:widgetFeatures="reconfigurable" />
+    />
 """
 
 RECEIVER = """    <receiver
