@@ -18,10 +18,10 @@ test("Android build identity placeholder is embedded in the app shell",()=>{
  assert.match(html,/<meta name="lopyra-build-commit" content="">/);
 });
 test("Android APK build embeds and verifies the exact source commit",()=>{
- assert.match(androidWorkflow,/LOPYRA_BUILD_COMMIT:\\s*\\$\\{\\{ github\\.sha \\}\\}/);
- assert.match(androidWorkflow,/www\\/index\\.html/);
- assert.match(androidWorkflow,/assets\\/public\\/index\\.html/);
- assert.match(androidWorkflow,/Verify APK embeds the exact source commit/);
+ assert.ok(androidWorkflow.includes("LOPYRA_BUILD_COMMIT: ${{ github.sha }}"));
+ assert.ok(androidWorkflow.includes("www/index.html"));
+ assert.ok(androidWorkflow.includes("assets/public/index.html"));
+ assert.ok(androidWorkflow.includes("Verify APK embeds the exact source commit"));
 });
 test("all supporting features remain reachable from Settings",()=>{
  for(const id of ["toolsDialog","upcomingPanel","calendarView","calendarFiveDays","calendarGrid","insightsPanel","insightsView","budgetAmount","remindersPanel","exportBackup","googleAccountPanel","language","welcomeDialog","editor","form"])assert.match(html,new RegExp('id="'+id+'"'),id);
