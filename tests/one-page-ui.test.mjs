@@ -8,9 +8,9 @@ const googleAuth=await readFile(new URL("../src/platform/google-auth.mjs",import
 test("Home is donut-first, simple and has no subscription side rail",()=>{
  assert.match(html,/id="subscriptionDonut"/);assert.match(html,/class="[^"]*distribution-card/);
  assert.match(html,/id="add" class="add-subscription-button"/);assert.doesNotMatch(html,/class="subscription-sidebar"/);
- assert.match(html,/#bottomNav\{display:none!important\}/);
+ assert.match(html,/<nav class="bottom-nav" id="bottomNav" aria-label="Main navigation">/);\n assert.doesNotMatch(html,/#bottomNav\{display:none!important\}/);\n assert.match(html,/\.orbit-ui \.bottom-nav \.nav-button\.active/);\n assert.match(app,/button\.classList\.toggle\("active",active\)/);
 });
-test("all supporting features remain reachable from Settings",()=>{
+test("Android build identity placeholder is embedded in the app shell",()=>{\n assert.match(html,/<meta name="lopyra-build-commit" content="">/);\n});\ntest("all supporting features remain reachable from Settings",()=>{
  for(const id of ["toolsDialog","upcomingPanel","calendarView","calendarFiveDays","calendarGrid","insightsPanel","insightsView","budgetAmount","remindersPanel","exportBackup","googleAccountPanel","language","welcomeDialog","editor","form"])assert.match(html,new RegExp('id="'+id+'"'),id);
 });
 test("ring and list use actual saved subscription records",()=>{
