@@ -62,6 +62,7 @@ test("upcoming payments are sorted, capped at three and keep days-left labels", 
   assert.equal(getUpcomingPayments(subscriptions).length, 3);
   assert.match(app, /getUpcomingPayments\(items, 3\)/);
   assert.match(app, /function dueLabel\(value\)/);
+  assert.ok(app.includes('if (item) { selectSubscription(item.id); $("subscriptionDetailDialog").showModal(); }'));
 });
 
 test("subscription search and sort operate on real saved records", () => {
@@ -132,4 +133,10 @@ test("add action uses AA dark text on a lighter red and panel boundaries are str
   assert.match(html, /\.orbit-ui #add,\.orbit-ui \.add-subscription-button\{color:#09090B;background:linear-gradient\(110deg,#FF625D,#FF4D57\)/);
   assert.match(html, /--panel-line-strong:#8E8E9A/);
   assert.match(html, /--panel-line-strong:#6F6D7E/);
+});
+
+
+test("subscription cycle badges keep readable contrast in light and dark themes", () => {
+  assert.ok(html.includes(".orbit-ui #list .subscription-row .item-value small{background:var(--accent-soft);color:#8F1825}"));
+  assert.ok(html.includes("@media(prefers-color-scheme:dark){.orbit-ui #list .subscription-row .item-value small{color:#FFE4E6}}"));
 });
