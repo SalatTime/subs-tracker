@@ -528,7 +528,7 @@ function renderWelcomeSetupStatus() {
 
 function showFirstRunReminderPrompt() {
   if (!isNativeReminderAvailable()) {
-    showFirstRunReminderPrompt();
+    showFirstRunWelcome();
     return;
   }
 
@@ -1614,4 +1614,4 @@ if ("serviceWorker" in navigator && location.protocol.startsWith("http")) {
 setActiveView("overview");
 applyLanguage();
 refreshDeviceReminders();
-showFirstRunWelcome();
+showFirstRunReminderPrompt();
