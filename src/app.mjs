@@ -905,7 +905,7 @@ $("upcomingList").addEventListener("click", (event) => {
   const button = event.target.closest("[data-upcoming-id]");
   if (!button) return;
   const item = items.find((candidate) => candidate.id === button.dataset.upcomingId);
-  if (item) selectSubscription(item.id);
+  if (item) { selectSubscription(item.id); $("subscriptionDetailDialog").showModal(); }
 });
 $("serviceSearch").addEventListener("input", () => renderServiceSuggestions($("serviceSearch").value));
 
