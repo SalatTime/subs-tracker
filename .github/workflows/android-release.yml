@@ -6,6 +6,7 @@ on:
       - main
       - ui-one-page
       - polish/red-orbit-quality-pass
+      - feature/first-run-widget-setup
     tags:
       - "v*"
   workflow_dispatch:
@@ -86,6 +87,9 @@ jobs:
 
       - name: Sync Capacitor Android project
         run: npx cap sync android
+
+      - name: Install Lopyra home-screen widget
+        run: python3 scripts/patch-android-widget.py android
 
       - name: Add user-approved exact-alarm manifest permission
         run: python3 scripts/patch-android-manifest.py android/app/src/main/AndroidManifest.xml

@@ -10,6 +10,7 @@ on:
       - phase-2-backup-import
       - security/audit-npm-dependencies
       - polish/red-orbit-quality-pass
+      - feature/first-run-widget-setup
   pull_request:
     branches:
       - main
@@ -96,6 +97,9 @@ jobs:
 
       - name: Sync Capacitor Android project
         run: npx cap sync android
+
+      - name: Install Lopyra home-screen widget
+        run: python3 scripts/patch-android-widget.py android
 
       - name: Set monotonic Android debug version
         env:

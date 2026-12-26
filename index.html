@@ -50,6 +50,8 @@ dialog{width:min(94%,480px);max-height:calc(100dvh - 28px);overflow-y:auto;paddi
 .welcome-skip{display:block;width:100%;min-height:46px;margin-top:8px;border:0;border-radius:13px;background:transparent;color:var(--muted);font-size:13px;font-weight:720}
 .welcome-skip:active{background:var(--surface-soft)}
 .welcome-status{min-height:17px;margin:7px 0 0;color:var(--muted);font-size:11px;line-height:1.5;text-align:center}
+.welcome-setup-stack{display:grid;gap:10px;margin:16px 0}.welcome-setup-card{padding:14px;border:1px solid var(--line);border-radius:17px;background:var(--surface);text-align:start}.welcome-setup-card h3{margin:0 0 6px;color:var(--ink);font-size:13px;font-weight:780}.welcome-setup-card p{margin:0 0 10px;color:var(--muted);font-size:11px;line-height:1.5}.welcome-setup-action{display:flex;width:100%;min-height:48px;align-items:center;justify-content:center;padding:10px 14px;border:1px solid var(--line);border-radius:13px;background:var(--surface-soft);color:var(--ink);font-size:12px;font-weight:760}.welcome-setup-action:disabled{opacity:.55;cursor:not-allowed}.welcome-google-button[hidden],.welcome-setup-action[hidden]{display:none!important}.welcome-add-subscription{display:flex;width:100%;min-height:48px;align-items:center;justify-content:center;margin-top:8px;padding:10px 14px;border:1px solid var(--line);border-radius:13px;background:var(--surface);color:var(--ink);font-size:13px;font-weight:750}.welcome-start{width:100%;min-height:50px;margin-top:8px}
+
 @media(max-width:380px){.welcome-content{padding:24px 18px 18px}.welcome-title{font-size:23px}.welcome-brand{margin-bottom:20px}}
 
 :root{color-scheme:light;--bg:#F4F4F6;--surface:#fff;--surface-soft:#F2F0F3;--ink:#09090B;--muted:#6E6E77;--line:#393039;--accent:#FF4D57;--accent-ink:#09090B;--accent-soft:#FCE8EA;--positive:#8F1825;--positive-soft:#FCE8EA;--warning:#8F1825;--warning-soft:#FCE8EA;--hero-a:#15151B;--hero-b:#15151B;--shadow:0 10px 28px rgba(31,63,110,.09);--shadow-hero:0 14px 32px rgba(20,40,75,.18);--radius:28px}
@@ -481,17 +483,40 @@ if ("serviceWorker" in navigator) {
 <section class="profile-settings-card"><div class="profile-settings-row"><div class="profile-settings-copy"><strong id="profileSettingsTitle">Profile photo</strong><span id="profilePhotoHint">Choose a photo for this device</span></div><button id="profilePhotoPickButton" class="quiet-action" type="button"></button><button id="removeProfilePhoto" class="quiet-action" type="button" hidden></button></div></section>
 <div class="settings-language"><label id="languageLabel" for="language">Language</label><select id="language" class="orbit-select" aria-label="Language" dir="auto"><option value="en">English</option><option value="ar">العربية</option><option value="fr">Français</option><option value="es">Español</option><option value="de">Deutsch</option><option value="pt">Português</option><option value="tr">Türkçe</option></select></div>
 <details id="remindersTools" class="tools-disclosure"><summary><span id="remindersTitle">Device reminders</span><i>＋</i></summary><section class="budget-box" id="remindersPanel"><div class="reminder-row"><div class="reminder-copy"><p id="remindersDescription"></p><p id="reminderStatus" aria-live="polite"></p></div><button class="primary reminder-button" id="reminderToggle" type="button">Enable reminders</button></div><div class="reminder-settings"><div class="grid reminder-controls"><div><label id="reminderTimeLabel" for="reminderTime">Alert time</label><input id="reminderTime" type="time" value="09:00" required></div><div><label id="reminderFrequencyLabel" for="reminderFrequency">Alerts per event</label><select id="reminderFrequency" class="orbit-select"><option value="1">1</option><option value="2" selected>2</option><option value="3">3</option><option value="4">4</option></select></div></div><div class="grid reminder-actions"><button class="secondary" id="saveReminderSettings" type="button"></button><button class="secondary" id="testReminder" type="button"></button></div><button class="secondary settings-action" id="exactAlarmButton" type="button" hidden></button></div></section></details>
+<details id="widgetTools" class="tools-disclosure">
+ <summary><span id="widgetToolsTitle">Home-screen widget</span><i>＋</i></summary>
+ <section class="budget-box" id="widgetToolsPanel">
+  <p class="muted-copy" id="widgetToolsDescription">Show your monthly spend and next renewal on your home screen.</p>
+  <button class="secondary settings-action" id="widgetToolsAdd" type="button">Add widget</button>
+  <p class="budget-status" id="widgetToolsStatus" role="status" aria-live="polite"></p>
+ </section>
+</details>
 <section class="budget-box"><strong id="backupTitle">Backup &amp; restore</strong><p id="backupDescription" class="muted-copy"></p><div class="grid"><button class="secondary" id="exportBackup" type="button"></button><button class="secondary" id="chooseBackup" type="button"></button></div><input id="importBackupFile" type="file" accept="application/json,.json" hidden><p id="backupFeedback" class="budget-status" role="status" aria-live="polite"></p></section>
 <section class="budget-box google-account-panel" id="googleAccountPanel"><div class="google-account-heading"><span class="google-mark">G</span><div class="google-account-copy"><strong id="googleAccountTitle">Google account</strong><p id="googleAccountDescription"></p></div></div><div class="google-account-profile" id="googleProfile" hidden><img id="googleAccountAvatar" alt="" referrerpolicy="no-referrer" hidden><div><strong id="googleAccountName"></strong><small id="googleAccountEmail"></small></div></div><div class="google-account-actions"><button class="primary" id="googleSignIn" type="button">Continue with Google</button><button class="secondary" id="googleSignOut" type="button" hidden>Sign out</button></div><p id="googleAccountStatus" class="budget-status" role="status" aria-live="polite"></p><div id="googleDiagnostic" class="google-diagnostic" hidden><p id="googleErrorDetailsTitle" class="google-diagnostic-title"></p><button class="secondary" id="googleCopyDiagnostic" type="button"></button><pre id="googleAccountDiagnostic" class="google-diagnostic-text" tabindex="0"></pre></div></section></dialog>
 <dialog id="welcomeDialog" class="welcome-dialog" aria-labelledby="welcomeTitle" aria-describedby="welcomeDescription">
  <div class="welcome-content">
   <div class="welcome-brand"><img class="welcome-app-icon" src="icon-512.png" width="54" height="54" alt=""><span class="welcome-brand-name">Lopyra</span></div>
   <p class="welcome-eyebrow" id="welcomeEyebrow">A CLEARER WAY TO MANAGE SUBSCRIPTIONS</p>
-  <h2 class="welcome-title" id="welcomeTitle">Welcome to Lopyra</h2>
-  <p class="welcome-description" id="welcomeDescription">Would you like to continue with your Google account?</p>
-  <div class="welcome-privacy"><span class="welcome-privacy-icon" aria-hidden="true">✓</span><p id="welcomePrivacy">Google connects your identity only. Your subscriptions and budget stay on this device and are not synced to the cloud.</p></div>
+  <h2 class="welcome-title" id="welcomeTitle">Set up Lopyra</h2>
+  <p class="welcome-description" id="welcomeDescription">Turn on renewal alerts and add a home-screen widget. You can change these choices later.</p>
+  <div class="welcome-privacy"><span class="welcome-privacy-icon" aria-hidden="true">✓</span><p id="welcomePrivacy">Your subscriptions and spending data stay on this device. No account or cloud sync is required.</p></div>
+  <div class="welcome-setup-stack">
+   <section class="welcome-setup-card" aria-labelledby="welcomeReminderTitle">
+    <h3 id="welcomeReminderTitle">Device reminders</h3>
+    <p id="welcomeReminderDescription">Choose when you want alerts and how many you receive before each renewal or trial ends.</p>
+    <button class="welcome-setup-action" id="welcomeEnableReminders" type="button">Enable reminders</button>
+    <p class="welcome-status" id="welcomeReminderStatus" role="status" aria-live="polite"></p>
+   </section>
+   <section class="welcome-setup-card" aria-labelledby="welcomeWidgetTitle">
+    <h3 id="welcomeWidgetTitle">Home-screen widget</h3>
+    <p id="welcomeWidgetDescription">Show your monthly spend and next renewal on your home screen. Add the widget now or later.</p>
+    <button class="welcome-setup-action" id="welcomeAddWidget" type="button">Add widget</button>
+    <p class="welcome-status" id="welcomeWidgetStatus" role="status" aria-live="polite"></p>
+   </section>
+  </div>
   <button class="welcome-google-button" id="welcomeGoogleSignIn" type="button"><span class="welcome-google-g" aria-hidden="true">G</span><span id="welcomeGoogleLabel">Continue with Google</span></button>
-  <button class="welcome-skip" id="welcomeContinueWithoutAccount" type="button">Continue without an account</button>
+  <button class="welcome-add-subscription" id="welcomeAddSubscription" type="button">Add subscription</button>
+  <button class="primary welcome-start" id="welcomeContinueWithoutAccount" type="button">Start using Lopyra</button>
   <p class="welcome-status" id="welcomeStatus" role="status" aria-live="polite"></p>
   <div id="welcomeDiagnostic" class="google-diagnostic" hidden><p id="welcomeErrorDetailsTitle" class="google-diagnostic-title"></p><button class="secondary" id="welcomeCopyDiagnostic" type="button"></button><pre id="welcomeDiagnosticText" class="google-diagnostic-text" tabindex="0"></pre></div>
  </div>
