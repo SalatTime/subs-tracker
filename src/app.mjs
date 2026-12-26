@@ -631,7 +631,7 @@ function renderUpcoming() {
 }
 
 function openToolsDialog(section=null){const dialog=$("toolsDialog");if(!dialog.open)dialog.showModal();if(section==="upcoming")$("upcomingPanel").open=true;if(section==="calendar")$("calendarTools").open=true;if(section==="insights")$("insightsTools").open=true;}
-function setActiveView(view){if(view==="calendar")return openToolsDialog("calendar");if(view==="insights")return openToolsDialog("insights");if(view==="subscriptions"){$("toolsDialog").close();$("subscriptionsView").scrollIntoView({behavior:"smooth",block:"start"});return;}if(view==="upcoming")return openToolsDialog("upcoming");$("toolsDialog").close();$("overviewView").scrollIntoView({behavior:"smooth",block:"start"});}
+function setActiveView(view){for(const button of $("bottomNav").querySelectorAll("[data-view]")){const active=button.dataset.view===view;button.classList.toggle("active",active);if(active)button.setAttribute("aria-current","page");else button.removeAttribute("aria-current");}if(view==="calendar")return openToolsDialog("calendar");if(view==="insights")return openToolsDialog("insights");if(view==="subscriptions"){$("toolsDialog").close();$("subscriptionsView").scrollIntoView({behavior:"smooth",block:"start"});return;}if(view==="upcoming")return openToolsDialog("upcoming");$("toolsDialog").close();$("overviewView").scrollIntoView({behavior:"smooth",block:"start"});}
 
 let shownSubscriptionId = null;
 
