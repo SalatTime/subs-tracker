@@ -545,6 +545,8 @@ function showFirstRunReminderPrompt() {
       en: "Later", ar: "لاحقاً", fr: "Plus tard", es: "Más tarde",
       de: "Später", pt: "Mais tarde", tr: "Daha sonra"
     };
+    $("reminderOnboardingEyebrow").textContent = translate("welcomeEyebrow", locale);
+    $("reminderOnboardingPrivacy").textContent = translate("welcomePrivacy", locale);
     $("reminderOnboardingTitle").textContent = translate("welcomeReminderTitle", locale);
     $("reminderOnboardingDescription").textContent = translate("welcomeReminderDescription", locale);
     $("reminderOnboardingEnable").textContent = translate("remindersEnable", locale);
