@@ -174,6 +174,11 @@ test("a newly selected local photo takes priority over an already loaded Google 
   assert.equal(initials.hidden, true);
 });
 
+test("profile avatar grid displays only the active layer", () => {
+  assert.match(html, /\.profile-photo-button \.profile-initials\[hidden\][\s\S]*?display:none!important/);
+  assert.match(html, /\.profile-photo-button img\[hidden\][\s\S]*?display:none!important/);
+});
+
 test("header photo is wired through the failover helper and stays private", () => {
   assert.match(app, /renderProfilePhoto\(\{/);
   assert.match(app, /localPhoto,\s*googlePhoto: profile\?\.imageUrl \|\| null/);
