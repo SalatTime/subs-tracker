@@ -28,6 +28,17 @@ export function summarizeSpending(subscriptions) {
     .sort((a, b) => b.total - a.total);
 }
 
+export function getCurrencyProjection(subscriptions, currency) {
+  const group = summarizeSpending(subscriptions).find((entry) => entry.currency === currency);
+  const monthly = group?.total || 0;
+  return {
+    currency: currency || null,
+    monthly,
+    yearly: monthly * 12,
+    categories: group?.categories || []
+  };
+}
+
 export function getBudgetStatus(subscriptions, budget) {
   const amount = Number(budget?.amount);
   const currency = budget?.currency;

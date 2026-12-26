@@ -5,7 +5,9 @@ import { daysUntilDate } from "./domain/dates.mjs";
 import { STORAGE_KEY, loadSubscriptions, saveSubscriptions, parseBackupDocument } from "./storage/subscriptions.mjs";
 import { getDirection, getIntlLocale, resolveLocale, translate } from "./i18n/messages.mjs";
 import { SERVICE_SUGGESTIONS, searchServiceSuggestions } from "./domain/services.mjs";
-import { summarizeSpending, getBudgetStatus } from "./domain/finance.mjs";
+import { summarizeSpending, getBudgetStatus, getCurrencyProjection } from "./domain/finance.mjs";
+import { prepareSubscriptionList } from "./domain/subscription-list.mjs";
+import { getUpcomingPayments } from "./domain/upcoming.mjs";
 import { getCalendarGrid, getEventsForMonth } from "./domain/calendar.mjs";
 import {
   areRemindersEnabled, checkExactAlarmPermission, disableReminders, enableReminders,
@@ -61,6 +63,9 @@ let editing = null;
 let selectedServiceId = null;
 let calendarView = new Date(new Date().getFullYear(), new Date().getMonth(), 1);
 let selectedCalendarDate = localDateValue();
+let spendingPeriod = "month";
+let subscriptionQuery = "";
+let subscriptionSort = "renewal";
 
 try {
   locale = resolveLocale(localStorage.getItem(LOCALE_KEY) || navigator.language);
@@ -95,6 +100,14 @@ function localDateValue(date = new Date()) {
 
 function daysUntil(value) {
   return daysUntilDate(value, localDateValue());
+}
+
+function dueLabel(value) {
+  const remaining = daysUntil(value);
+  if (remaining < 0) return translate("overdue", locale);
+  if (remaining === 0) return translate("today", locale);
+  if (remaining === 1) return translate("tomorrow", locale);
+  return remaining + " " + translate("days", locale);
 }
 
 function formatDate(value, options = {}) {
@@ -170,11 +183,24 @@ function applyLanguage() {
   "listTitle": "subscriptions",
   "addLabel": "add",
   "calendarPageTitle": "calendarTitle",
+  "calendarFiveDaysTitleText": "nextFiveDays",
   "insightsPageTitle": "analyticsTitle",
-  "navHome": "overviewTitle",
-  "navSubscriptions": "subscriptions",
-  "navCalendar": "calendarTitle",
-  "navInsights": "analyticsTitle",
+  "insightsHint": "insightsHint",
+  "navHomeLabel": "navHomeShort",
+  "navSubscriptionsLabel": "navSubscriptionsShort",
+  "navCalendarLabel": "navCalendarShort",
+  "navInsightsLabel": "navInsightsShort",
+  "orbitAlertsTitle": "alertsTitle",
+  "annualLabel": "annualForecast",
+  "periodMonthly": "monthly",
+  "periodYearly": "yearly",
+  "subscriptionSearchLabel": "subscriptionSearchLabel",
+  "subscriptionSortLabel": "subscriptionSortLabel",
+  "insightsForecastTitle": "insightsForecastTitle",
+  "forecastNote": "currencyNote",
+  "editorServiceStep": "editorServiceStep",
+  "editorBillingStep": "editorBillingStep",
+  "moreDetails": "moreDetails",
   "nameLabel": "serviceName",
   "suggestionsLabel": "serviceSuggestions",
   "priceLabel": "price",
@@ -227,6 +253,20 @@ function applyLanguage() {
   $("serviceSearch").setAttribute("aria-label", translate("serviceSearchLabel", locale));
   $("serviceOptions").setAttribute("aria-label", translate("serviceSuggestions", locale));
   $("bottomNav").setAttribute("aria-label", translate("navigationLabel", locale));
+  $("subscriptionSearch").placeholder = translate("subscriptionSearchPlaceholder", locale);
+  $("subscriptionSearch").setAttribute("aria-label", translate("subscriptionSearchLabel", locale));
+  $("subscriptionSort").setAttribute("aria-label", translate("subscriptionSortLabel", locale));
+  $("periodToggle").setAttribute("aria-label", translate("periodToggleLabel", locale));
+  $("calendarFiveDays").setAttribute("aria-label", translate("nextFiveDays", locale));
+  $("add").setAttribute("aria-label", translate("addTitle", locale));
+  const sortLabels = { renewal: "sortRenewalDate", name: "sortName", amount: "sortAmount" };
+  for (const [value, key] of Object.entries(sortLabels)) {
+    const option = $("subscriptionSort").querySelector('option[value="' + value + '"]');
+    if (option) option.textContent = translate(key, locale);
+  }
+  const rtl = getDirection(locale) === "rtl";
+  $("calendarPrev").textContent = rtl ? "›" : "‹";
+  $("calendarNext").textContent = rtl ? "‹" : "›";
   $("language").value = locale;
   $("language").setAttribute("aria-label", translate("languageLabel", locale));
   const frequencyLabels = {
@@ -480,16 +520,37 @@ function renderSpendingInsights() {
   $("categoryInsights").innerHTML = summaries.length
     ? summaries.map((group) => {
         const rows = group.categories.map((entry) =>
-          '<div class="category-row"><div class="category-head"><strong>' +
+          '<div class="category-row" role="listitem"><div class="category-head"><strong>' +
           escapeHtml(translate(categoryKey(entry.category), locale)) +
           '</strong><span>' + escapeHtml(money(entry.amount, group.currency)) +
-          '</span></div><div class="category-track"><div class="category-fill" style="width:' +
+          '</span></div><div class="category-track" aria-hidden="true"><div class="category-fill" style="width:' +
           (entry.share * 100).toFixed(1) + '%"></div></div></div>'
         ).join("");
         return '<div class="category-currency">' + escapeHtml(group.currency) +
           " · " + escapeHtml(money(group.total, group.currency)) + "</div>" + rows;
       }).join("")
     : '<p class="muted-copy">' + escapeHtml(translate("empty", locale)) + "</p>";
+  $("categorySummary").textContent = summaries.length
+    ? translate("categoryBreakdown", locale) + ": " + summaries.map((group) =>
+        group.categories.map((entry) =>
+          translate(categoryKey(entry.category), locale) + " " + money(entry.amount, group.currency) +
+          " (" + Math.round(entry.share * 100) + "%)"
+        ).join(", ")
+      ).join(" · ")
+    : translate("empty", locale);
+
+  $("forecastList").innerHTML = summaries.length
+    ? summaries.map((group) => {
+        const projection = getCurrencyProjection(items, group.currency);
+        return '<div class="forecast-row"><span class="forecast-currency">' + escapeHtml(group.currency) +
+          '</span><div class="forecast-metric"><span>' + escapeHtml(translate("monthlyForecast", locale)) +
+          '</span><strong>' + escapeHtml(money(projection.monthly, group.currency)) +
+          '</strong></div><div class="forecast-metric"><span>' + escapeHtml(translate("yearlyForecast", locale)) +
+          '</span><strong>' + escapeHtml(money(projection.yearly, group.currency)) +
+          "</strong></div></div>";
+      }).join("")
+    : '<p class="muted-copy">' + escapeHtml(translate("empty", locale)) + "</p>";
+
   const ring = $("budgetRing");
   const ringText = $("budgetRingText");
   const percentage = budgetStatus.configured && Number.isFinite(budgetStatus.percentage)
@@ -508,6 +569,7 @@ function renderCalendar() {
   const monthEvents = getEventsForMonth(items, year, month);
   const monthLabel = calendarView.toLocaleDateString(getIntlLocale(locale), { month: "long", year: "numeric" });
   $("calendarMonth").textContent = monthLabel;
+  $("calendarMonthInline").textContent = monthLabel;
   $("calendarMonthFull").textContent = monthLabel;
 
   const weekdays = Array.from({ length: 7 }, (_, index) => {
@@ -536,8 +598,13 @@ function renderCalendar() {
       dateEvents.length ? "has-events" : "",
       dateEvents.some((event) => event.kind === "trial") ? "has-trial" : ""
     ].filter(Boolean).join(" ");
+    const dateLabel = formatDate(date, { weekday: "long", month: "long", day: "numeric" }) +
+      (dateEvents.length ? " · " + dateEvents.map((event) =>
+        event.name + " " + translate(event.kind === "trial" ? "calendarTrial" : "calendarRenewal", locale)
+      ).join(", ") : "");
     return '<button type="button" class="' + classes + '" data-calendar-date="' + date +
-      '" aria-pressed="' + String(date === selectedCalendarDate) + '">' +
+      '" aria-pressed="' + String(date === selectedCalendarDate) + '" aria-label="' +
+      escapeHtml(dateLabel) + '">' +
       String(Number(date.slice(8, 10))) + "</button>";
   }).join("");
 
@@ -585,14 +652,18 @@ function renderFiveDayCalendar() {
   const monthEvents = getEventsForMonth(items, selectedDate.getFullYear(), selectedDate.getMonth());
   const events = monthEvents.filter((event) => event.date === selectedCalendarDate);
   $("calendarMiniEvents").innerHTML = events.length
-    ? events.map((event) => '<div class="calendar-event"><span class="event-mark"></span><span class="calendar-event-name">' +
-      escapeHtml(event.name) + '</span><span class="calendar-event-meta">' + escapeHtml(money(event.price, event.currency)) + "</span></div>").join("")
+    ? events.map((event) => '<div class="calendar-event"><span class="event-mark ' + (event.kind === "trial" ? "trial" : "") +
+      '"></span><span class="calendar-event-name">' +
+      escapeHtml(event.name) + '</span><span class="calendar-event-meta">' +
+      escapeHtml(translate(event.kind === "trial" ? "calendarTrial" : "calendarRenewal", locale)) + " · " +
+      escapeHtml(money(event.price, event.currency)) + "</span></div>").join("")
     : '<p class="muted-copy">' + escapeHtml(translate("calendarNoEvents", locale)) + "</p>";
 }
 
 function renderReminderStatus() {
   const native = isNativeReminderAvailable();
   $("remindersPanel").hidden = !native;
+  $("remindersTools").hidden = !native;
   if (!native) return;
   const enabled = areRemindersEnabled(localStorage);
   const settings = getReminderSettings(localStorage);
@@ -615,20 +686,13 @@ function renderReminderStatus() {
 
 function renderUpcoming() {
   const target = $("upcomingList");
-  const sorted = [...items].sort((a, b) => a.date.localeCompare(b.date)).slice(0, 3);
+  const sorted = getUpcomingPayments(items, 3);
   if (!sorted.length) {
     target.innerHTML = '<p class="inline-empty">' + escapeHtml(translate("noUpcoming", locale)) + "</p>";
     return;
   }
   target.innerHTML = sorted.map((item) => {
     const remaining = daysUntil(item.date);
-    const dueText = remaining < 0
-      ? translate("overdue", locale)
-      : remaining === 0
-        ? translate("today", locale)
-        : remaining === 1
-          ? translate("tomorrow", locale)
-          : remaining + " " + translate("days", locale);
     const service = serviceForName(item.name);
     const avatarStyle = service
       ? ' style="--service-color:' + service.color + ';--service-icon-color:' + (service.iconColor || "#ffffff") + '"'
@@ -641,12 +705,62 @@ function renderUpcoming() {
       escapeHtml(cycle) + ' · ' + escapeHtml(formatDate(item.date, { month: "short", day: "numeric" })) + '</small></span>' +
       '<span class="upcoming-side"><b>' + escapeHtml(money(item.price, item.currency)) +
       '</b><small><span class="due-pill ' + (remaining < 0 ? "overdue" : remaining <= 3 ? "soon" : "") + '">' +
-      escapeHtml(dueText) + '</span></small></span></button>';
+      escapeHtml(dueLabel(item.date)) + '</span></small></span></button>';
   }).join("");
 }
 
-function openToolsDialog(section=null){const dialog=$("toolsDialog");if(!dialog.open)dialog.showModal();if(section==="upcoming")$("upcomingPanel").open=true;if(section==="calendar")$("calendarTools").open=true;if(section==="insights")$("insightsTools").open=true;}
-function setActiveView(view){for(const button of $("bottomNav").querySelectorAll("[data-view]")){const active=button.dataset.view===view;button.classList.toggle("active",active);if(active)button.setAttribute("aria-current","page");else button.removeAttribute("aria-current");}if(view==="calendar")return openToolsDialog("calendar");if(view==="insights")return openToolsDialog("insights");if(view==="subscriptions"){$("toolsDialog").close();$("subscriptionsView").scrollIntoView({behavior:"smooth",block:"start"});return;}if(view==="upcoming")return openToolsDialog("upcoming");$("toolsDialog").close();$("overviewView").scrollIntoView({behavior:"smooth",block:"start"});}
+function renderHomeAlerts() {
+  const alerts = [];
+  for (const item of items) {
+    if (item.trialEndDate) {
+      const trialDays = daysUntil(item.trialEndDate);
+      if (trialDays >= 0 && trialDays <= 7) alerts.push({ item, kind: "trial", days: trialDays });
+    }
+    const renewalDays = daysUntil(item.date);
+    if (renewalDays <= 3 && item.date !== item.trialEndDate) {
+      alerts.push({ item, kind: "renewal", days: renewalDays });
+    }
+  }
+  alerts.sort((a, b) => a.days - b.days);
+  const visible = alerts.slice(0, 3);
+  $("orbitAlerts").hidden = visible.length === 0;
+  $("orbitAlertsList").innerHTML = visible.map(({ item, kind }) => {
+    const label = translate(kind === "trial" ? "calendarTrial" : "calendarRenewal", locale);
+    return '<button class="alert-item" type="button" data-alert-id="' + escapeHtml(item.id) + '">' +
+      '<span><strong>' + escapeHtml(item.name) + '</strong><small>' +
+      escapeHtml(dueLabel(kind === "trial" ? item.trialEndDate : item.date)) + '</small></span>' +
+      '<span class="alert-tag">' + escapeHtml(label) + "</span></button>";
+  }).join("");
+}
+
+function openToolsDialog(section = null) {
+  const dialog = $("toolsDialog");
+  if (!dialog.open) dialog.showModal();
+  if (section === "reminders") $("remindersTools").open = true;
+}
+
+function setActiveView(view) {
+  const screens = {
+    overview: $("overviewView"),
+    subscriptions: $("subscriptionsView"),
+    calendar: $("calendarView"),
+    insights: $("insightsView")
+  };
+  const target = screens[view] ? view : "overview";
+  for (const [name, element] of Object.entries(screens)) {
+    if (element) element.hidden = name !== target;
+  }
+  for (const button of $("bottomNav").querySelectorAll("[data-view]")) {
+    const active = button.dataset.view === target;
+    button.classList.toggle("active",active);
+    if (active) button.setAttribute("aria-current", "page");
+    else button.removeAttribute("aria-current");
+  }
+  if (target === "calendar") renderCalendar();
+  if (target === "insights") renderSpendingInsights();
+  const reduceMotion = window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches;
+  window.scrollTo({ top: 0, behavior: reduceMotion ? "auto" : "smooth" });
+}
 
 let shownSubscriptionId = null;
 
@@ -670,9 +784,7 @@ function renderSelectedSubscription() {
   $("selectedDelete").disabled = !item;
   if (item) {
     const cycle = translate(item.cycle === "week" ? "weekly" : item.cycle === "year" ? "yearly" : "monthly", locale);
-    const remaining = daysUntil(item.date);
-    const due = remaining < 0 ? translate("overdue", locale) : remaining === 0 ? translate("today", locale)
-      : remaining === 1 ? translate("tomorrow", locale) : remaining + " " + translate("days", locale);
+    const due = dueLabel(item.date);
     $("selectedName").textContent = item.name;
     $("selectedPrice").textContent = money(item.price, item.currency);
     $("selectedMeta").textContent = cycle + " · " + translate(categoryKey(effectiveCategory(item)), locale);
@@ -694,13 +806,35 @@ function deleteSelectedSubscription() {
 }
 const DONUT_COLORS=Object.freeze(["#E53945","#FF625D","#B71C2C","#F07870","#8E1B29","#D64949","#FF4D57","#6F2029"]);
 function shareLabel(value){return new Intl.NumberFormat(getIntlLocale(locale),{maximumFractionDigits:1}).format(value)+"%";}
+function updatePeriodControls() {
+  const yearly = spendingPeriod === "year";
+  for (const [id, active] of [["periodMonthly", !yearly], ["periodYearly", yearly]]) {
+    const button = $(id);
+    button.setAttribute("aria-pressed", String(active));
+    button.classList.toggle("active",active);
+  }
+  $("chartTitle").textContent = translate(yearly ? "chartTitleYearly" : "chartTitle", locale);
+}
+
 function renderMonthlyDistribution(groups){
  const selector=$("distributionCurrency"),selectorLabel=$("chartCurrencyLabel"),svg=$("subscriptionDonut"),track='<circle class="donut-track" cx="120" cy="120" r="86"></circle>';
- if(!groups.length){distributionCurrency=null;selector.hidden=true;selectorLabel.hidden=true;selector.innerHTML="";svg.innerHTML=track;$("monthly").textContent=money(0,budget.currency||"DZD");$("donutCenterFoot").textContent=translate("chartEmptyTitle",locale);$("chartCaption").textContent=translate("chartEmptyBody",locale);$("chartCurrencyHint").textContent=translate("chartEmptyBody",locale);$("chartEmpty").hidden=false;return;}
+ updatePeriodControls();
+ if(!groups.length){
+  const currency=budget.currency||"DZD";
+  distributionCurrency=null;selector.hidden=true;selectorLabel.hidden=true;selector.innerHTML="";svg.innerHTML=track;
+  $("monthly").textContent=money(0,currency);$("annualForecast").textContent=money(0,currency);
+  $("summaryLabel").textContent=translate(spendingPeriod==="year"?"yearlySpend":"monthlySpend",locale);
+  $("donutCenterFoot").textContent=translate("chartEmptyTitle",locale);$("chartCaption").textContent=translate("chartEmptyBody",locale);$("chartCurrencyHint").textContent=translate("chartEmptyBody",locale);$("chartEmpty").hidden=false;return;
+ }
  const group=groups.find(g=>g.currency===distributionCurrency)||groups.find(g=>g.currency===budget.currency)||groups[0];
  distributionCurrency=group.currency;selector.hidden=groups.length<2;selectorLabel.hidden=groups.length<2;
  selector.innerHTML=groups.map(g=>'<option value="'+escapeHtml(g.currency)+'">'+escapeHtml(g.currency+" · "+money(g.total,g.currency))+"</option>").join("");selector.value=group.currency;
- $("chartCurrencyHint").textContent=groups.length>1?translate("chartCurrencyHint",locale):translate("chartSelectHint",locale);$("monthly").textContent=money(group.total,group.currency);$("chartEmpty").hidden=true;
+ const displayTotal=spendingPeriod==="year"?group.total*12:group.total;
+ $("chartCurrencyHint").textContent=groups.length>1?translate("chartCurrencyHint",locale):translate("chartSelectHint",locale);
+ $("monthly").textContent=money(displayTotal,group.currency);
+ $("annualForecast").textContent=money(group.total*12,group.currency);
+ $("summaryLabel").textContent=translate(spendingPeriod==="year"?"yearlySpend":"monthlySpend",locale);
+ $("chartEmpty").hidden=true;
  const selected=group.items.find(i=>i.id===selectedSubscriptionId)||null;
  $("donutCenterFoot").textContent=selected?selected.name+" · "+shareLabel(selected.share):group.count+" "+translate("activeSubscriptions",locale);
  $("chartCaption").textContent=selected?shareLabel(selected.share)+" "+translate("chartShareLabel",locale):translate("chartSelectHint",locale);
@@ -711,23 +845,24 @@ function renderMonthlyDistribution(groups){
   const markup='<circle class="donut-segment'+active+'" data-segment-id="'+escapeHtml(item.id)+'" cx="120" cy="120" r="'+radius+'" stroke="'+DONUT_COLORS[index%DONUT_COLORS.length]+'" stroke-dasharray="'+dash+" "+circ+'" stroke-dashoffset="'+(-offset).toFixed(2)+'" tabindex="0" role="button" aria-pressed="'+String(item.id===selectedSubscriptionId)+'" aria-label="'+escapeHtml(label)+'"></circle>';
   offset+=circ*item.share/100;return markup;
  }).join("");
- svg.setAttribute("aria-label",group.currency+" · "+money(group.total,group.currency)+" · "+group.count+" "+translate("activeSubscriptions",locale));
+ svg.setAttribute("aria-label",group.currency+" · "+money(displayTotal,group.currency)+" · "+group.count+" "+translate("activeSubscriptions",locale));
  if(!reduced)requestAnimationFrame(()=>svg.querySelectorAll(".donut-segment").forEach(segment=>{const item=group.items.find(v=>v.id===segment.dataset.segmentId),length=item?Math.max(0,circ*item.share/100-gap):0;segment.setAttribute("stroke-dasharray",length.toFixed(2)+" "+circ.toFixed(2));}));
 }
-function renderSubscriptionRows(groups){
- const byCurrency=new Map(groups.map(g=>[g.currency,g])),sorted=[...items].sort((a,b)=>a.date.localeCompare(b.date));
- $("list").innerHTML=sorted.length?sorted.map(item=>{
+function renderSubscriptionRows(){
+ const visible=prepareSubscriptionList(items,{query:subscriptionQuery,sort:subscriptionSort,locale});
+ $("sideCount").textContent=subscriptionQuery.trim()?visible.length+"/"+items.length:String(items.length);
+ $("list").innerHTML=visible.length?visible.map(item=>{
   const service=serviceForName(item.name),icon=service?service.icon:item.name.trim().charAt(0).toUpperCase(),style=service?' style="--service-color:'+service.color+';--service-icon-color:'+(service.iconColor||"#ffffff")+'"':"";
-  const cycle=translate(item.cycle==="week"?"weekly":item.cycle==="year"?"yearly":"monthly",locale),days=daysUntil(item.date),due=days<0?translate("overdue",locale):days===0?translate("today",locale):days===1?translate("tomorrow",locale):days+" "+translate("days",locale),share=byCurrency.get(item.currency)?.items.find(v=>v.id===item.id)?.share||0;
-  return '<button type="button" class="item subscription-row" data-id="'+escapeHtml(item.id)+'" aria-pressed="'+String(item.id===selectedSubscriptionId)+'"><span class="avatar"'+style+'>'+escapeHtml(icon)+'</span><span class="details"><b>'+escapeHtml(item.name)+'</b><small>'+escapeHtml(cycle+" · "+formatDate(item.date,{month:"short",day:"numeric"})+" · "+due)+'</small></span><span class="item-value"><b>'+escapeHtml(money(item.price,item.currency))+'</b><small>'+escapeHtml(shareLabel(share))+'</small></span></button>';
- }).join(""):'<p class="empty">'+escapeHtml(translate("empty",locale))+'</p>';
+  const cycle=translate(item.cycle==="week"?"weekly":item.cycle==="year"?"yearly":"monthly",locale);
+  return '<button type="button" class="item subscription-row" data-id="'+escapeHtml(item.id)+'" aria-pressed="'+String(item.id===selectedSubscriptionId)+'"><span class="avatar"'+style+'>'+escapeHtml(icon)+'</span><span class="details"><b>'+escapeHtml(item.name)+'</b><small>'+escapeHtml(formatDate(item.date,{month:"short",day:"numeric"})+" · "+dueLabel(item.date))+'</small></span><span class="item-value"><b>'+escapeHtml(money(item.price,item.currency))+'</b><small>'+escapeHtml(cycle)+'</small></span></button>';
+ }).join(""):'<p class="empty">'+escapeHtml(translate(items.length?"noSearchResults":"empty",locale))+'</p>';
 }
 function render(){
  const groups=groupMonthlyDistribution(items),sorted=[...items].sort((a,b)=>a.date.localeCompare(b.date)),preferred=groups.find(g=>g.currency===budget.currency)||groups[0]||null;
  if(!distributionCurrency||!groups.some(g=>g.currency===distributionCurrency))distributionCurrency=preferred?.currency||null;
  if(!selectedSubscriptionId||!items.some(i=>i.id===selectedSubscriptionId))selectedSubscriptionId=groups.find(g=>g.currency===distributionCurrency)?.items[0]?.id||sorted[0]?.id||null;
- $("count").textContent=String(items.length);$("sideCount").textContent=String(items.length);$("next").textContent=sorted.length?formatDate(sorted[0].date,{month:"short",day:"numeric"}):"—";
- renderMonthlyDistribution(groups);renderSubscriptionRows(groups);renderSelectedSubscription();renderUpcoming();renderSpendingInsights();renderCalendar();renderProfile();if(storageReadError)showNotice(translate("storageError",locale));
+ $("count").textContent=String(items.length);$("next").textContent=sorted.length?formatDate(sorted[0].date,{month:"short",day:"numeric"}):"—";
+ renderMonthlyDistribution(groups);renderSubscriptionRows();renderSelectedSubscription();renderUpcoming();renderHomeAlerts();renderSpendingInsights();renderCalendar();renderProfile();if(storageReadError)showNotice(translate("storageError",locale));
 }
 
 function openEditor(item) {
@@ -744,12 +879,23 @@ function openEditor(item) {
   $("date").value = item?.date || localDateValue();
   $("category").value = item ? effectiveCategory(item) : "other";
   $("trialEndDate").value = item?.trialEndDate || "";
+  $("editorExtra").open = Boolean(item);
   $("editor").showModal();
 }
 
 $("add").addEventListener("click", () => openEditor());
 $("homeAdd").addEventListener("click", () => openEditor());
 $("overviewViewAll").addEventListener("click", () => setActiveView("subscriptions"));
+$("periodMonthly").addEventListener("click", () => { spendingPeriod = "month"; render(); });
+$("periodYearly").addEventListener("click", () => { spendingPeriod = "year"; render(); });
+$("subscriptionSearch").addEventListener("input", () => { subscriptionQuery = $("subscriptionSearch").value; renderSubscriptionRows(); });
+$("subscriptionSort").addEventListener("change", () => { subscriptionSort = $("subscriptionSort").value; renderSubscriptionRows(); });
+$("orbitAlertsList").addEventListener("click", (event) => {
+  const button = event.target.closest("[data-alert-id]");
+  if (!button) return;
+  const item = items.find((candidate) => candidate.id === button.dataset.alertId);
+  if (item) { selectSubscription(item.id); $("subscriptionDetailDialog").showModal(); }
+});
 $("selectedEdit").addEventListener("click",()=>{const item=items.find(v=>v.id===selectedSubscriptionId);if(item){$("subscriptionDetailDialog").close();openEditor(item);}});
 $("selectedDelete").addEventListener("click", deleteSelectedSubscription);
 for (const button of $("bottomNav").querySelectorAll("[data-view]")) {
