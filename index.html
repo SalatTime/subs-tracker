@@ -295,6 +295,148 @@ dialog:not([open]){display:none!important}
 }
 
 .orbit-ui .text-action{min-height:48px}
+
+
+/* Final mobile-first quality pass: safe areas, compact navigation and resilient layouts. */
+body.orbit-ui{overflow-x:hidden}
+body.orbit-ui main.app-shell{
+  width:min(100%,500px);
+  padding-top:calc(14px + env(safe-area-inset-top));
+  padding-bottom:calc(124px + env(safe-area-inset-bottom));
+}
+.orbit-ui .orbit-top{min-height:48px;gap:10px;margin-bottom:16px}
+.orbit-ui .orbit-brand{min-width:0}
+.orbit-ui .orbit-brand-copy{min-width:0}
+.orbit-ui .orbit-brand-copy>strong{font-size:18px;letter-spacing:-.035em}
+.orbit-ui .orbit-brand-copy h1{overflow-wrap:anywhere;line-height:1.35}
+.orbit-ui .orbit-profile-button{width:48px;height:48px;min-width:48px;min-height:48px;flex-basis:48px}
+.orbit-ui .orbit-home,.orbit-ui .app-view{min-width:0}
+.orbit-ui .distribution-card{min-width:0;padding:clamp(13px,4vw,18px);border-radius:28px}
+.orbit-ui .distribution-head{flex-wrap:wrap;align-items:center}
+.orbit-ui .distribution-copy{flex:1 1 145px;min-width:0}
+.orbit-ui .distribution-copy h2{font-size:clamp(13px,3.8vw,15px);line-height:1.35;overflow-wrap:anywhere}
+.orbit-ui .distribution-copy p{line-height:1.45}
+.orbit-ui .currency-switch{flex:0 1 auto;min-width:70px;margin-inline-start:auto}
+.orbit-ui .currency-switch select{max-width:min(34vw,130px);min-height:48px}
+.orbit-ui .donut-stage{width:min(74vw,292px);max-width:100%;margin-block:8px 2px}
+.orbit-ui .donut-center{padding:27% 17%}
+.orbit-ui .donut-center #summaryLabel{max-width:100%;font-size:clamp(9px,2.8vw,11px);overflow-wrap:anywhere}
+.orbit-ui .donut-center #monthly{max-width:100%;font-size:clamp(17px,5.5vw,29px);line-height:1.12;overflow-wrap:anywhere;word-break:normal}
+.orbit-ui .donut-center small{max-width:100%;overflow-wrap:anywhere}
+.orbit-ui .chart-caption{padding-inline:5px;line-height:1.4}
+.orbit-ui .chart-footer{gap:8px}
+.orbit-ui .chart-footer>div{min-width:0}
+.orbit-ui .chart-footer span{font-size:clamp(10px,2.9vw,12px);overflow-wrap:anywhere}
+.orbit-ui .chart-footer b{max-width:100%;font-size:clamp(11px,3vw,13px);white-space:normal;overflow-wrap:anywhere}
+.orbit-ui .feature-panel,.orbit-ui .selected-subscription-panel{min-width:0}
+.orbit-ui .upcoming-item{min-width:0;min-height:60px}
+.orbit-ui .upcoming-main,.orbit-ui .upcoming-side{min-width:0}
+.orbit-ui .subscription-controls{grid-template-columns:minmax(0,1fr) minmax(104px,126px)}
+.orbit-ui .subscription-controls input,.orbit-ui .subscription-controls select{min-width:0;min-height:48px}
+.orbit-ui #list.subscription-list{min-width:0;overflow-x:hidden}
+.orbit-ui #list .subscription-row{min-width:0;grid-template-columns:43px minmax(0,1fr) minmax(0,auto)}
+.orbit-ui #list .subscription-row .item-value{max-width:100%;min-width:0}
+.orbit-ui .calendar-five-days{grid-template-columns:repeat(5,minmax(0,1fr));gap:3px}
+.orbit-ui .calendar-five-day{min-width:0;min-height:64px;padding-inline:2px}
+.orbit-ui .calendar-five-day small{max-width:100%;font-size:clamp(9px,2.8vw,12px);overflow-wrap:anywhere}
+.orbit-ui .calendar-five-day b{width:34px;height:34px}
+.orbit-ui .orbit-calendar .calendar-day{min-height:48px;min-width:0}
+.orbit-ui .calendar-nav{width:48px;height:48px;min-width:48px;min-height:48px}
+.orbit-ui .forecast-row{min-width:0;overflow-wrap:anywhere}
+.orbit-ui .forecast-metric{min-width:0}
+.orbit-ui .orbit-sheet{max-height:calc(100dvh - env(safe-area-inset-top));padding-bottom:calc(18px + env(safe-area-inset-bottom))}
+.orbit-ui #editor{width:min(100%,480px);max-height:calc(100dvh - env(safe-area-inset-top));padding-bottom:calc(18px + env(safe-area-inset-bottom))}
+.orbit-ui #editor input,.orbit-ui #editor select,.orbit-ui .tools-sheet input,.orbit-ui .tools-sheet select{min-height:48px}
+.orbit-ui .service-grid{grid-template-columns:repeat(3,minmax(0,1fr))}
+.orbit-ui .service-option{min-width:0;min-height:54px}
+.orbit-ui .bottom-nav{
+  bottom:max(10px,env(safe-area-inset-bottom));
+  width:min(calc(100% - 24px),480px);
+  grid-template-columns:repeat(5,minmax(0,1fr));
+  gap:3px;
+  padding:7px;
+}
+.orbit-ui .bottom-nav .nav-button{min-width:48px;min-height:56px;padding-inline:2px}
+.orbit-ui #add{
+  display:flex;
+  width:56px;
+  min-width:56px;
+  height:56px;
+  min-height:56px;
+  align-self:center;
+  justify-content:center;
+  border:2px solid #17171D;
+  border-radius:50%;
+  padding:0;
+  transform:translateY(-13px);
+}
+.orbit-ui #add .add-plus{display:block;font-size:25px;line-height:1}
+.orbit-ui #add #addLabel{
+  position:absolute;
+  width:1px;
+  height:1px;
+  padding:0;
+  margin:-1px;
+  overflow:hidden;
+  clip:rect(0,0,0,0);
+  white-space:nowrap;
+  clip-path:inset(50%);
+  border:0;
+}
+.orbit-ui #add:active{transform:translateY(-13px) scale(.96)}
+.orbit-ui :where(button,input,select,summary,[tabindex="0"]):focus-visible{
+  outline:3px solid #FF777D;
+  outline-offset:3px;
+}
+@media(prefers-color-scheme:light){
+  .orbit-ui .orbit-profile-button{border-color:#D8D8DE;background:#FCE8EA;color:#8F1825}
+  .orbit-ui .distribution-copy h2{color:#F7F7F8}
+  .orbit-ui .orbit-calendar .calendar-day{color:#111114}
+  .orbit-ui .orbit-calendar .calendar-day.outside{color:#777780}
+  .orbit-ui .orbit-calendar .calendar-day.selected{color:#09090B}
+  .orbit-ui .orbit-calendar .calendar-day.today{box-shadow:inset 0 0 0 2px #C52B38}
+  .orbit-ui .orbit-calendar .calendar-day.has-events:after{background:#C52B38}
+}
+@media(max-width:380px){
+  body.orbit-ui main.app-shell{padding:calc(11px + env(safe-area-inset-top)) 13px calc(124px + env(safe-area-inset-bottom))}
+  .orbit-ui .orbit-home{gap:12px}
+  .orbit-ui .distribution-card{padding:13px 12px}
+  .orbit-ui .donut-stage{width:min(76vw,270px)}
+  .orbit-ui .donut-center{padding:27% 17%}
+  .orbit-ui .chart-footer{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .orbit-ui .chart-footer>div:last-child{grid-column:1/-1}
+  .orbit-ui .subscription-controls{grid-template-columns:minmax(0,1fr) 112px;gap:6px}
+  .orbit-ui .subscription-controls select{padding-inline:9px;font-size:11px}
+  .orbit-ui .subscription-list .item{grid-template-columns:40px minmax(0,1fr) auto;gap:7px;padding:8px 5px}
+  .orbit-ui .subscription-list .avatar{width:40px;height:40px;flex-basis:40px}
+  .orbit-ui .calendar-five-day{min-height:62px}
+  .orbit-ui .bottom-nav{width:calc(100% - 18px);gap:2px;padding:6px 5px}
+  .orbit-ui .bottom-nav .nav-button{font-size:9px}
+  .orbit-ui #add{width:52px;min-width:52px;height:52px;min-height:52px}
+  .orbit-ui #add .add-plus{font-size:23px}
+}
+@media(max-width:340px){
+  body.orbit-ui main.app-shell{padding-inline:11px}
+  .orbit-ui .orbit-top{gap:7px}
+  .orbit-ui .orbit-mark{width:34px;height:34px;flex-basis:34px}
+  .orbit-ui .orbit-brand-copy>strong{font-size:16px}
+  .orbit-ui .orbit-brand-copy h1{font-size:11px}
+  .orbit-ui .distribution-head{gap:7px}
+  .orbit-ui .distribution-copy{flex-basis:130px}
+  .orbit-ui .currency-switch{min-width:64px}
+  .orbit-ui .currency-switch select{max-width:92px;padding-inline:7px;font-size:11px}
+  .orbit-ui .donut-stage{width:min(78vw,248px)}
+  .orbit-ui .donut-center{padding:26% 15%}
+  .orbit-ui .subscription-controls{grid-template-columns:minmax(0,1fr) 104px}
+  .orbit-ui .service-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .orbit-ui .bottom-nav{width:calc(100% - 14px);gap:1px;padding:5px 3px}
+  .orbit-ui .bottom-nav .nav-button{min-width:0;font-size:9px}
+  .orbit-ui #add{width:48px;min-width:48px;height:48px;min-height:48px}
+}
+@media(prefers-reduced-motion:reduce){
+  .orbit-ui *, .orbit-ui *::before, .orbit-ui *::after{scroll-behavior:auto!important;animation:none!important;transition:none!important}
+}
+
 </style>
 <script>
 if ("serviceWorker" in navigator) {
