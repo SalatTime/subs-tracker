@@ -25,3 +25,10 @@ test("Android and Core CI each run the same complete PWA build",()=>{
  assert.doesNotMatch(android,/name: Generate PNG icon and splash sources/);
  assert.match(core,/Build complete offline PWA assets[\s\S]*?npm run build:web/);
 });
+
+test("staged PWA and Android shell embeds the exact source commit", () => {
+  assert.match(build, /process\\.env\\.GITHUB_SHA/);
+  assert.match(build, /rev-parse/);
+  assert.match(build, /lopyra-build-commit/);
+  assert.match(build, /Missing Lopyra build identity marker/);
+});
