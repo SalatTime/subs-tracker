@@ -28,7 +28,9 @@ Subscription data is stored in the browser's `localStorage` on the device. Optio
 
 ## Google sign-in setup (one time)
 
-Lopyra uses `capacitor-auth-manager` 3.2.2 with the **single legacy native GoogleSignIn flow** on Android. It does not automatically open a second Credential Manager picker after a failed first attempt. It requests only basic OpenID, email and profile identity. The Android OAuth clients and Web OAuth client must all belong to the same Google Cloud project.
+Lopyra uses `capacitor-auth-manager` 3.2.2 and requests only basic OpenID, email and profile identity. On Android it signs in through Credential Manager first, which authenticates against the Web OAuth client ID alone. The deprecated legacy `GoogleSignIn` flow is kept as a single fallback attempt for devices where Credential Manager cannot show Google accounts. The Android OAuth clients and Web OAuth client must all belong to the same Google Cloud project.
+
+`capacitor-auth-manager` 3.2.2 reports a Google legacy `DEVELOPER_ERROR` (status 10) with the same `auth/missing-configuration` code as a missing `serverClientId`, so that code alone does not prove the app configuration is wrong. `tests/google-auth-native-bridge.test.mjs` checks the Web client ID reaches the native Google options and that a rejected legacy flow no longer blocks sign-in.
 
 The configured Web OAuth client ID belongs to Google Cloud project number `232393832492`. Open that project's [OAuth credentials page](https://console.cloud.google.com/apis/credentials?project=232393832492).
 
