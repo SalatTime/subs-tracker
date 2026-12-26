@@ -189,12 +189,14 @@ WIDGET_LAYOUT = """<?xml version="1.0" encoding="utf-8"?>
         android:textStyle="bold"
         android:textDirection="firstStrong" />
 
-    <View
+    <TextView
         android:layout_width="match_parent"
         android:layout_height="1dp"
         android:layout_marginTop="10dp"
         android:layout_marginBottom="8dp"
-        android:background="#393039" />
+        android:background="#393039"
+        android:text=""
+        android:importantForAccessibility="no" />
 
     <TextView
         android:id="@+id/widget_next_label"
@@ -231,10 +233,10 @@ WIDGET_BACKGROUND = """<?xml version="1.0" encoding="utf-8"?>
 
 WIDGET_INFO = """<?xml version="1.0" encoding="utf-8"?>
 <appwidget-provider xmlns:android="http://schemas.android.com/apk/res/android"
-    android:minWidth="230dp"
-    android:minHeight="132dp"
-    android:minResizeWidth="180dp"
-    android:minResizeHeight="110dp"
+    android:minWidth="180dp"
+    android:minHeight="110dp"
+    android:minResizeWidth="150dp"
+    android:minResizeHeight="90dp"
     android:initialLayout="@layout/lopyra_widget"
     android:resizeMode="horizontal|vertical"
     android:updatePeriodMillis="0"
