@@ -32,7 +32,7 @@ test("the quality layer respects reduced-motion preferences and visible focus", 
 test("dark theme boundaries meet the minimum interface contrast target", () => {
   assert.match(html, /@media\(prefers-color-scheme:dark\)\{\:root\{[^}]*--line:#6F5D6F/);
   assert.match(html, /--panel-line:#6F5D6F/);
-  assert.match(html, /\.orbit-profile-button\{[^}]*border:1px solid #6F5D6F/);
+  assert.match(html, /\.orbit-profile-button\{[^}]*border:1px solid #736073/);
 });
 
 test("light and dark theme controls maintain WCAG AA contrast", () => {
