@@ -12,6 +12,7 @@ test("Home is donut-first, simple and has no subscription side rail",()=>{
  assert.match(html,/<nav class="bottom-nav" id="bottomNav" aria-label="Main navigation">/);
  assert.doesNotMatch(html,/#bottomNav\{display:none!important\}/);
  assert.match(html,/\.orbit-ui \.bottom-nav \.nav-button\.active/);
+ assert.ok(html.includes("#list .item{border-color:#E3E3E8;background:#FFFFFF;color:#111114"));
  assert.match(html,/#list \.item\{border-color:#E3E3E8;background:#FFFFFF;color:#111114/);
  assert.match(app,/button\.classList\.toggle\("active",active\)/);
 });
