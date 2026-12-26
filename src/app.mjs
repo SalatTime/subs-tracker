@@ -19,6 +19,7 @@ import {
   signInWithGoogle, signOutWithGoogle
 } from "./platform/google-auth.mjs";
 import { renderProfilePhoto } from "./platform/profile-photo.mjs";
+import { getHomeScreenWidgetStatus, requestHomeScreenWidget, updateHomeScreenWidget } from "./platform/widget-manager.mjs";
 
 const $ = (id) => document.getElementById(id);
 
@@ -238,6 +239,12 @@ function applyLanguage() {
   "welcomePrivacy": "welcomePrivacy",
   "welcomeGoogleLabel": "googleSignIn",
   "welcomeContinueWithoutAccount": "welcomeSkip",
+  "welcomeReminderTitle": "remindersTitle",
+  "welcomeReminderDescription": "remindersDescription",
+  "welcomeWidgetTitle": "widgetTitle",
+  "welcomeWidgetDescription": "widgetDescription",
+  "welcomeAddWidget": "widgetAdd",
+  "welcomeAddSubscription": "addLabel",
   "backupTitle": "backupTitle",
   "backupDescription": "backupDescription",
   "exportBackup": "backupExport",
@@ -457,27 +464,57 @@ function completeFirstRunWelcome() {
   try { localStorage.setItem(WELCOME_KEY, "1"); } catch {}
 }
 
+async function refreshWelcomeWidgetStatus() {
+  const button = $("welcomeAddWidget");
+  const status = $("welcomeWidgetStatus");
+  try {
+    const widget = await getHomeScreenWidgetStatus();
+    if (widget.pinned) {
+      button.hidden = true;
+      status.textContent = translate("widgetAdded", locale);
+      return;
+    }
+    button.hidden = false;
+    button.textContent = translate("widgetAdd", locale);
+    button.disabled = !widget.supported;
+    status.textContent = widget.supported
+      ? translate("widgetDescription", locale)
+      : translate("widgetUnsupported", locale);
+  } catch {
+    button.disabled = true;
+    status.textContent = translate("widgetUnsupported", locale);
+  }
+}
+
+function renderWelcomeSetupStatus() {
+  const remindersEnabled = areRemindersEnabled(localStorage);
+  $("welcomeEnableReminders").textContent = translate(
+    remindersEnabled ? "remindersDisable" : "remindersEnable", locale
+  );
+  $("welcomeReminderStatus").textContent = translate(
+    remindersEnabled ? "remindersEnabled" : "remindersDescription", locale
+  );
+  void refreshWelcomeWidgetStatus();
+}
+
 function showFirstRunWelcome() {
-  if (!isGoogleSignInSupported()) return;
+  if (!isNativeReminderAvailable()) return;
   try {
     const completed = localStorage.getItem(WELCOME_KEY) === "1";
     const hasGoogleProfile = Boolean(getGoogleProfile(localStorage));
 
     if (hasGoogleProfile) completeFirstRunWelcome();
 
-    // Show the new account choice once after this upgrade too; no saved data is changed.
     if (!shouldShowWelcome({
       native: true,
       completed,
       hasGoogleProfile
     })) return;
 
-    const button = $("welcomeGoogleSignIn");
-    button.disabled = !isGoogleSignInConfigured();
-    if (button.disabled) {
-      $("welcomeStatus").textContent = translate("googleSetupRequired", locale);
-    }
-    renderGoogleDiagnostic("welcome");
+    const googleButton = $("welcomeGoogleSignIn");
+    googleButton.hidden = !(isGoogleSignInSupported() && isGoogleSignInConfigured());
+    if (!googleButton.hidden) renderGoogleDiagnostic("welcome");
+    renderWelcomeSetupStatus();
     $("welcomeDialog").showModal();
   } catch {
     // A storage or dialog issue must never prevent access to the app.
@@ -505,8 +542,8 @@ async function connectGoogleAccount(button, statusNode, fromWelcome = false) {
     renderGoogleDiagnostic(diagnosticView);
     renderGoogleAccount(translate("googleConnected", locale));
     if (fromWelcome) {
-      completeFirstRunWelcome();
-      $("welcomeDialog").close();
+      statusNode.textContent = translate("googleConnected", locale);
+      button.hidden = true;
     }
   } catch (error) {
     const code = typeof error?.code === "string"
@@ -924,12 +961,34 @@ function renderSubscriptionRows(){
   return '<button type="button" class="item subscription-row" data-id="'+escapeHtml(item.id)+'" aria-pressed="'+String(item.id===selectedSubscriptionId)+'"><span class="avatar"'+style+'>'+escapeHtml(icon)+'</span><span class="details"><b>'+escapeHtml(item.name)+'</b><small>'+escapeHtml(formatDate(item.date,{month:"short",day:"numeric"})+" · "+dueLabel(item.date))+'</small></span><span class="item-value"><b>'+escapeHtml(money(item.price,item.currency))+'</b><small>'+escapeHtml(cycle)+'</small></span></button>';
  }).join(""):'<p class="empty">'+escapeHtml(translate(items.length?"noSearchResults":"empty",locale))+'</p>';
 }
+async function syncHomeScreenWidget() {
+  try {
+    const groups = groupMonthlyDistribution(items);
+    const preferred = groups.find((group) => group.currency === budget.currency) || groups[0] || null;
+    const next = getUpcomingPayments(items, 1)[0] || null;
+    const monthlyValue = preferred
+      ? money(preferred.total, preferred.currency)
+      : money(0, budget.currency || "DZD");
+    const nextValue = next
+      ? next.name + " · " + formatDate(next.date, { month: "short", day: "numeric" })
+      : "—";
+    await updateHomeScreenWidget({
+      monthlyLabel: translate("monthlySpend", locale),
+      monthlyValue,
+      nextLabel: translate("nextRenewal", locale),
+      nextValue
+    });
+  } catch {
+    // The home screen widget is optional; it must never interrupt app rendering.
+  }
+}
+
 function render(){
  const groups=groupMonthlyDistribution(items),sorted=[...items].sort((a,b)=>a.date.localeCompare(b.date)),preferred=groups.find(g=>g.currency===budget.currency)||groups[0]||null;
  if(!distributionCurrency||!groups.some(g=>g.currency===distributionCurrency))distributionCurrency=preferred?.currency||null;
  if(!selectedSubscriptionId||!items.some(i=>i.id===selectedSubscriptionId))selectedSubscriptionId=groups.find(g=>g.currency===distributionCurrency)?.items[0]?.id||sorted[0]?.id||null;
  $("count").textContent=String(items.length);$("next").textContent=sorted.length?formatDate(sorted[0].date,{month:"short",day:"numeric"}):"—";
- renderMonthlyDistribution(groups);renderSubscriptionRows();renderSelectedSubscription();renderUpcoming();renderHomeAlerts();renderSpendingInsights();renderCalendar();renderProfile();if(storageReadError)showNotice(translate("storageError",locale));
+ renderMonthlyDistribution(groups);renderSubscriptionRows();renderSelectedSubscription();renderUpcoming();renderHomeAlerts();renderSpendingInsights();renderCalendar();renderProfile();void syncHomeScreenWidget();if(storageReadError)showNotice(translate("storageError",locale));
 }
 
 function openEditor(item) {
@@ -1156,6 +1215,7 @@ $("saveBudget").addEventListener("click", () => {
     localStorage.setItem(BUDGET_KEY, JSON.stringify(budget));
     showNotice("");
     renderSpendingInsights();
+    void syncHomeScreenWidget();
   } catch {
     showNotice(translate("saveError", locale));
   }
@@ -1283,6 +1343,63 @@ $("googleCopyDiagnostic").addEventListener("click", () => {
 
 $("welcomeGoogleSignIn").addEventListener("click", () => {
   connectGoogleAccount($("welcomeGoogleSignIn"), $("welcomeStatus"), true);
+});
+
+$("welcomeEnableReminders").addEventListener("click", async () => {
+  const button = $("welcomeEnableReminders");
+  const status = $("welcomeReminderStatus");
+  button.disabled = true;
+  let result = null;
+  try {
+    if (areRemindersEnabled(localStorage)) {
+      await disableReminders(localStorage);
+    } else {
+      result = await enableReminders(items, locale, localStorage);
+      if (!result.granted) {
+        status.textContent = translate("remindersDenied", locale);
+        return;
+      }
+    }
+    renderReminderStatus();
+    const enabled = areRemindersEnabled(localStorage);
+    button.textContent = translate(enabled ? "remindersDisable" : "remindersEnable", locale);
+    status.textContent = enabled
+      ? translate(result?.exactAlarmGranted ? "remindersEnabled" : "remindersApproximate", locale)
+      : translate("remindersDescription", locale);
+  } catch {
+    status.textContent = translate("remindersDenied", locale);
+  } finally {
+    button.disabled = false;
+  }
+});
+
+$("welcomeAddWidget").addEventListener("click", async () => {
+  const button = $("welcomeAddWidget");
+  const status = $("welcomeWidgetStatus");
+  button.disabled = true;
+  try {
+    const result = await requestHomeScreenWidget();
+    if (result.pinned) {
+      button.hidden = true;
+      status.textContent = translate("widgetAdded", locale);
+    } else if (!result.supported) {
+      status.textContent = translate("widgetUnsupported", locale);
+    } else if (result.requested) {
+      status.textContent = translate("widgetRequested", locale);
+    } else {
+      status.textContent = translate("widgetUnsupported", locale);
+    }
+  } catch {
+    status.textContent = translate("widgetUnsupported", locale);
+  } finally {
+    if (!button.hidden) button.disabled = false;
+  }
+});
+
+$("welcomeAddSubscription").addEventListener("click", () => {
+  completeFirstRunWelcome();
+  $("welcomeDialog").close();
+  openEditor();
 });
 
 $("welcomeCopyDiagnostic").addEventListener("click", () => {
