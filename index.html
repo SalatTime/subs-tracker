@@ -493,6 +493,18 @@ if ("serviceWorker" in navigator) {
 </details>
 <section class="budget-box"><strong id="backupTitle">Backup &amp; restore</strong><p id="backupDescription" class="muted-copy"></p><div class="grid"><button class="secondary" id="exportBackup" type="button"></button><button class="secondary" id="chooseBackup" type="button"></button></div><input id="importBackupFile" type="file" accept="application/json,.json" hidden><p id="backupFeedback" class="budget-status" role="status" aria-live="polite"></p></section>
 <section class="budget-box google-account-panel" id="googleAccountPanel"><div class="google-account-heading"><span class="google-mark">G</span><div class="google-account-copy"><strong id="googleAccountTitle">Google account</strong><p id="googleAccountDescription"></p></div></div><div class="google-account-profile" id="googleProfile" hidden><img id="googleAccountAvatar" alt="" referrerpolicy="no-referrer" hidden><div><strong id="googleAccountName"></strong><small id="googleAccountEmail"></small></div></div><div class="google-account-actions"><button class="primary" id="googleSignIn" type="button">Continue with Google</button><button class="secondary" id="googleSignOut" type="button" hidden>Sign out</button></div><p id="googleAccountStatus" class="budget-status" role="status" aria-live="polite"></p><div id="googleDiagnostic" class="google-diagnostic" hidden><p id="googleErrorDetailsTitle" class="google-diagnostic-title"></p><button class="secondary" id="googleCopyDiagnostic" type="button"></button><pre id="googleAccountDiagnostic" class="google-diagnostic-text" tabindex="0"></pre></div></section></dialog>
+<dialog id="reminderOnboardingDialog" class="welcome-dialog" aria-labelledby="reminderOnboardingTitle" aria-describedby="reminderOnboardingDescription">
+ <div class="welcome-content">
+  <div class="welcome-brand"><img class="welcome-app-icon" src="icon-512.png" width="54" height="54" alt=""><span class="welcome-brand-name">Lopyra</span></div>
+  <p class="welcome-eyebrow" id="reminderOnboardingEyebrow">STAY AHEAD OF RENEWALS</p>
+  <h2 class="welcome-title" id="reminderOnboardingTitle">Device reminders</h2>
+  <p class="welcome-description" id="reminderOnboardingDescription">Choose when you want alerts before each renewal.</p>
+  <div class="welcome-privacy"><span class="welcome-privacy-icon" aria-hidden="true">✓</span><p id="reminderOnboardingPrivacy">Notifications are optional. You can enable them later in Settings.</p></div>
+  <button class="primary welcome-start" id="reminderOnboardingEnable" type="button">Enable reminders</button>
+  <button class="welcome-skip" id="reminderOnboardingLater" type="button">Later</button>
+  <p class="welcome-status" id="reminderOnboardingStatus" role="status" aria-live="polite"></p>
+ </div>
+</dialog>
 <dialog id="welcomeDialog" class="welcome-dialog" aria-labelledby="welcomeTitle" aria-describedby="welcomeDescription">
  <div class="welcome-content">
   <div class="welcome-brand"><img class="welcome-app-icon" src="icon-512.png" width="54" height="54" alt=""><span class="welcome-brand-name">Lopyra</span></div>
