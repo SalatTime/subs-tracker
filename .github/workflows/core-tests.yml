@@ -47,7 +47,7 @@ jobs:
       - name: Run core tests
         run: npm test
 
-            - name: Smoke-test Lopyra UI/UX Pro Max design search
+      - name: Smoke-test Lopyra UI/UX Pro Max design search
         run: |
           python3 .agents/skills/ui-ux-pro-max/scripts/search.py "subscription tracker recurring payment mobile" --domain product --rtl=full -n 1
           python3 .agents/skills/ui-ux-pro-max/scripts/search.py "mobile touch target visible focus reduced motion" --domain ux -n 3
