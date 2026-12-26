@@ -167,8 +167,8 @@ test("a newly selected local photo takes priority over an already loaded Google 
     googlePhoto: "https://google.example/a.png"
   });
   assert.equal(image.src, "data:image/jpeg;base64,new-local");
-  assert.equal(image.hidden, true);
-  assert.equal(initials.hidden, false);
+  assert.equal(image.hidden, false);
+  assert.equal(initials.hidden, true);
   load(image);
   assert.equal(image.hidden, false);
   assert.equal(initials.hidden, true);
