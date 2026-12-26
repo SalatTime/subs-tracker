@@ -4,6 +4,7 @@ import { readFile } from "node:fs/promises";
 import { SUPPORTED_LOCALES,hasTranslation,translate,getDirection } from "../src/i18n/messages.mjs";
 const html=await readFile(new URL("../index.html",import.meta.url),"utf8");
 const app=await readFile(new URL("../src/app.mjs",import.meta.url),"utf8");
+const googleAuth=await readFile(new URL("../src/platform/google-auth.mjs",import.meta.url),"utf8");
 test("Home is donut-first, simple and has no subscription side rail",()=>{
  assert.match(html,/id="subscriptionDonut"/);assert.match(html,/class="[^"]*distribution-card/);
  assert.match(html,/id="add" class="add-subscription-button"/);assert.doesNotMatch(html,/class="subscription-sidebar"/);
@@ -45,4 +46,17 @@ test("the exact approved image is used for the PWA and in-app brand marks",()=>{
 test("Google failures retain a safe native error code for diagnosis",()=>{
  assert.match(app, /statusNode\.dataset\.authError = code/);
  assert.match(app, /message \+ " · " \+ code/);
+});
+
+test("tools sheet can be closed through early Android pointer and keyboard handlers",()=>{
+ assert.match(html,/id="closeTools"/);
+ assert.match(app,/function closeToolsFromInteraction\(event\)/);
+ assert.match(app,/document\.addEventListener\("pointerup", closeToolsFromInteraction, true\)/);
+ assert.match(app,/document\.addEventListener\("click", closeToolsFromInteraction, true\)/);
+ assert.match(app,/if \(!dialog\?\.open\) return/);
+ assert.match(app,/dialog\.close\(\)/);
+});
+test("Google sign-in uses the recommended automatic Android flow",()=>{
+ assert.match(googleAuth,/androidFlow:\s*"auto"/);
+ assert.doesNotMatch(googleAuth,/androidFlow:\s*"credential-manager"/);
 });

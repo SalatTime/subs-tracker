@@ -56,9 +56,9 @@ async function authManager() {
           clientId,
           serverClientId: clientId,
           scopes: ["openid", "email", "profile"],
-          // Use Credential Manager directly to avoid the legacy account-chooser
-          // activity returning to its chooser without resolving the sign-in promise.
-          androidFlow: "credential-manager"
+          // Native Google Sign-In first, then Credential Manager as a fallback.
+          // This is the recommended Capacitor 7 flow for capacitor-auth-manager 3.x.
+          androidFlow: "auto"
         }
       },
       // Only non-secret profile metadata is saved by Lopyra; native credentials stay in memory.

@@ -18,6 +18,20 @@ import {
 } from "./platform/google-auth.mjs";
 
 const $ = (id) => document.getElementById(id);
+
+// Keep the tools sheet dismissible even if later app initialization fails.
+// Pointer events cover Android touch; click also supports keyboard activation.
+function closeToolsFromInteraction(event) {
+  const target = event.target instanceof Element ? event.target.closest("#closeTools") : null;
+  if (!target) return;
+  const dialog = $("toolsDialog");
+  if (!dialog?.open) return;
+  event.preventDefault();
+  event.stopPropagation();
+  dialog.close();
+}
+document.addEventListener("pointerup", closeToolsFromInteraction, true);
+document.addEventListener("click", closeToolsFromInteraction, true);
 const LOCALE_KEY = "lopyra.locale.v1";
 const BUDGET_KEY = "lopyra.budget.v1";
 const WELCOME_KEY = "lopyra.welcome.completed.v1";
@@ -897,7 +911,6 @@ installSheetDrag($("toolsDialog"));
 
 $("closeSubscriptionDetail").addEventListener("click",()=>$("subscriptionDetailDialog").close());
 $("subscriptionDetailDialog").addEventListener("click",(event)=>{if(event.target===$("subscriptionDetailDialog"))$("subscriptionDetailDialog").close();});
-$("closeTools").addEventListener("click",()=>$("toolsDialog").close());
 $("toolsDialog").addEventListener("click",(event)=>{if(event.target===$("toolsDialog"))$("toolsDialog").close();});
 $("profilePhotoPickButton").addEventListener("click",()=>$("profilePhotoInput").click());
 
