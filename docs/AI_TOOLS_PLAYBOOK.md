@@ -42,11 +42,11 @@ Codex scans repository `.agents/skills` folders and loads a skill's `SKILL.md` w
 | marketingskills | `copywriting`, `app-store-optimization`, `product-onboarding`, `product-launch`, and `marketing-video` are available for matching deliverables. | MIT-licensed selected skills only. Do not run analytics, conversion-tracking, ad-account or paid partner integrations. |
 | Anthropic Skills | `frontend-design` for visual implementation; `webapp-testing` for browser QA and screenshots. | The two selected skills include their Apache-2.0 license files. Browser QA runs only when a free browser/Playwright environment is available; do not add it to the customer app. |
 | agency-agents | Use selected role prompts in `docs/agency-agents/` as checklists: UX Architect, Frontend Developer, Code Reviewer, Accessibility Auditor, Test Automation Engineer and AppSec Engineer. | MIT. Do not spawn the entire roster or run parallel agents for simple tasks. |
-| n8n / n8n-mcp | Deferred; consider only for a concrete, self-hosted internal automation need. | Not connected or installed. Self-hosting has license/use restrictions and needs an always-on server; Cloud is paid. |
-| OpenClaw | Not selected for the current Lopyra workflow. | Not connected/installed. Do not attach WhatsApp, Facebook, Instagram or other private account sessions to automate coding. |
-| MemPalace | Deferred; ChatGPT Memory and repository docs currently cover the required continuity. | Not connected/installed. It adds a separate memory database and private-data retention surface. |
-| three.js | Use only if a genuine future task needs 3D visualisation. | Not installed in Lopyra. Never add it merely for decoration or monitoring. |
-| Agent Floor | Developer-only monitor if several agents genuinely run concurrently. | Not connected/installed; requires a local desktop runtime and is unnecessary for the current phone-first, single-agent workflow. |
+| [n8n](https://github.com/n8n-io/n8n) / [n8n-mcp](https://github.com/czlonkowski/n8n-mcp) | Deferred; consider only for a concrete, self-hosted internal automation need. | Not connected or installed. Self-hosting has license/use restrictions and needs an always-on server; Cloud is paid. |
+| [OpenClaw](https://github.com/openclaw/openclaw) | Not selected for the current Lopyra workflow. | Not connected/installed. Do not attach WhatsApp, Facebook, Instagram or other private account sessions to automate coding. |
+| [MemPalace](https://github.com/MemPalace/mempalace) | Deferred; ChatGPT Memory and repository docs currently cover the required continuity. | Not connected/installed. It adds a separate memory database and private-data retention surface. |
+| [three.js](https://github.com/mrdoob/three.js) | Use only if a genuine future task needs 3D visualisation. | Not installed in Lopyra. Never add it merely for decoration or monitoring. |
+| [Agent Floor](https://github.com/develop212/agent-floor) | Developer-only monitor if several agents genuinely run concurrently. | Not connected/installed; requires a local desktop runtime and is unnecessary for the current phone-first, single-agent workflow. |
 
 ## Default operating sequence
 
