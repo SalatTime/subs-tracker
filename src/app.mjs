@@ -15,7 +15,7 @@ import {
   saveReminderSettings as persistReminderSettings, sendTestNotification, synchronizeReminders
 } from "./platform/notification-manager.mjs";
 import {
-  getGoogleProfile, isGoogleSignInConfigured, isGoogleSignInSupported,
+  getGoogleProfile, googleAuthErrorReport, isGoogleSignInConfigured, isGoogleSignInSupported,
   signInWithGoogle, signOutWithGoogle
 } from "./platform/google-auth.mjs";
 
@@ -367,8 +367,74 @@ async function saveLocalProfilePhoto(file) {
   }
 }
 
+const GOOGLE_DIAGNOSTIC_VIEWS = {
+  settings: {
+    box: "googleDiagnostic",
+    title: "googleErrorDetailsTitle",
+    button: "googleCopyDiagnostic",
+    text: "googleAccountDiagnostic"
+  },
+  welcome: {
+    box: "welcomeDiagnostic",
+    title: "welcomeErrorDetailsTitle",
+    button: "welcomeCopyDiagnostic",
+    text: "welcomeDiagnosticText"
+  }
+};
+
+function googleDiagnosticNodes(view) {
+  const ids = GOOGLE_DIAGNOSTIC_VIEWS[view];
+  return ids ? {
+    box: $(ids.box),
+    title: $(ids.title),
+    button: $(ids.button),
+    text: $(ids.text)
+  } : null;
+}
+
+function renderGoogleDiagnostic(view, report = "") {
+  const nodes = googleDiagnosticNodes(view);
+  if (!nodes?.box) return;
+  const text = typeof report === "string" ? report.trim() : "";
+  nodes.box.hidden = !text;
+  if (nodes.title) nodes.title.textContent = text ? translate("googleErrorDetails", locale) : "";
+  if (nodes.button) {
+    nodes.button.textContent = translate("googleCopyErrorDetails", locale);
+    nodes.button.disabled = !text;
+  }
+  if (nodes.text) nodes.text.textContent = text;
+}
+
+async function copyGoogleDiagnostic(view) {
+  const nodes = googleDiagnosticNodes(view);
+  const text = nodes?.text?.textContent || "";
+  if (!text) return;
+  let copied = false;
+  try {
+    if (navigator.clipboard?.writeText) {
+      await navigator.clipboard.writeText(text);
+      copied = true;
+    }
+  } catch {
+    // Clipboard permission can be denied; selecting the text is the safe fallback.
+  }
+  if (!copied) {
+    try {
+      const range = document.createRange();
+      range.selectNodeContents(nodes.text);
+      const selection = window.getSelection();
+      selection.removeAllRanges();
+      selection.addRange(range);
+    } catch {}
+  }
+  if (copied && nodes.button) {
+    nodes.button.textContent = translate("googleErrorDetailsCopied", locale);
+  }
+}
+
 function renderGoogleAccount(statusMessage = null) {
   renderProfile();
+  renderGoogleDiagnostic("settings");
   const panel = $("googleAccountPanel");
   panel.hidden = !isGoogleSignInSupported();
   if (panel.hidden) return;
@@ -420,6 +486,7 @@ function showFirstRunWelcome() {
     if (button.disabled) {
       $("welcomeStatus").textContent = translate("googleSetupRequired", locale);
     }
+    renderGoogleDiagnostic("welcome");
     $("welcomeDialog").showModal();
   } catch {
     // A storage or dialog issue must never prevent access to the app.
@@ -427,6 +494,8 @@ function showFirstRunWelcome() {
 }
 
 async function connectGoogleAccount(button, statusNode, fromWelcome = false) {
+  const diagnosticView = fromWelcome ? "welcome" : "settings";
+  renderGoogleDiagnostic(diagnosticView);
   if (!isGoogleSignInConfigured()) {
     statusNode.textContent = translate("googleSetupRequired", locale);
     return;
@@ -442,6 +511,7 @@ async function connectGoogleAccount(button, statusNode, fromWelcome = false) {
     // The native provider owns the ActivityResult callback and resolves this
     // promise with the selected account or a real Google authentication error.
     await signInWithGoogle(localStorage);
+    renderGoogleDiagnostic(diagnosticView);
     renderGoogleAccount(translate("googleConnected", locale));
     if (fromWelcome) {
       completeFirstRunWelcome();
@@ -457,9 +527,15 @@ async function connectGoogleAccount(button, statusNode, fromWelcome = false) {
       locale
     );
     const feedback = code ? message + " · " + code : message;
+    const report = googleAuthErrorReport(error);
     statusNode.dataset.authError = code;
-    if (fromWelcome) statusNode.textContent = feedback;
-    else renderGoogleAccount(feedback);
+    if (fromWelcome) {
+      statusNode.textContent = feedback;
+      renderGoogleDiagnostic(diagnosticView, report);
+    } else {
+      renderGoogleAccount(feedback);
+      renderGoogleDiagnostic(diagnosticView, report);
+    }
   } finally {
     googleSignInInFlight = false;
     button.disabled = !isGoogleSignInConfigured();
@@ -1210,8 +1286,16 @@ $("googleSignIn").addEventListener("click", () => {
   connectGoogleAccount($("googleSignIn"), $("googleAccountStatus"));
 });
 
+$("googleCopyDiagnostic").addEventListener("click", () => {
+  copyGoogleDiagnostic("settings");
+});
+
 $("welcomeGoogleSignIn").addEventListener("click", () => {
   connectGoogleAccount($("welcomeGoogleSignIn"), $("welcomeStatus"), true);
+});
+
+$("welcomeCopyDiagnostic").addEventListener("click", () => {
+  copyGoogleDiagnostic("welcome");
 });
 
 $("welcomeContinueWithoutAccount").addEventListener("click", () => {

@@ -3,27 +3,99 @@ import { normalizeGoogleProfile } from "./google-profile.mjs";
 export { normalizeGoogleProfile } from "./google-profile.mjs";
 
 export const GOOGLE_PROFILE_KEY = "lopyra.google.profile.v1";
+export const GOOGLE_AUTH_DIAGNOSTIC_SCHEMA = "lopyra.google-auth-error.v1";
 const META = 'meta[name="lopyra-google-web-client-id"]';
 const CLIENT_ID = /^\d+-[A-Za-z0-9_-]+\.apps\.googleusercontent\.com$/;
-// androidFlow order for Android. Credential Manager authenticates with serverClientId (the Web
-// OAuth client) alone; the legacy GoogleSignIn flow additionally requires an Android OAuth client
-// for this package + signing certificate. capacitor-auth-manager@3.2.2 reports the legacy
-// DEVELOPER_ERROR (status 10) as "auth/missing-configuration", the same code as a missing
-// serverClientId, so pinning the legacy flow made that rejection fatal and unrecognisable.
-const ANDROID_SIGN_IN_FLOWS = ["credential-manager", "legacy"];
 let configuredClientId = "";
 let authManagerPromise = null;
 
+// The diagnostic must be safe to paste into a support message. Keep the native name, code and
+// message (including the package/signing SHA-1 the plugin already adds to configuration errors),
+// but remove credentials, account identifiers and OAuth client identifiers.
+const REDACTIONS = [
+  [/\b\d+-[A-Za-z0-9_-]+\.apps\.googleusercontent\.com\b/g, "[redacted-client-id]"],
+  [/\bGOCSPX-[A-Za-z0-9_-]+\b/g, "[redacted-client-secret]"],
+  [/\beyJ[A-Za-z0-9_-]{6,}\.[A-Za-z0-9_-]{6,}\.[A-Za-z0-9_-]{6,}\b/g, "[redacted-token]"],
+  [/\bBearer\s+[A-Za-z0-9._~+/=-]{8,}/gi, "Bearer [redacted]"],
+  [/\b[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}\b/g, "[redacted-email]"],
+  [/(\b(?:id|access|refresh)[-_]?token\b["']?\s*[:=]\s*)("[^"]*"|'[^']*'|[^\s,;]+)/gi, "$1[redacted]"],
+  [/(\bserverAuthCode\b["']?\s*[:=]\s*)("[^"]*"|'[^']*'|[^\s,;]+)/gi, "$1[redacted]"],
+  [/(\b(?:authorization|password|client[-_]?secret|secret|api[-_]?key)\b["']?\s*[:=]\s*)("[^"]*"|'[^']*'|[^\s,;]+)/gi, "$1[redacted]"],
+  [/(\b(?:uid|account[-_]?id|user[-_]?id)\b["']?\s*[:=]\s*)("[^"]*"|'[^']*'|[^\s,;]+)/gi, "$1[redacted]"]
+];
+
 function authDiagnostic(stage, error = null) {
   try {
-    const detail = error ? {
-      name: typeof error.name === "string" ? error.name : "Error",
-      code: typeof error.code === "string" ? error.code : "unknown"
-    } : undefined;
-    console.info("[Lopyra Google Auth]", stage, detail || "");
+    if (!error) {
+      console.info("[Lopyra Google Auth]", stage);
+      return;
+    }
+    const diagnostic = buildGoogleAuthDiagnostic(stage, error);
+    console.info("[Lopyra Google Auth]", stage, {
+      name: diagnostic.name,
+      code: diagnostic.code,
+      message: diagnostic.message
+    });
   } catch {
     // Diagnostics must never affect authentication.
   }
+}
+
+function scrubText(value, limit) {
+  let text = typeof value === "string" ? value : String(value ?? "");
+  for (const [pattern, replacement] of REDACTIONS) text = text.replace(pattern, replacement);
+  return text
+    .replace(/[\u0000-\u001F\u007F]+/g, " ")
+    .replace(/\s+/g, " ")
+    .trim()
+    .slice(0, limit);
+}
+
+export function buildGoogleAuthDiagnostic(stage, error = null) {
+  const source = error && typeof error === "object" ? error : null;
+  return {
+    schema: GOOGLE_AUTH_DIAGNOSTIC_SCHEMA,
+    stage: scrubText(stage || "unknown", 32) || "unknown",
+    name: scrubText(source?.name || "Error", 64) || "Error",
+    code: scrubText(source?.code || "unknown", 64) || "unknown",
+    message: scrubText(source?.message || (error == null ? "" : String(error)), 900) || "No error message"
+  };
+}
+
+export function formatGoogleAuthDiagnostic(diagnostic) {
+  if (!diagnostic || typeof diagnostic !== "object") return "";
+  return [
+    "Lopyra Google sign-in error",
+    "schema: " + diagnostic.schema,
+    "stage: " + diagnostic.stage,
+    "name: " + diagnostic.name,
+    "code: " + diagnostic.code,
+    "message: " + diagnostic.message
+  ].join("\n");
+}
+
+export function googleAuthErrorReport(error) {
+  const attached = error?.lopyraDiagnostic;
+  return formatGoogleAuthDiagnostic(
+    attached && typeof attached === "object" ? attached : buildGoogleAuthDiagnostic("unknown", error)
+  );
+}
+
+function withGoogleAuthDiagnostic(error, stage) {
+  const diagnostic = buildGoogleAuthDiagnostic(stage, error);
+  if (error && (typeof error === "object" || typeof error === "function")) {
+    try {
+      error.lopyraDiagnostic = diagnostic;
+      return error;
+    } catch {
+      // A frozen error still gets a readable report from googleAuthErrorReport().
+    }
+  }
+  const wrapped = new Error(diagnostic.message);
+  wrapped.name = diagnostic.name;
+  wrapped.code = diagnostic.code;
+  wrapped.lopyraDiagnostic = diagnostic;
+  return wrapped;
 }
 
 function webClientId() {
@@ -61,10 +133,11 @@ async function authManager() {
         [AuthProvider.GOOGLE]: {
           clientId,
           serverClientId: clientId,
-          scopes: ["openid", "email", "profile"],
-          // Credential Manager is validated against serverClientId (the Web OAuth client) alone;
-          // the legacy GoogleSignIn flow stays available per attempt as a single fallback.
-          androidFlow: ANDROID_SIGN_IN_FLOWS[0]
+          scopes: ["openid", "email", "profile"]
+          // No androidFlow option. 3.2.2's documented "auto" default runs legacy GoogleSignIn
+          // first and falls back to Credential Manager when that fails (except a cancel). Pinning
+          // Credential Manager first is the 3.0.0 behaviour the package changelog says failed on
+          // Play-installed builds before any account picker appeared.
         }
       },
       // Only non-secret profile metadata is saved by Lopyra; native credentials stay in memory.
@@ -86,33 +159,19 @@ async function authManager() {
   return authManagerPromise;
 }
 
-function isCancelled(error) {
-  return error?.code === "auth/user-cancelled" || /cancel/i.test(String(error?.message ?? ""));
-}
-
-async function signInWithNativeBridge(auth, AuthProvider) {
-  let failure = null;
-  for (const androidFlow of ANDROID_SIGN_IN_FLOWS) {
-    authDiagnostic(`native-flow-${androidFlow}`);
-    try {
-      return await auth.signIn({ provider: AuthProvider.GOOGLE, options: { androidFlow } });
-    } catch (error) {
-      authDiagnostic(`native-flow-${androidFlow}-failed`, error);
-      failure = error;
-      // A dismissed Google sheet is a user decision, not a reason to open a second picker.
-      if (isCancelled(error)) break;
-    }
-  }
-  throw failure;
-}
-
 export async function signInWithGoogle(storage = localStorage) {
+  let stage = "setup";
   try {
     const { auth, AuthProvider } = await authManager();
+    stage = "native-sign-in";
     authDiagnostic("sign-in-start");
-    const result = await signInWithNativeBridge(auth, AuthProvider);
+    // One call and no per-call flow override: the plugin owns its safe legacy -> Credential
+    // Manager fallback, so Lopyra must not open a second picker or reorder the flows itself.
+    const result = await auth.signIn(AuthProvider.GOOGLE);
     authDiagnostic("native-result-received");
+    stage = "profile";
     const profile = normalizeGoogleProfile(result);
+    stage = "storage";
     storage.setItem(GOOGLE_PROFILE_KEY, JSON.stringify(profile));
     authDiagnostic("profile-saved");
     return profile;
@@ -121,7 +180,7 @@ export async function signInWithGoogle(storage = localStorage) {
     // Recreate the native bridge on the next explicit retry after a failed flow.
     configuredClientId = "";
     authManagerPromise = null;
-    throw error;
+    throw withGoogleAuthDiagnostic(error, stage);
   }
 }
 
@@ -135,7 +194,7 @@ export async function signOutWithGoogle(storage = localStorage) {
     }
   } catch (error) {
     authDiagnostic("sign-out-failed", error);
-    throw error;
+    throw withGoogleAuthDiagnostic(error, "sign-out");
   } finally {
     storage.removeItem(GOOGLE_PROFILE_KEY);
   }

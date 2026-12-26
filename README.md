@@ -28,9 +28,9 @@ Subscription data is stored in the browser's `localStorage` on the device. Optio
 
 ## Google sign-in setup (one time)
 
-Lopyra uses `capacitor-auth-manager` 3.2.2 and requests only basic OpenID, email and profile identity. On Android it signs in through Credential Manager first, which authenticates against the Web OAuth client ID alone. The deprecated legacy `GoogleSignIn` flow is kept as a single fallback attempt for devices where Credential Manager cannot show Google accounts. The Android OAuth clients and Web OAuth client must all belong to the same Google Cloud project.
+Lopyra uses `capacitor-auth-manager` 3.2.2 and requests only basic OpenID, email and profile identity. It passes the Web OAuth client ID as both `clientId` and `serverClientId` and leaves the plugin's `androidFlow` at its documented default, `auto`: GoogleSignIn (the legacy path used by `@codetrix-studio/capacitor-google-auth`) runs first, and the plugin falls back to Credential Manager only when that fails for a reason other than a user cancel. Lopyra makes exactly one native `signIn` call and does not reorder or retry the flows itself. The Android OAuth clients and Web OAuth client must all belong to the same Google Cloud project.
 
-`capacitor-auth-manager` 3.2.2 reports a Google legacy `DEVELOPER_ERROR` (status 10) with the same `auth/missing-configuration` code as a missing `serverClientId`, so that code alone does not prove the app configuration is wrong. `tests/google-auth-native-bridge.test.mjs` checks the Web client ID reaches the native Google options and that a rejected legacy flow no longer blocks sign-in.
+`capacitor-auth-manager` 3.2.2 reports a Google legacy `DEVELOPER_ERROR` (status 10) with the same `auth/missing-configuration` code as a missing `serverClientId`, so the code alone does not prove the app configuration is wrong. On failure, the Google account panel and the first-run dialog show a sanitized, copyable “sign-in error details” block with the native stage, error name, code and message. It scrubs tokens, email addresses, account IDs, OAuth client IDs and client secrets, while keeping the package name and signing SHA-1 that the plugin already reports. `tests/google-auth-bridge-stub.test.mjs` runs the real app module against the real 3.2.2 JavaScript with a native bridge stub and checks that configuration and the single native call do not force a flow. That test cannot execute the Android SDK, so it is not proof that sign-in succeeds on a phone; a device retest is required.
 
 The configured Web OAuth client ID belongs to Google Cloud project number `232393832492`. Open that project's [OAuth credentials page](https://console.cloud.google.com/apis/credentials?project=232393832492).
 
@@ -40,13 +40,15 @@ The configured Web OAuth client ID belongs to Google Cloud project number `23239
 4. In this GitHub repository, open **Settings → Secrets and variables → Actions → Variables** and set `GOOGLE_WEB_CLIENT_ID` to the Web application client ID. It is a public client identifier, not a private key.
 5. If the Google consent screen is in Testing mode, add the Google account used for sign-in to its test-user list.
 
-**Exact Android OAuth values from the successful 26 December 2026 builds**
+**Verified Android OAuth values from the 26 December 2026 main build (`ce02215`)**
 
 | Field | Debug client | Release client |
 |---|---|---|
 | Application type | Android | Android |
 | Package name | `com.salattime.lopyra` | `com.salattime.lopyra` |
 | SHA-1 | `09:D3:E4:EF:44:67:4C:94:03:B4:BA:E8:6F:E1:1C:A9:B4:F4:11:56` | `ED:8F:B6:94:29:18:DD:45:5A:77:23:9E:29:9C:E3:86:F7:5A:92:F3` |
+
+The debug and release APK artifacts from that build both embed package `com.salattime.lopyra`, Web client ID `232393832492-qnmcljec03spp72inphuu9l986n84kp5.apps.googleusercontent.com`, and build commit `ce02215b79e6a627e3626343781ba7feb8668f89`; their certificate fingerprints match the SHA-1 values above. An artifact cannot confirm what is registered in Google Cloud or whether sign-in works on a particular phone.
 
 The debug certificate is restored from a GitHub Actions cache; if that cache is ever lost and regenerated, its SHA-1 changes and the Debug Android OAuth client must be updated. The Release fingerprint comes from the permanent release signing key and must remain unchanged. If the signing key is replaced, the Release Android OAuth client must be updated too.
 
