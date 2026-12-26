@@ -18,6 +18,7 @@ import {
   getGoogleProfile, googleAuthErrorReport, isGoogleSignInConfigured, isGoogleSignInSupported,
   signInWithGoogle, signOutWithGoogle
 } from "./platform/google-auth.mjs";
+import { renderProfilePhoto } from "./platform/profile-photo.mjs";
 
 const $ = (id) => document.getElementById(id);
 
@@ -310,27 +311,15 @@ function renderProfile() {
   const profile = getGoogleProfile(localStorage);
   let localPhoto = null;
   try { localPhoto = localStorage.getItem(PROFILE_PHOTO_KEY); } catch {}
-  const googlePhoto = profile?.imageUrl || null;
-  const photo = localPhoto || googlePhoto;
   const name = profile?.name?.trim() || profile?.email?.trim() || "";
   const initials = $("profileInitials");
-  const image = $("profilePhotoImage");
   initials.textContent = profileInitials(name || "L");
-  initials.hidden = Boolean(photo);
-  image.hidden = !photo;
-  image.onerror = () => {
-    if (localPhoto && googlePhoto && image.src !== googlePhoto) {
-      image.onerror = null;
-      image.src = googlePhoto;
-      image.hidden = false;
-      initials.hidden = true;
-    } else {
-      image.hidden = true;
-      initials.hidden = false;
-    }
-  };
-  if (photo) image.src = photo;
-  else image.removeAttribute("src");
+  renderProfilePhoto({
+    image: $("profilePhotoImage"),
+    initials,
+    localPhoto,
+    googlePhoto: profile?.imageUrl || null
+  });
   $("removeProfilePhoto").hidden = !localPhoto;
   $("removeProfilePhoto").setAttribute("aria-label", translate("removePhoto", locale));
   const prefix = name ? translate("greetingHello", locale) : translate("greetingGuest", locale);
@@ -447,11 +436,13 @@ function renderGoogleAccount(statusMessage = null) {
   $("googleAccountName").textContent = profile?.name || profile?.email || "";
   $("googleAccountEmail").textContent = profile?.email || "";
   const avatar = $("googleAccountAvatar");
+  avatar.onerror = () => { avatar.hidden = true; };
   if (profile?.imageUrl) {
     avatar.src = profile.imageUrl;
     avatar.alt = profile.name || translate("googleAccountTitle", locale);
     avatar.hidden = false;
   } else {
+    avatar.onerror = null;
     avatar.removeAttribute("src");
     avatar.alt = "";
     avatar.hidden = true;
