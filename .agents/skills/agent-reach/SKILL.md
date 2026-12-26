@@ -11,7 +11,7 @@ description: >
   Prefer your own tools for public content; Reach fills the gaps.
 metadata:
   homepage: https://github.com/Panniantong/Agent-Reach
-  version: "{{VERSION}}"
+  version: "vendored-2026-12-26"
 ---
 
 # Agent Reach
@@ -71,7 +71,7 @@ The first time a site is used, if the user's Chrome is connected to the OpenCLI 
 
 ## Channels
 
-{{CHANNEL_TABLE}}
+This repository snapshot does not embed a fixed channel list. When the local CLI is available, run `agent-reach channels` and inspect the current actions and parameters before use. For this workspace, allow only public read-only YouTube and GitHub research; keep social/private sessions, account logins, Cloud, paid backends and write actions disabled.
 
 `default` channels are installed by default and can be removed; updates never add a removed one back. The `login` column is the authentication entry point, not a prerequisite for public content.
 

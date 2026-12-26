@@ -26,6 +26,11 @@ test("all adopted Agent Skills expose valid entry-point metadata", async () => {
   }
 });
 
+test("Agent-Reach vendored skill contains no release-template placeholders", async () => {
+  const source = await readFile(new URL("agent-reach/SKILL.md", root), "utf8");
+  assert.doesNotMatch(source, /\\{\\{(?:VERSION|CHANNEL_TABLE)\\}\\}/);
+});
+
 test("UI UX Pro Max includes local search data and stack catalogues", async () => {
   const required = [
     "ui-ux-pro-max/scripts/search.py",
