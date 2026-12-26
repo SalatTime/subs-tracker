@@ -9,6 +9,7 @@ on:
       - phase-2-core
       - phase-2-backup-import
       - security/audit-npm-dependencies
+      - polish/red-orbit-quality-pass
   pull_request:
     branches:
       - main
