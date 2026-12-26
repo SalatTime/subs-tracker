@@ -84,7 +84,7 @@ test("the sign-in diagnostic scrubs tokens, email, account ids, client ids and s
   const message = "failure serverClientId=232393832492-qnmcljec03spp72inphuu9l986n84kp5.apps.googleusercontent.com "
     + "email=person@example.com idToken=eyJhbGciOiJSUzI1NiJ9.eyJzdWIiOiIxMjM0NTY3ODkwIn0.signature123456 "
     + "Authorization: Bearer abcdefghijklmnopqrstuvwxyz uid=google-subject-1 client_secret=GOCSPX-abcdefghijkl "
-    + "account_id=1234567890 password=hunter2";
+    + "token=plain-generic-token-value account_id=1234567890 password=hunter2";
   const report = formatGoogleAuthDiagnostic(buildGoogleAuthDiagnostic("native-sign-in", {
     name: "AuthError",
     code: "auth/sign-in-failed",
@@ -99,10 +99,12 @@ test("the sign-in diagnostic scrubs tokens, email, account ids, client ids and s
   assert.doesNotMatch(report, /google-subject-1/);
   assert.doesNotMatch(report, /1234567890/);
   assert.doesNotMatch(report, /GOCSPX-abcdefghijkl/);
+  assert.doesNotMatch(report, /plain-generic-token-value/);
   assert.doesNotMatch(report, /hunter2/);
   assert.match(report, /\[redacted-client-id\]/);
   assert.match(report, /\[redacted-email\]/);
   assert.match(report, /idToken=\[redacted\]/);
+  assert.match(report, /token=\[redacted\]/);
 });
 
 test("a thrown native error carries its own readable report without remapping the code", () => {

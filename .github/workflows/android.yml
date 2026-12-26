@@ -10,6 +10,8 @@ on:
       - phase-2-backup-import
       - security/audit-npm-dependencies
   pull_request:
+    branches:
+      - main
   workflow_dispatch:
 
 permissions:
