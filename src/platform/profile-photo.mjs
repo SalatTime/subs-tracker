@@ -17,13 +17,12 @@ export function nextProfilePhotoIndex(sources, index) {
   return Number.isInteger(next) && next >= 0 && next < sources.length ? next : -1;
 }
 
-// Keeps the initials visible until an image really loads. A same-source request already
-// in flight is reused, a successfully shown image is kept, and stale callbacks are ignored.
+// A profile with a photo source shows only the photo. Initials are reserved for accounts
+// with no usable picture, so text never overlays a real avatar while it is loading.
 export function renderProfilePhoto({ image, initials, localPhoto = null, googlePhoto = null }) {
   const sources = profilePhotoSources(localPhoto, googlePhoto);
   if (!image || !initials) return { sources, ready: false };
 
-  initials.hidden = false;
   const sourceKey = JSON.stringify(sources);
   const previous = stateByImage.get(image);
 
@@ -33,7 +32,8 @@ export function renderProfilePhoto({ image, initials, localPhoto = null, googleP
       return { sources, ready: true };
     }
     if (previous.loadingSrc && image.getAttribute?.("src") === previous.loadingSrc && !image.complete) {
-      image.hidden = true;
+      image.hidden = false;
+      initials.hidden = true;
       return { sources, ready: false, loading: true };
     }
     if (previous.failed) {
@@ -52,6 +52,7 @@ export function renderProfilePhoto({ image, initials, localPhoto = null, googleP
     image.removeAttribute("src");
     image.onload = null;
     image.onerror = null;
+    initials.hidden = false;
     return { sources, ready: false };
   }
 
@@ -61,8 +62,8 @@ export function renderProfilePhoto({ image, initials, localPhoto = null, googleP
   const load = (index) => {
     const src = sources[index];
     state.loadingSrc = src;
-    image.hidden = true;
-    initials.hidden = false;
+    image.hidden = false;
+    initials.hidden = true;
 
     image.onload = () => {
       if (tokenByImage.get(image) !== token || stateByImage.get(image) !== state) return;
@@ -90,11 +91,10 @@ export function renderProfilePhoto({ image, initials, localPhoto = null, googleP
       if (image.complete && image.naturalWidth > 0) {
         image.onload();
       } else if (image.complete) {
-        // A completed failed request may be retried when the source list changes.
         image.removeAttribute("src");
         image.src = src;
       }
-      // If the same request is still in flight, leave it running.
+      // If this same request is still in flight, leave it running.
     } else {
       image.src = src;
     }
