@@ -9,6 +9,7 @@ on:
       - phase-2-core
       - phase-2-backup-import
       - security/audit-npm-dependencies
+      - polish/red-orbit-quality-pass
   pull_request:
     branches:
       - main
@@ -58,6 +59,9 @@ jobs:
           GOOGLE_WEB_CLIENT_ID: ${{ vars.GOOGLE_WEB_CLIENT_ID }}
         run: python3 scripts/google-auth-setup.py configure index.html
 
+      - name: Run regression tests
+        run: npm test
+
       - name: Build complete offline PWA assets
         run: npm run build:web
 
@@ -93,8 +97,41 @@ jobs:
       - name: Sync Capacitor Android project
         run: npx cap sync android
 
-      - name: Add user-approved exact-alarm manifest permission
-        run: python3 scripts/patch-android-manifest.py android/app/src/main/AndroidManifest.xml
+      - name: Set monotonic Android debug version
+        env:
+          ANDROID_VERSION_CODE: ${{ github.run_number }}
+        run: |
+          python3 - <<'PY'
+          import os
+          from pathlib import Path
+
+          version_code = os.environ.get("ANDROID_VERSION_CODE", "")
+          if not version_code.isdigit() or int(version_code) < 1:
+              raise SystemExit("ANDROID_VERSION_CODE must be a positive integer")
+
+          gradle_file = Path("android/app/build.gradle")
+          if not gradle_file.is_file():
+              raise SystemExit("Generated Android app/build.gradle is missing")
+
+          lines = gradle_file.read_text(encoding="utf-8").splitlines()
+          code_lines = [i for i, line in enumerate(lines) if line.strip().startswith("versionCode ")]
+          name_lines = [i for i, line in enumerate(lines) if line.strip().startswith("versionName ")]
+          if len(code_lines) != 1 or len(name_lines) != 1:
+              raise SystemExit(
+                  f"Expected one defaultConfig versionCode/versionName; "
+                  f"found versionCode={len(code_lines)}, versionName={len(name_lines)}"
+              )
+
+          code_index = code_lines[0]
+          name_index = name_lines[0]
+          code_indent = lines[code_index][:len(lines[code_index]) - len(lines[code_index].lstrip())]
+          name_indent = lines[name_index][:len(lines[name_index]) - len(lines[name_index].lstrip())]
+          lines[code_index] = f"{code_indent}versionCode {int(version_code)}"
+          lines[name_index] = f'{name_indent}versionName "1.0.{int(version_code)}"'
+
+          gradle_file.write_text("\n".join(lines) + "\n", encoding="utf-8")
+          print(f"Configured debug versionCode={version_code}, versionName=1.0.{version_code}")
+          PY
 
       - name: Apply Lopyra Android themed monochrome icon
         run: python3 scripts/patch-android-icons.py android/app/src/main/res
@@ -168,9 +205,20 @@ jobs:
         run: |
           unzip -p android/app/build/outputs/apk/debug/app-debug.apk assets/public/index.html | grep -F "content=\"$LOPYRA_BUILD_COMMIT\""
 
-      - name: Show debug APK signing fingerprint for Google OAuth
+      - name: Verify Android update identity and version
+        env:
+          ANDROID_VERSION_CODE: ${{ github.run_number }}
         run: |
-          "$ANDROID_HOME/build-tools/36.0.0/apksigner" verify --verbose --print-certs android/app/build/outputs/apk/debug/app-debug.apk
+          APK="android/app/build/outputs/apk/debug/app-debug.apk"
+          BADGING="$("$ANDROID_HOME/build-tools/36.0.0/aapt" dump badging "$APK")"
+          printf '%s\n' "$BADGING"
+          printf '%s\n' "$BADGING" | grep -F "package: name='com.salattime.lopyra' versionCode='$ANDROID_VERSION_CODE'"
+
+      - name: Verify stable debug signing certificate
+        run: |
+          SIGNATURE="$("$ANDROID_HOME/build-tools/36.0.0/apksigner" verify --verbose --print-certs android/app/build/outputs/apk/debug/app-debug.apk)"
+          printf '%s\n' "$SIGNATURE"
+          printf '%s\n' "$SIGNATURE" | grep -F "Signer #1 certificate SHA-1 digest: 09d3e4ef44674c9403b4bae86fe11ca9b4f41156"
 
       - name: Upload debug APK
         uses: actions/upload-artifact@v4

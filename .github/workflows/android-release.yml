@@ -5,6 +5,7 @@ on:
     branches:
       - main
       - ui-one-page
+      - polish/red-orbit-quality-pass
     tags:
       - "v*"
   workflow_dispatch:
@@ -116,9 +117,20 @@ jobs:
           cd android
           ./gradlew assembleRelease
 
-      - name: Verify release APK signature
+      - name: Verify release APK package identity and upgrade version
+        env:
+          ANDROID_VERSION_CODE: ${{ github.run_number }}
         run: |
-          "$ANDROID_HOME/build-tools/36.0.0/apksigner" verify --verbose --print-certs android/app/build/outputs/apk/release/app-release.apk
+          APK="android/app/build/outputs/apk/release/app-release.apk"
+          BADGING="$("$ANDROID_HOME/build-tools/36.0.0/aapt" dump badging "$APK")"
+          printf '%s\n' "$BADGING"
+          printf '%s\n' "$BADGING" | grep -F "package: name='com.salattime.lopyra' versionCode='$ANDROID_VERSION_CODE'"
+
+      - name: Verify permanent release signing certificate
+        run: |
+          SIGNATURE="$("$ANDROID_HOME/build-tools/36.0.0/apksigner" verify --verbose --print-certs android/app/build/outputs/apk/release/app-release.apk)"
+          printf '%s\n' "$SIGNATURE"
+          printf '%s\n' "$SIGNATURE" | grep -F "Signer #1 certificate SHA-1 digest: ed8fb6942918dd455a77239e299ce386f75a92f3"
 
       - name: Verify release APK embeds the exact source commit
         env:
