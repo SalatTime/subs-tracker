@@ -20,7 +20,8 @@ test("all adopted Agent Skills expose valid entry-point metadata", async () => {
   for (const skill of skills) {
     const source = await readFile(new URL(skill + "/SKILL.md", root), "utf8");
     assert.match(source, /^---\s*\n/);
-    assert.match(source, /\nname:\s*[^\n]+/);
+    const name = source.match(/\nname:\s*([^\n]+)/)?.[1]?.trim();
+    assert.equal(name, skill, `skill metadata name must match folder: ${skill}`);
     assert.match(source, /\ndescription:\s*[^\n]+/);
   }
 });
