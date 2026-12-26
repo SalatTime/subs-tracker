@@ -56,7 +56,8 @@ async function authManager() {
           clientId,
           serverClientId: clientId,
           scopes: ["openid", "email", "profile"],
-          // Legacy GoogleSignIn account chooser first; Credential Manager is the fallback.
+          // Native Google Sign-In first, then Credential Manager as a fallback.
+          // This is the recommended Capacitor 7 flow for capacitor-auth-manager 3.x.
           androidFlow: "auto"
         }
       },
@@ -91,6 +92,9 @@ export async function signInWithGoogle(storage = localStorage) {
     return profile;
   } catch (error) {
     authDiagnostic("sign-in-failed", error);
+    // Recreate the native bridge on the next explicit retry after a failed flow.
+    configuredClientId = "";
+    authManagerPromise = null;
     throw error;
   }
 }

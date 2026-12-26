@@ -86,13 +86,16 @@ GitHub Actions runs these tests on pushes and pull requests.
 
 ## Run locally
 
-Serve the PWA over HTTP or HTTPS (service workers do not run from `file://`):
+Build the complete offline PWA first. This generates the app icons, stages them into `www/`, and bundles the web app:
 
 ```bash
+npm install
+npm run build:web
+cd www
 python -m http.server 8000
 ```
 
-Then open `http://localhost:8000`.
+Then open `http://localhost:8000`. Serve the generated `www/` folder, not the repository root: the service worker expects the generated PNG icons and bundled `app.js`.
 
 ## Brand identity
 

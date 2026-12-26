@@ -1,4 +1,5 @@
 import { monthlyEquivalent } from "./domain/billing.mjs";
+import { groupMonthlyDistribution } from "./domain/distribution.mjs";
 import { shouldShowWelcome } from "./domain/onboarding.mjs";
 import { daysUntilDate } from "./domain/dates.mjs";
 import { STORAGE_KEY, loadSubscriptions, saveSubscriptions, parseBackupDocument } from "./storage/subscriptions.mjs";
@@ -17,9 +18,41 @@ import {
 } from "./platform/google-auth.mjs";
 
 const $ = (id) => document.getElementById(id);
+
+// Keep the tools sheet dismissible even if later app initialization fails.
+// Pointer events cover Android touch; click also supports keyboard activation.
+function closeToolsFromInteraction(event) {
+  const target = event.target instanceof Element ? event.target.closest("#closeTools") : null;
+  if (!target) return;
+  const dialog = $("toolsDialog");
+  if (!dialog?.open) return;
+  event.preventDefault();
+  event.stopPropagation();
+  dialog.close();
+}
+document.addEventListener("pointerup", closeToolsFromInteraction, true);
+document.addEventListener("click", closeToolsFromInteraction, true);
+const toolsCloseButton = $("closeTools");
+if (toolsCloseButton) {
+  const dismissTools = (event) => {
+    event.preventDefault();
+    event.stopPropagation();
+    const dialog = $("toolsDialog");
+    if (dialog?.open) dialog.close();
+  };
+  toolsCloseButton.addEventListener("pointerup", dismissTools);
+  toolsCloseButton.addEventListener("click", dismissTools);
+}
+$("toolsDialog")?.addEventListener("cancel", (event) => {
+  event.preventDefault();
+  event.currentTarget.close();
+});
 const LOCALE_KEY = "lopyra.locale.v1";
 const BUDGET_KEY = "lopyra.budget.v1";
 const WELCOME_KEY = "lopyra.welcome.completed.v1";
+const PROFILE_PHOTO_KEY = "lopyra.profile.photo.v1";
+let selectedSubscriptionId = null;
+let distributionCurrency = null;
 let googleSignInInFlight = false;
 let locale = "en";
 let items = [];
@@ -111,6 +144,22 @@ function applyLanguage() {
   document.documentElement.dir = getDirection(locale);
   const textFields = {
   "tagline": "tagline",
+  "chartTitle": "chartTitle",
+  "chartCurrencyLabel": "chartCurrencyLabel",
+  "chartEmptyTitle": "chartEmptyTitle",
+  "chartEmptyBody": "chartEmptyBody",
+  "subscriptionListHint": "subscriptionListHint",
+  "profilePhotoPickButton": "profilePhotoChange",
+  "profileSettingsTitle": "profileSettingsTitle",
+  "toolsOpenHint": "toolsOpenHint",
+  "selectedSubscriptionTitle": "selectedSubscription",
+  "selectedEdit": "editAction",
+  "selectedDelete": "deleteAction",
+  "calendarFiveDaysTitle": "nextFiveDays",
+  "calendarFullMonthLabel": "fullMonthCalendar",
+  "settingsToolsTitle": "settingsTools",
+  "profilePhotoHint": "profilePhotoHint",
+  "removeProfilePhoto": "removePhoto",
   "summaryLabel": "monthlySpend",
   "activeLabel": "activeSubscriptions",
   "nextLabel": "nextRenewal",
@@ -119,7 +168,7 @@ function applyLanguage() {
   "overviewViewAll": "viewAll",
   "homeAdd": "add",
   "listTitle": "subscriptions",
-  "add": "add",
+  "addLabel": "add",
   "calendarPageTitle": "calendarTitle",
   "insightsPageTitle": "analyticsTitle",
   "navHome": "overviewTitle",
@@ -203,6 +252,7 @@ function applyLanguage() {
   render();
   renderReminderStatus();
   renderGoogleAccount();
+  renderProfile();
 }
 
 function showNotice(message) {
@@ -211,7 +261,74 @@ function showNotice(message) {
   notice.hidden = !message;
 }
 
+
+function profileInitials(name) {
+  const parts = String(name || "L").trim().split(/\s+/).filter(Boolean);
+  return (parts.length > 1 ? parts[0].charAt(0) + parts[parts.length - 1].charAt(0) : (parts[0] || "L").slice(0, 2)).toLocaleUpperCase(locale);
+}
+function renderProfile() {
+  const profile = getGoogleProfile(localStorage);
+  let localPhoto = null;
+  try { localPhoto = localStorage.getItem(PROFILE_PHOTO_KEY); } catch {}
+  const googlePhoto = profile?.imageUrl || null;
+  const photo = localPhoto || googlePhoto;
+  const name = profile?.name?.trim() || profile?.email?.trim() || "";
+  const initials = $("profileInitials");
+  const image = $("profilePhotoImage");
+  initials.textContent = profileInitials(name || "L");
+  initials.hidden = Boolean(photo);
+  image.hidden = !photo;
+  image.onerror = () => {
+    if (localPhoto && googlePhoto && image.src !== googlePhoto) {
+      image.onerror = null;
+      image.src = googlePhoto;
+      image.hidden = false;
+      initials.hidden = true;
+    } else {
+      image.hidden = true;
+      initials.hidden = false;
+    }
+  };
+  if (photo) image.src = photo;
+  else image.removeAttribute("src");
+  $("removeProfilePhoto").hidden = !localPhoto;
+  $("removeProfilePhoto").setAttribute("aria-label", translate("removePhoto", locale));
+  const prefix = name ? translate("greetingHello", locale) : translate("greetingGuest", locale);
+  $("greetingTitle").innerHTML = escapeHtml(prefix) + ' <span>' + escapeHtml(name || "Lopyra") + "</span>";
+}
+async function saveLocalProfilePhoto(file) {
+  if (!file || !file.type.startsWith("image/") || file.size > 10 * 1024 * 1024) throw new TypeError("Unsupported or oversized profile image.");
+  const sourceUrl = URL.createObjectURL(file);
+  try {
+    const image = await new Promise((resolve, reject) => {
+      const source = new Image();
+      source.onload = () => resolve(source);
+      source.onerror = () => reject(new Error("Image could not be decoded."));
+      source.src = sourceUrl;
+    });
+    const side = 256;
+    const canvas = document.createElement("canvas");
+    canvas.width = side;
+    canvas.height = side;
+    const context = canvas.getContext("2d", { alpha: false });
+    if (!context) throw new Error("Canvas is unavailable.");
+    const crop = Math.min(image.naturalWidth, image.naturalHeight);
+    context.drawImage(image, (image.naturalWidth-crop)/2, (image.naturalHeight-crop)/2, crop, crop, 0, 0, side, side);
+    let quality = 0.82;
+    let photoData = canvas.toDataURL("image/jpeg", quality);
+    while (photoData.length > 420000 && quality > 0.55) {
+      quality -= 0.08;
+      photoData = canvas.toDataURL("image/jpeg", quality);
+    }
+    if (photoData.length > 420000) throw new RangeError("Profile image is too large after compression.");
+    localStorage.setItem(PROFILE_PHOTO_KEY, photoData);
+  } finally {
+    URL.revokeObjectURL(sourceUrl);
+  }
+}
+
 function renderGoogleAccount(statusMessage = null) {
+  renderProfile();
   const panel = $("googleAccountPanel");
   panel.hidden = !isGoogleSignInSupported();
   if (panel.hidden) return;
@@ -291,13 +408,18 @@ async function connectGoogleAccount(button, statusNode, fromWelcome = false) {
       $("welcomeDialog").close();
     }
   } catch (error) {
-    const reason = String(error?.code || error?.message || error);
+    const code = typeof error?.code === "string"
+      ? error.code.replace(/[^A-Za-z0-9_.-]/g, "").slice(0, 64)
+      : "";
+    const reason = [code, error?.message, error].filter(Boolean).join(" ");
     const message = translate(
       /cancel/i.test(reason) ? "googleSignInCancelled" : "googleSignInError",
       locale
     );
-    if (fromWelcome) statusNode.textContent = message;
-    else renderGoogleAccount(message);
+    const feedback = code ? message + " · " + code : message;
+    statusNode.dataset.authError = code;
+    if (fromWelcome) statusNode.textContent = feedback;
+    else renderGoogleAccount(feedback);
   } finally {
     googleSignInInFlight = false;
     button.disabled = !isGoogleSignInConfigured();
@@ -368,13 +490,25 @@ function renderSpendingInsights() {
           " · " + escapeHtml(money(group.total, group.currency)) + "</div>" + rows;
       }).join("")
     : '<p class="muted-copy">' + escapeHtml(translate("empty", locale)) + "</p>";
+  const ring = $("budgetRing");
+  const ringText = $("budgetRingText");
+  const percentage = budgetStatus.configured && Number.isFinite(budgetStatus.percentage)
+    ? Math.max(0, Math.min(100, budgetStatus.percentage)) : 0;
+  ring.style.setProperty("--progress", percentage.toFixed(1));
+  ringText.textContent = budgetStatus.configured ? Math.round(percentage) + "%" : "—";
+  ring.setAttribute("aria-label", budgetStatus.configured
+    ? Math.round(percentage) + "% " + translate("budgetTitle", locale)
+    : translate("budgetNotSet", locale));
+
 }
 
 function renderCalendar() {
   const year = calendarView.getFullYear();
   const month = calendarView.getMonth();
   const monthEvents = getEventsForMonth(items, year, month);
-  $("calendarMonth").textContent = calendarView.toLocaleDateString(getIntlLocale(locale), { month: "long", year: "numeric" });
+  const monthLabel = calendarView.toLocaleDateString(getIntlLocale(locale), { month: "long", year: "numeric" });
+  $("calendarMonth").textContent = monthLabel;
+  $("calendarMonthFull").textContent = monthLabel;
 
   const weekdays = Array.from({ length: 7 }, (_, index) => {
     const day = new Date(2025, 5, 2 + index);
@@ -417,6 +551,42 @@ function renderCalendar() {
         escapeHtml(translate(event.kind === "trial" ? "calendarTrial" : "calendarRenewal", locale)) +
         " · " + escapeHtml(money(event.price, event.currency)) + "</span></div>"
       ).join("")
+    : '<p class="muted-copy">' + escapeHtml(translate("calendarNoEvents", locale)) + "</p>";
+  renderFiveDayCalendar();
+
+}
+
+
+function renderFiveDayCalendar() {
+  const target = $("calendarFiveDays");
+  const center = dateOnly(selectedCalendarDate);
+  const days = Array.from({ length: 5 }, (_, index) => {
+    const day = new Date(center);
+    day.setDate(center.getDate() + index - 2);
+    return day;
+  });
+  const months = new Map();
+  for (const day of days) {
+    const monthKey = day.getFullYear() + "-" + day.getMonth();
+    if (!months.has(monthKey)) months.set(monthKey, getEventsForMonth(items, day.getFullYear(), day.getMonth()));
+  }
+  target.innerHTML = days.map((day) => {
+    const value = localDateValue(day);
+    const selected = value === selectedCalendarDate;
+    const monthKey = day.getFullYear() + "-" + day.getMonth();
+    const hasEvents = months.get(monthKey).some((event) => event.date === value);
+    return '<button type="button" class="calendar-five-day ' + (hasEvents ? "has-events" : "") +
+      '" data-five-day="' + value + '" aria-pressed="' + String(selected) + '" aria-label="' +
+      escapeHtml(formatDate(value, { weekday: "long", month: "long", day: "numeric" })) + '">' +
+      "<small>" + escapeHtml(day.toLocaleDateString(getIntlLocale(locale), { weekday: "short" })) +
+      "</small><b>" + day.getDate() + "</b></button>";
+  }).join("");
+  const selectedDate = dateOnly(selectedCalendarDate);
+  const monthEvents = getEventsForMonth(items, selectedDate.getFullYear(), selectedDate.getMonth());
+  const events = monthEvents.filter((event) => event.date === selectedCalendarDate);
+  $("calendarMiniEvents").innerHTML = events.length
+    ? events.map((event) => '<div class="calendar-event"><span class="event-mark"></span><span class="calendar-event-name">' +
+      escapeHtml(event.name) + '</span><span class="calendar-event-meta">' + escapeHtml(money(event.price, event.currency)) + "</span></div>").join("")
     : '<p class="muted-copy">' + escapeHtml(translate("calendarNoEvents", locale)) + "</p>";
 }
 
@@ -475,69 +645,89 @@ function renderUpcoming() {
   }).join("");
 }
 
-function setActiveView(view) {
-  const views = { overview: "overviewView", subscriptions: "subscriptionsView", calendar: "calendarView", insights: "insightsView" };
-  const active = views[view] ? view : "overview";
-  const targetId = views[active];
-  for (const id of Object.values(views)) $(id).hidden = id !== targetId;
-  for (const button of $("bottomNav").querySelectorAll("[data-view]")) {
-    if (button.dataset.view === active) button.setAttribute("aria-current", "page");
-    else button.removeAttribute("aria-current");
-  }
-  window.scrollTo({ top: 0, behavior: "smooth" });
+function openToolsDialog(section=null){const dialog=$("toolsDialog");if(!dialog.open)dialog.showModal();if(section==="upcoming")$("upcomingPanel").open=true;if(section==="calendar")$("calendarTools").open=true;if(section==="insights")$("insightsTools").open=true;}
+function setActiveView(view){for(const button of $("bottomNav").querySelectorAll("[data-view]")){const active=button.dataset.view===view;button.classList.toggle("active",active);if(active)button.setAttribute("aria-current","page");else button.removeAttribute("aria-current");}if(view==="calendar")return openToolsDialog("calendar");if(view==="insights")return openToolsDialog("insights");if(view==="subscriptions"){$("toolsDialog").close();$("subscriptionsView").scrollIntoView({behavior:"smooth",block:"start"});return;}if(view==="upcoming")return openToolsDialog("upcoming");$("toolsDialog").close();$("overviewView").scrollIntoView({behavior:"smooth",block:"start"});}
+
+let shownSubscriptionId = null;
+
+function replayAnimation(element, className) {
+  element.classList.remove(className);
+  void element.offsetWidth;
+  element.classList.add(className);
 }
 
-function render() {
-  const totals = new Map();
-  for (const item of items) {
-    totals.set(item.currency, (totals.get(item.currency) || 0) + monthlyEquivalent(item.price, item.cycle));
+function renderSelectedSubscription() {
+  const item = items.find((candidate) => candidate.id === selectedSubscriptionId) || null;
+  if (!item) selectedSubscriptionId = null;
+  if (selectedSubscriptionId !== shownSubscriptionId) {
+    shownSubscriptionId = selectedSubscriptionId;
+    const panel = $("selectedSubscriptionDetails").closest(".selected-subscription-panel");
+    if (panel) replayAnimation(panel, "swap");
   }
-  $("monthly").textContent = totals.size
-    ? [...totals.entries()].map(([currency, total]) => money(total, currency)).join(" · ")
-    : money(0, "DZD");
-  $("count").textContent = String(items.length);
-
-  const sorted = [...items].sort((a, b) => a.date.localeCompare(b.date));
-  $("next").textContent = sorted.length
-    ? formatDate(sorted[0].date, { month: "short", day: "numeric" })
-    : "—";
-
-  $("list").innerHTML = sorted.length
-    ? sorted.map((item) => {
-        const remaining = daysUntil(item.date);
-        const dueText = remaining < 0
-          ? translate("overdue", locale)
-          : remaining === 0
-            ? translate("today", locale)
-            : remaining === 1
-              ? translate("tomorrow", locale)
-              : remaining + " " + translate("days", locale);
-        const cycleText = translate(item.cycle === "week" ? "weekly" : item.cycle === "year" ? "yearly" : "monthly", locale);
-        const serviceIcon = serviceForName(item.name);
-        const avatarStyle = serviceIcon
-          ? ' style="--service-color:' + serviceIcon.color + ';--service-icon-color:' + (serviceIcon.iconColor || "#ffffff") + '"'
-          : "";
-        const trial = item.trialEndDate
-          ? '<small>' + escapeHtml(translate("calendarTrial", locale)) + ": " + escapeHtml(formatDate(item.trialEndDate)) + "</small>"
-          : "";
-        return '<button class="item" data-id="' + escapeHtml(item.id) + '"><span class="avatar"' + avatarStyle + ">" +
-          escapeHtml(serviceIcon ? serviceIcon.icon : item.name.trim().charAt(0).toUpperCase()) +
-          '</span><span class="details"><b>' + escapeHtml(item.name) + "</b><small>" +
-          escapeHtml(money(item.price, item.currency)) + " / " + escapeHtml(cycleText) +
-          " · " + escapeHtml(translate(categoryKey(effectiveCategory(item)), locale)) +
-          "</small>" + trial + '</span><span class="due ' + (remaining <= 3 ? "soon" : "") + '">' +
-          escapeHtml(dueText) + "<small>" + escapeHtml(formatDate(item.date)) +
-          "</small></span></button>";
-      }).join("")
-    : '<p class="empty">' + escapeHtml(translate("empty", locale)) + "</p>";
-
-  renderUpcoming();
-  renderSpendingInsights();
-  renderCalendar();
-
-  if (storageReadError) {
-    showNotice(translate("storageError", locale));
+  $("selectedSubscriptionEmpty").hidden = Boolean(item);
+  $("selectedSubscriptionDetails").hidden = !item;
+  $("selectedEdit").disabled = !item;
+  $("selectedDelete").disabled = !item;
+  if (item) {
+    const cycle = translate(item.cycle === "week" ? "weekly" : item.cycle === "year" ? "yearly" : "monthly", locale);
+    const remaining = daysUntil(item.date);
+    const due = remaining < 0 ? translate("overdue", locale) : remaining === 0 ? translate("today", locale)
+      : remaining === 1 ? translate("tomorrow", locale) : remaining + " " + translate("days", locale);
+    $("selectedName").textContent = item.name;
+    $("selectedPrice").textContent = money(item.price, item.currency);
+    $("selectedMeta").textContent = cycle + " · " + translate(categoryKey(effectiveCategory(item)), locale);
+    $("selectedDue").textContent = due + " · " + formatDate(item.date, { year: "numeric", month: "long", day: "numeric" });
   }
+  for (const button of $("list").querySelectorAll("[data-id]")) button.setAttribute("aria-pressed", String(button.dataset.id === selectedSubscriptionId));
+}
+function selectSubscription(id){const item=items.find(v=>v.id===id);if(!item)return;selectedSubscriptionId=id;distributionCurrency=item.currency;render();}
+function deleteSelectedSubscription() {
+  const item = items.find((candidate) => candidate.id === selectedSubscriptionId);
+  if (!item || !window.confirm(translate("deleteConfirm", locale) + " " + item.name)) return;
+  try {
+    items = saveSubscriptions(localStorage, items.filter((candidate) => candidate.id !== item.id));
+    selectedSubscriptionId = items[0]?.id || null;
+    showNotice("");
+    render();
+    if (areRemindersEnabled(localStorage)) synchronizeReminders(items, locale).then(renderReminderStatus).catch(() => {});
+  } catch { showNotice(translate("saveError", locale)); }
+}
+const DONUT_COLORS=Object.freeze(["#E53945","#FF625D","#B71C2C","#F07870","#8E1B29","#D64949","#FF4D57","#6F2029"]);
+function shareLabel(value){return new Intl.NumberFormat(getIntlLocale(locale),{maximumFractionDigits:1}).format(value)+"%";}
+function renderMonthlyDistribution(groups){
+ const selector=$("distributionCurrency"),selectorLabel=$("chartCurrencyLabel"),svg=$("subscriptionDonut"),track='<circle class="donut-track" cx="120" cy="120" r="86"></circle>';
+ if(!groups.length){distributionCurrency=null;selector.hidden=true;selectorLabel.hidden=true;selector.innerHTML="";svg.innerHTML=track;$("monthly").textContent=money(0,budget.currency||"DZD");$("donutCenterFoot").textContent=translate("chartEmptyTitle",locale);$("chartCaption").textContent=translate("chartEmptyBody",locale);$("chartCurrencyHint").textContent=translate("chartEmptyBody",locale);$("chartEmpty").hidden=false;return;}
+ const group=groups.find(g=>g.currency===distributionCurrency)||groups.find(g=>g.currency===budget.currency)||groups[0];
+ distributionCurrency=group.currency;selector.hidden=groups.length<2;selectorLabel.hidden=groups.length<2;
+ selector.innerHTML=groups.map(g=>'<option value="'+escapeHtml(g.currency)+'">'+escapeHtml(g.currency+" · "+money(g.total,g.currency))+"</option>").join("");selector.value=group.currency;
+ $("chartCurrencyHint").textContent=groups.length>1?translate("chartCurrencyHint",locale):translate("chartSelectHint",locale);$("monthly").textContent=money(group.total,group.currency);$("chartEmpty").hidden=true;
+ const selected=group.items.find(i=>i.id===selectedSubscriptionId)||null;
+ $("donutCenterFoot").textContent=selected?selected.name+" · "+shareLabel(selected.share):group.count+" "+translate("activeSubscriptions",locale);
+ $("chartCaption").textContent=selected?shareLabel(selected.share)+" "+translate("chartShareLabel",locale):translate("chartSelectHint",locale);
+ const radius=86,circ=2*Math.PI*radius,gap=group.items.length>1?Math.min(7,circ/(group.items.length*2)):0,reduced=window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches;let offset=0;
+ svg.innerHTML=track+group.items.map((item,index)=>{
+  const length=Math.max(0,circ*item.share/100-gap),dash=reduced?length:0,active=item.id===selectedSubscriptionId?" selected":"";
+  const label=item.name+", "+shareLabel(item.share)+", "+money(item.monthlyAmount,group.currency);
+  const markup='<circle class="donut-segment'+active+'" data-segment-id="'+escapeHtml(item.id)+'" cx="120" cy="120" r="'+radius+'" stroke="'+DONUT_COLORS[index%DONUT_COLORS.length]+'" stroke-dasharray="'+dash+" "+circ+'" stroke-dashoffset="'+(-offset).toFixed(2)+'" tabindex="0" role="button" aria-pressed="'+String(item.id===selectedSubscriptionId)+'" aria-label="'+escapeHtml(label)+'"></circle>';
+  offset+=circ*item.share/100;return markup;
+ }).join("");
+ svg.setAttribute("aria-label",group.currency+" · "+money(group.total,group.currency)+" · "+group.count+" "+translate("activeSubscriptions",locale));
+ if(!reduced)requestAnimationFrame(()=>svg.querySelectorAll(".donut-segment").forEach(segment=>{const item=group.items.find(v=>v.id===segment.dataset.segmentId),length=item?Math.max(0,circ*item.share/100-gap):0;segment.setAttribute("stroke-dasharray",length.toFixed(2)+" "+circ.toFixed(2));}));
+}
+function renderSubscriptionRows(groups){
+ const byCurrency=new Map(groups.map(g=>[g.currency,g])),sorted=[...items].sort((a,b)=>a.date.localeCompare(b.date));
+ $("list").innerHTML=sorted.length?sorted.map(item=>{
+  const service=serviceForName(item.name),icon=service?service.icon:item.name.trim().charAt(0).toUpperCase(),style=service?' style="--service-color:'+service.color+';--service-icon-color:'+(service.iconColor||"#ffffff")+'"':"";
+  const cycle=translate(item.cycle==="week"?"weekly":item.cycle==="year"?"yearly":"monthly",locale),days=daysUntil(item.date),due=days<0?translate("overdue",locale):days===0?translate("today",locale):days===1?translate("tomorrow",locale):days+" "+translate("days",locale),share=byCurrency.get(item.currency)?.items.find(v=>v.id===item.id)?.share||0;
+  return '<button type="button" class="item subscription-row" data-id="'+escapeHtml(item.id)+'" aria-pressed="'+String(item.id===selectedSubscriptionId)+'"><span class="avatar"'+style+'>'+escapeHtml(icon)+'</span><span class="details"><b>'+escapeHtml(item.name)+'</b><small>'+escapeHtml(cycle+" · "+formatDate(item.date,{month:"short",day:"numeric"})+" · "+due)+'</small></span><span class="item-value"><b>'+escapeHtml(money(item.price,item.currency))+'</b><small>'+escapeHtml(shareLabel(share))+'</small></span></button>';
+ }).join(""):'<p class="empty">'+escapeHtml(translate("empty",locale))+'</p>';
+}
+function render(){
+ const groups=groupMonthlyDistribution(items),sorted=[...items].sort((a,b)=>a.date.localeCompare(b.date)),preferred=groups.find(g=>g.currency===budget.currency)||groups[0]||null;
+ if(!distributionCurrency||!groups.some(g=>g.currency===distributionCurrency))distributionCurrency=preferred?.currency||null;
+ if(!selectedSubscriptionId||!items.some(i=>i.id===selectedSubscriptionId))selectedSubscriptionId=groups.find(g=>g.currency===distributionCurrency)?.items[0]?.id||sorted[0]?.id||null;
+ $("count").textContent=String(items.length);$("sideCount").textContent=String(items.length);$("next").textContent=sorted.length?formatDate(sorted[0].date,{month:"short",day:"numeric"}):"—";
+ renderMonthlyDistribution(groups);renderSubscriptionRows(groups);renderSelectedSubscription();renderUpcoming();renderSpendingInsights();renderCalendar();renderProfile();if(storageReadError)showNotice(translate("storageError",locale));
 }
 
 function openEditor(item) {
@@ -560,6 +750,8 @@ function openEditor(item) {
 $("add").addEventListener("click", () => openEditor());
 $("homeAdd").addEventListener("click", () => openEditor());
 $("overviewViewAll").addEventListener("click", () => setActiveView("subscriptions"));
+$("selectedEdit").addEventListener("click",()=>{const item=items.find(v=>v.id===selectedSubscriptionId);if(item){$("subscriptionDetailDialog").close();openEditor(item);}});
+$("selectedDelete").addEventListener("click", deleteSelectedSubscription);
 for (const button of $("bottomNav").querySelectorAll("[data-view]")) {
   button.addEventListener("click", () => setActiveView(button.dataset.view));
 }
@@ -567,7 +759,7 @@ $("upcomingList").addEventListener("click", (event) => {
   const button = event.target.closest("[data-upcoming-id]");
   if (!button) return;
   const item = items.find((candidate) => candidate.id === button.dataset.upcomingId);
-  if (item) openEditor(item);
+  if (item) selectSubscription(item.id);
 });
 $("serviceSearch").addEventListener("input", () => renderServiceSuggestions($("serviceSearch").value));
 
@@ -601,6 +793,7 @@ $("name").addEventListener("input", () => {
 });
 
 $("language").addEventListener("change", () => {
+  replayAnimation($("appShell"), "language-swap");
   locale = resolveLocale($("language").value);
   try { localStorage.setItem(LOCALE_KEY, locale); } catch {}
   applyLanguage();
@@ -633,6 +826,7 @@ $("form").addEventListener("submit", async (event) => {
     items = saveSubscriptions(localStorage, nextItems);
     showNotice("");
     $("editor").close();
+    selectedSubscriptionId = record.id;
     render();
     if (areRemindersEnabled(localStorage)) {
       synchronizeReminders(items, locale).then(renderReminderStatus).catch(() => {});
@@ -642,12 +836,98 @@ $("form").addEventListener("submit", async (event) => {
   }
 });
 
-$("list").addEventListener("click", (event) => {
-  const button = event.target.closest("[data-id]");
-  if (!button) return;
-  const item = items.find((candidate) => candidate.id === button.dataset.id);
-  if (item) openEditor(item);
-});
+$("list").addEventListener("click",(event)=>{const button=event.target.closest("[data-id]");if(!button)return;selectSubscription(button.dataset.id);$("subscriptionDetailDialog").showModal();});
+$("subscriptionDonut").addEventListener("click",(event)=>{const segment=event.target.closest("[data-segment-id]");if(!segment)return;selectSubscription(segment.dataset.segmentId);$("subscriptionDetailDialog").showModal();});
+$("subscriptionDonut").addEventListener("keydown",(event)=>{if(event.key!=="Enter"&&event.key!==" ")return;const segment=event.target.closest("[data-segment-id]");if(!segment)return;event.preventDefault();selectSubscription(segment.dataset.segmentId);$("subscriptionDetailDialog").showModal();});
+$("distributionCurrency").addEventListener("change",()=>{distributionCurrency=$("distributionCurrency").value;const group=groupMonthlyDistribution(items).find(g=>g.currency===distributionCurrency);selectedSubscriptionId=group?.items[0]?.id||null;render();});
+function installSheetDrag(dialog) {
+  const handle = dialog.querySelector(".sheet-grabber");
+  if (!handle || typeof window.PointerEvent !== "function") return;
+
+  let pointerId = null;
+  let startY = 0;
+  let lastY = 0;
+  let lastAt = 0;
+  let distance = 0;
+  let velocity = 0;
+  let closeTimer = 0;
+
+  function reset() {
+    if (closeTimer) window.clearTimeout(closeTimer);
+    closeTimer = 0;
+    dialog.style.removeProperty("transform");
+    dialog.style.removeProperty("transition");
+  }
+
+  function finish(event, canceled = false) {
+    if (event.pointerId !== pointerId) return;
+    const activePointer = pointerId;
+    pointerId = null;
+    try {
+      if (handle.hasPointerCapture(activePointer)) handle.releasePointerCapture(activePointer);
+    } catch {}
+    if (canceled) {
+      dialog.style.transition = window.matchMedia("(prefers-reduced-motion: reduce)").matches
+        ? "none" : "transform 180ms ease-out";
+      dialog.style.transform = "translateY(0)";
+      closeTimer = window.setTimeout(reset, 190);
+      return;
+    }
+
+    const threshold = Math.max(96, Math.min(160, dialog.offsetHeight * 0.22));
+    const shouldClose = distance >= threshold || (distance >= 48 && velocity >= 0.75);
+    if (shouldClose) {
+      dialog.style.transition = window.matchMedia("(prefers-reduced-motion: reduce)").matches
+        ? "none" : "transform 180ms cubic-bezier(.25,.8,.25,1)";
+      dialog.style.transform = "translateY(" + Math.max(distance, dialog.offsetHeight) + "px)";
+      closeTimer = window.setTimeout(() => {
+        if (dialog.open) dialog.close();
+        reset();
+      }, 190);
+    } else {
+      dialog.style.transition = window.matchMedia("(prefers-reduced-motion: reduce)").matches
+        ? "none" : "transform 200ms cubic-bezier(.2,.8,.2,1)";
+      dialog.style.transform = "translateY(0)";
+      closeTimer = window.setTimeout(reset, 210);
+    }
+  }
+
+  handle.addEventListener("pointerdown", (event) => {
+    if (!dialog.open || pointerId !== null || event.isPrimary === false ||
+        (event.pointerType === "mouse" && event.button !== 0)) return;
+    if (closeTimer) window.clearTimeout(closeTimer);
+    closeTimer = 0;
+    pointerId = event.pointerId;
+    startY = lastY = event.clientY;
+    lastAt = Date.now();
+    distance = velocity = 0;
+    dialog.style.transition = "none";
+    try { handle.setPointerCapture(pointerId); } catch {}
+  });
+
+  handle.addEventListener("pointermove", (event) => {
+    if (event.pointerId !== pointerId) return;
+    const now = Date.now();
+    distance = Math.max(0, event.clientY - startY);
+    velocity = (event.clientY - lastY) / Math.max(1, now - lastAt);
+    lastY = event.clientY;
+    lastAt = now;
+    dialog.style.transform = "translateY(" + distance.toFixed(1) + "px)";
+  });
+
+  handle.addEventListener("pointerup", (event) => finish(event));
+  handle.addEventListener("pointercancel", (event) => finish(event, true));
+  handle.addEventListener("lostpointercapture", (event) => finish(event, true));
+  dialog.addEventListener("close", reset);
+}
+
+installSheetDrag($("subscriptionDetailDialog"));
+installSheetDrag($("toolsDialog"));
+
+$("closeSubscriptionDetail").addEventListener("click",()=>$("subscriptionDetailDialog").close());
+$("subscriptionDetailDialog").addEventListener("click",(event)=>{if(event.target===$("subscriptionDetailDialog"))$("subscriptionDetailDialog").close();});
+$("toolsDialog").addEventListener("click",(event)=>{if(event.target===$("toolsDialog"))$("toolsDialog").close();});
+$("profilePhotoPickButton").addEventListener("click",()=>$("profilePhotoInput").click());
 
 $("chooseBackup").addEventListener("click", () => $("importBackupFile").click());
 
@@ -763,6 +1043,14 @@ $("calendarNext").addEventListener("click", () => {
   selectedCalendarDate = localDateValue(calendarView);
   renderCalendar();
 });
+$("calendarFiveDays").addEventListener("click", (event) => {
+  const button = event.target.closest("[data-five-day]");
+  if (!button) return;
+  selectedCalendarDate = button.dataset.fiveDay;
+  const [year, month] = selectedCalendarDate.split("-").map(Number);
+  calendarView = new Date(year, month - 1, 1);
+  renderCalendar();
+});
 $("calendarGrid").addEventListener("click", (event) => {
   const button = event.target.closest("[data-calendar-date]");
   if (!button) return;
@@ -788,6 +1076,25 @@ $("welcomeContinueWithoutAccount").addEventListener("click", () => {
 $("welcomeDialog").addEventListener("cancel", () => {
   // Android Back or Escape means "continue without connecting an account".
   completeFirstRunWelcome();
+});
+
+$("profilePhotoButton").addEventListener("click",()=>openToolsDialog());
+$("profilePhotoInput").addEventListener("change", async (event) => {
+  const file = event.target.files?.[0];
+  if (!file) return;
+  try {
+    await saveLocalProfilePhoto(file);
+    renderProfile();
+    showNotice(translate("photoSaved", locale));
+  } catch { showNotice(translate("photoError", locale)); }
+  finally { event.target.value = ""; }
+});
+$("removeProfilePhoto").addEventListener("click", () => {
+  try {
+    localStorage.removeItem(PROFILE_PHOTO_KEY);
+    renderProfile();
+    showNotice(translate("photoRemoved", locale));
+  } catch { showNotice(translate("photoError", locale)); }
 });
 
 $("googleSignOut").addEventListener("click", async () => {
@@ -881,7 +1188,9 @@ async function refreshDeviceReminders() {
 }
 
 if ("serviceWorker" in navigator && location.protocol.startsWith("http")) {
-  navigator.serviceWorker.register("./sw.js").catch(() => {});
+  navigator.serviceWorker.register("./sw.js").catch((error) => {
+    console.warn("[Lopyra Offline] Service worker registration failed.", error);
+  });
 }
 
 setActiveView("overview");

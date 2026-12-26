@@ -20,8 +20,14 @@ jobs:
         with:
           node-version: 24
 
+      - name: Install npm dependencies
+        run: npm install
+
       - name: Run core tests
         run: npm test
+
+      - name: Build complete offline PWA assets
+        run: npm run build:web
 
       - name: Check app module syntax
         run: node --check src/app.mjs
