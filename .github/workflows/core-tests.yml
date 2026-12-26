@@ -8,39 +8,6 @@ permissions:
   contents: read
 
 jobs:
-  lockfile:
-    if: (github.event_name == 'push' && github.ref == 'refs/heads/security/audit-npm-dependencies') || (github.event_name == 'pull_request' && github.event.pull_request.head.ref == 'security/audit-npm-dependencies')
-    name: Generate audited npm lockfile
-    runs-on: ubuntu-latest
-    permissions:
-      contents: write
-    steps:
-      - name: Check out source
-        uses: actions/checkout@v4
-        with:
-          ref: ${{ github.event.pull_request.head.ref || github.ref_name }}
-
-      - name: Set up Node.js 24
-        uses: actions/setup-node@v4
-        with:
-          node-version: 24
-
-      - name: Generate lockfile from audited dependency graph
-        run: npm install --package-lock-only --ignore-scripts --package-lock=true
-
-      - name: Commit generated lockfile to security branch
-        run: |
-          test -s package-lock.json
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add -f package-lock.json
-          if git diff --cached --quiet; then
-            echo "Lockfile already committed and matches package.json."
-            exit 0
-          fi
-          git commit -m "build: lock audited npm dependency graph"
-          git push origin "HEAD:security/audit-npm-dependencies"
-
   test:
     name: Test core modules
     runs-on: ubuntu-latest
@@ -73,6 +40,9 @@ jobs:
             package-lock.json
           if-no-files-found: warn
           retention-days: 7
+
+      - name: Enforce a clean npm security audit
+        run: npm audit --audit-level=moderate
 
       - name: Run core tests
         run: npm test
