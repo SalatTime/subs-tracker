@@ -77,3 +77,8 @@ flowchart TD
 `main` → one task branch → tests on the exact commit → one PR → user review → explicit merge approval.
 
 Do not merge PR #37 or the documentation PR automatically.
+
+
+## Persistent Agent Skill integration
+
+The repository now includes selected developer-time Agent Skills under `.agents/skills/`: Agent-Reach, UI UX Pro Max (including its local data catalogue), Impeccable references/launcher, Anthropic frontend-design/webapp-testing, and selected marketingskills. Selected Agency Agents role prompts are archived in `docs/agency-agents/`. These are Codex repository skills and compatible Agent Skills resources only; they are not included in `www/`, package dependencies, or APK assets. Plugin Creator remains pending the user's Connect action for any future ChatGPT-mobile plugin packaging.

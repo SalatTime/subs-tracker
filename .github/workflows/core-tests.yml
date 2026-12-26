@@ -23,6 +23,12 @@ jobs:
       - name: Run core tests
         run: npm test
 
+      - name: Verify adopted repository skills
+        run: node --test tests/agent-skills.test.mjs
+
+      - name: Smoke-test UI UX Pro Max local catalog search
+        run: python3 .agents/skills/ui-ux-pro-max/scripts/search.py "subscription tracker mobile app" --domain ux --max-results 2
+
       - name: Check app module syntax
         run: node --check src/app.mjs
 
