@@ -30,3 +30,30 @@ test("incomplete Google identity is reported with a safe diagnostic code",()=>{
     (error) => error.code === "GOOGLE_IDENTITY_INCOMPLETE"
   );
 });
+
+
+test("uses the Google provider avatar when the top-level photoURL is absent", () => {
+  const profile = normalizeGoogleProfile({
+    user: {
+      uid: "google-subject-456",
+      providerData: [{ providerId: "google.com", photoURL: "https://google.example/avatar.jpg" }]
+    },
+    credential: { idToken: "temporary-token" }
+  });
+  assert.equal(profile.imageUrl, "https://google.example/avatar.jpg");
+});
+
+test("falls back to the Google profile picture claim and rejects insecure URLs", () => {
+  const profile = normalizeGoogleProfile({
+    user: { uid: "google-subject-789" },
+    additionalUserInfo: { profile: { picture: "https://google.example/profile.png" } },
+    credential: { idToken: "temporary-token" }
+  });
+  assert.equal(profile.imageUrl, "https://google.example/profile.png");
+  const insecure = normalizeGoogleProfile({
+    user: { uid: "google-subject-999" },
+    additionalUserInfo: { profile: { picture: "http://example.com/avatar.png" } },
+    credential: { idToken: "temporary-token" }
+  });
+  assert.equal(insecure.imageUrl, null);
+});
