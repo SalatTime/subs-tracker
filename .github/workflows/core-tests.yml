@@ -20,8 +20,8 @@ jobs:
         with:
           node-version: 24
 
-      - name: Install npm dependencies
-        run: npm install
+      - name: Install locked npm dependencies
+        run: npm ci
 
       - name: Capture exact npm dependency audit and tree
         if: always()
