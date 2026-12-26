@@ -677,7 +677,7 @@ function deleteSelectedSubscription() {
     if (areRemindersEnabled(localStorage)) synchronizeReminders(items, locale).then(renderReminderStatus).catch(() => {});
   } catch { showNotice(translate("saveError", locale)); }
 }
-const DONUT_COLORS=Object.freeze(["#E53935","#FF625D","#B71C2C","#F07870","#8E1B29","#D64949","#F4B266","#6F2029"]);
+const DONUT_COLORS=Object.freeze(["#E53945","#FF625D","#B71C2C","#F07870","#8E1B29","#D64949","#FF4D57","#6F2029"]);
 function shareLabel(value){return new Intl.NumberFormat(getIntlLocale(locale),{maximumFractionDigits:1}).format(value)+"%";}
 function renderMonthlyDistribution(groups){
  const selector=$("distributionCurrency"),selectorLabel=$("chartCurrencyLabel"),svg=$("subscriptionDonut"),track='<circle class="donut-track" cx="120" cy="120" r="86"></circle>';
