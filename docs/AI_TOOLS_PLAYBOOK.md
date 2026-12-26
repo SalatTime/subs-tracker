@@ -43,3 +43,16 @@ The above are the tools we can invoke directly here. The repositories below are 
 - Agent-Reach Cloud is pay-as-you-go; it was not authorized and has not been connected.
 - Local CLI toolkits (UI UX Pro Max, Impeccable, marketingskills, Anthropic Skills, Agent-Reach, n8n, OpenClaw, MemPalace, Agent Floor) have not been installed on the user's phone or old laptop.
 - This workspace cannot install desktop CLI tools into the user's device from a GitHub repository link. The links and routing above make them available as a repeatable playbook, not as falsely claimed live integrations.
+
+
+## Verified setup status and exact use
+
+- UI UX Pro Max: the core repository is MIT-licensed; the current README distinguishes premium brand and asset features, which are excluded. When a persistent Codex CLI workspace exists, install the free core with `npm install -g ui-ux-pro-max-cli` and `uipro init --ai codex`. Python 3 is required for its local search script. Never add its outputs as runtime app dependencies.
+- Impeccable: Apache-2.0 CLI, no account required. In an agent workspace, install with `npx impeccable install`; for an offline/no-telemetry source scan use `IMPECCABLE_OFFLINE=1 DO_NOT_TRACK=1 npx impeccable detect src/`. Rendered-page checks require a local browser. Skip paid Pro/Team functions.
+- Agent-Reach: the local edition is MIT and free; the hosted Cloud edition is pay-as-you-go and remains excluded. Its current README says YouTube speech-to-text requires a Groq or OpenAI API key. Do not use that route under the present $0-only rule; use built-in web/GitHub sources for public video and repository research. No social login channels are enabled.
+- Agent-Reach setup is not persistent: the previous OpenHands task used an ephemeral sandbox, and its final report said no platform channels were set up. Treat Agent-Reach as not connected until a persistent workspace is explicitly verified.
+- marketingskills: MIT; use only selected skills for store copy, landing pages, SEO and launch messaging. Do not install analytics or ad-account integrations as part of it.
+- agency-agents: MIT; use role prompts as review checklists, not as a reason to spawn multiple agents for routine fixes.
+- Anthropic Skills: inspect the license for each selected skill; do not assume every directory shares the same license.
+- The plugin directory was searched for the named video projects. It did not return a direct ChatGPT connector for those repositories. GitHub, OpenHands, App Design, Figma, Product Design and MagicPath are already connected here; only the first four are part of the routine engineering path. Do not claim the standalone CLIs are connected just because their GitHub links are documented.
+- App Design was used on the current Red Orbit Android candidate after its CSS corrections: the tested sample scored 100/100 (18/18 checks). The sample covered WCAG AA text/UI contrast, 14sp body text and Android 48dp touch targets; it is not a substitute for screen-reader or physical-device QA.

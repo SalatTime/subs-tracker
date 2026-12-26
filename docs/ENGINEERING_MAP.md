@@ -3,7 +3,7 @@
 **Audit date:** 2026-12-26  
 **Repository:** `SalatTime/subs-tracker`  
 **Default branch inspected:** `main` at `c84357d185e5e62bdffdc3fae58d6cbaf2822074`  
-**Selected UI work:** PR #37, branch `ui-one-page`, head `d4b64d0b8e89843dbe7ba06dd762f110b6531ac6` (open Draft; not merged).  
+**Selected UI work:** PR #37, branch `ui-one-page`, head `985f51377063b0be75c53cd54b59fc953c9bfa12` (open Draft; not merged).  
 **Engineering guide branch:** `engineering-cleanup` (documentation only; PR opened separately).
 
 ## The actual architecture
