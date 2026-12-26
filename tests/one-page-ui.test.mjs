@@ -78,9 +78,14 @@ test("tools sheet can be closed through early Android pointer and keyboard handl
  assert.match(app,/if \(!dialog\?\.open\) return/);
  assert.match(app,/dialog\.close\(\)/);
 });
-test("Google sign-in does not pin the deprecated legacy-only Android flow",()=>{
- assert.doesNotMatch(googleAuth,/androidFlow:\s*"legacy"/);
- assert.doesNotMatch(googleAuth,/androidFlow:\s*"auto"/);
+test("Google sign-in leaves Android flow selection to capacitor-auth-manager",()=>{
+ assert.doesNotMatch(googleAuth,/androidFlow\s*:/);
+ assert.doesNotMatch(googleAuth,/ANDROID_SIGN_IN_FLOWS/);
+ assert.match(googleAuth,/auth\.signIn\(AuthProvider\.GOOGLE\)/);
+ assert.match(app,/googleAuthErrorReport\(error\)/);
+ assert.match(app,/copyGoogleDiagnostic\("settings"\)/);
+ assert.match(html,/id="googleAccountDiagnostic"/);
+ assert.match(html,/id="welcomeDiagnostic"/);
 });
 
 test("Red Orbit controls meet Android 48dp targets and visible contrast",()=>{
