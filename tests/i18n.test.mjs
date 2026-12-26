@@ -20,6 +20,19 @@ test("every interface string is present in every supported language", () => {
   }
 });
 
+test("Google sign-in diagnostic strings are translated in all seven locales", () => {
+  const keys = ["googleErrorDetails", "googleCopyErrorDetails", "googleErrorDetailsCopied"];
+  assert.deepEqual(SUPPORTED_LOCALES, ["en", "ar", "fr", "es", "de", "pt", "tr"]);
+  for (const locale of SUPPORTED_LOCALES) {
+    for (const key of keys) {
+      assert.equal(hasTranslation(key, locale), true, locale + " missing " + key);
+      const text = translate(key, locale).trim();
+      assert.ok(text.length > 0, locale + " has an empty " + key);
+      assert.notEqual(text, key, locale + " returned the raw key for " + key);
+    }
+  }
+});
+
 test("Arabic remains RTL and other languages remain LTR", () => {
   assert.equal(getDirection("ar"), "rtl");
   for (const locale of ["en", "fr", "es", "de", "pt", "tr"]) assert.equal(getDirection(locale), "ltr");

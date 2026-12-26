@@ -19,3 +19,7 @@ node_modules/
 /assets/icon-monochrome.png
 /assets/google-play-icon-512.png
 /assets/splash.png
+
+# Python bytecode from local test runs.
+__pycache__/
+*.pyc

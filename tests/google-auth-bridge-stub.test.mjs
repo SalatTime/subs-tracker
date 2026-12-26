@@ -105,6 +105,21 @@ test("installed 3.2.2 Android source keeps 'auto' as the default flow (contract 
   assert.match(autoBody, /isCancellation\(legacyError\)/);
 });
 
+test("installed 3.2.2 already routes the legacy chooser through Capacitor's ActivityCallback", async () => {
+  // The prior root-cause branch patched a different plugin generation that called
+  // Activity.startActivityForResult directly. 3.2.2 already uses the Capacitor bridge, so a
+  // missing ActivityResult callback cannot explain an immediate auth/missing-configuration.
+  const [plugin, legacy] = await Promise.all([
+    readFile(new URL("android/src/main/java/com/aoneahsan/capacitor_auth_manager/CapacitorAuthManagerPlugin.java", pluginRoot), "utf8"),
+    readFile(new URL("android/src/main/java/com/aoneahsan/capacitor_auth_manager/GoogleLegacySignIn.java", pluginRoot), "utf8")
+  ]);
+  assert.match(plugin, /@ActivityCallback[\s\S]{0,200}onProviderActivityResult/);
+  assert.match(plugin, /startActivityForResult\(call, intent, "onProviderActivityResult"\)/);
+  assert.match(plugin, /activeSignInCall = call;[\s\S]{0,200}implementation\.signIn\(/);
+  assert.doesNotMatch(plugin, /\bactivity\.startActivityForResult\(/);
+  assert.match(legacy, /GoogleSignIn\.getSignedInAccountFromIntent\(data\)/);
+});
+
 test("the lockfile keeps the documented Capacitor 7 compatible 3.x plugin", async () => {
   const pkg = JSON.parse(await readFile(new URL("../package.json", import.meta.url), "utf8"));
   const lock = JSON.parse(await readFile(new URL("../package-lock.json", import.meta.url), "utf8"));

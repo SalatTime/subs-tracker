@@ -64,18 +64,37 @@ export function buildGoogleAuthDiagnostic(stage, error = null) {
 
 export function formatGoogleAuthDiagnostic(diagnostic) {
   if (!diagnostic || typeof diagnostic !== "object") return "";
+  // Rebuild from only the four known fields so a pre-attached object cannot inject
+  // unsanitized text, a fake schema, or extra keys into a support report.
+  let fields = {};
+  try {
+    fields = {
+      stage: diagnostic.stage,
+      name: diagnostic.name,
+      code: diagnostic.code,
+      message: diagnostic.message
+    };
+  } catch {
+    // A hostile getter must not prevent the caller from showing an error.
+  }
+  const safe = buildGoogleAuthDiagnostic(fields.stage, fields);
   return [
     "Lopyra Google sign-in error",
-    "schema: " + diagnostic.schema,
-    "stage: " + diagnostic.stage,
-    "name: " + diagnostic.name,
-    "code: " + diagnostic.code,
-    "message: " + diagnostic.message
+    "schema: " + safe.schema,
+    "stage: " + safe.stage,
+    "name: " + safe.name,
+    "code: " + safe.code,
+    "message: " + safe.message
   ].join("\n");
 }
 
 export function googleAuthErrorReport(error) {
-  const attached = error?.lopyraDiagnostic;
+  let attached = null;
+  try {
+    attached = error?.lopyraDiagnostic;
+  } catch {
+    // Ignore a hostile diagnostic property and build a fresh report from the error.
+  }
   return formatGoogleAuthDiagnostic(
     attached && typeof attached === "object" ? attached : buildGoogleAuthDiagnostic("unknown", error)
   );

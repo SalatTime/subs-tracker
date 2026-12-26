@@ -9,6 +9,7 @@ on:
       - phase-2-core
       - phase-2-backup-import
       - security/audit-npm-dependencies
+  pull_request:
   workflow_dispatch:
 
 permissions:

@@ -117,6 +117,34 @@ test("a thrown native error carries its own readable report without remapping th
   assert.match(report, /Credential Manager: NoCredentialException/);
 });
 
+test("a pre-attached diagnostic is rebuilt and sanitized instead of trusted", () => {
+  const report = googleAuthErrorReport({
+    lopyraDiagnostic: {
+      schema: "attacker-schema",
+      stage: "native-sign-in\ninjected",
+      name: "AuthError",
+      code: "auth/missing-configuration",
+      message: "email=person@example.com idToken=eyJhbGciOiJSUzI1NiJ9.eyJzdWIiOiIxMjM0NTY3ODkwIn0.signature123456 "
+        + "serverClientId=232393832492-qnmcljec03spp72inphuu9l986n84kp5.apps.googleusercontent.com",
+      extra: "must-not-appear"
+    }
+  });
+  assert.match(report, /schema: lopyra\.google-auth-error\.v1/);
+  assert.match(report, /stage: native-sign-in injected/);
+  assert.doesNotMatch(report, /attacker-schema/);
+  assert.doesNotMatch(report, /person@example\.com/);
+  assert.doesNotMatch(report, /232393832492/);
+  assert.doesNotMatch(report, /must-not-appear/);
+});
+
+test("a hostile diagnostic getter cannot prevent an error report", () => {
+  const diagnostic = {};
+  Object.defineProperty(diagnostic, "message", { get() { throw new Error("hostile getter"); } });
+  const report = googleAuthErrorReport({ lopyraDiagnostic: diagnostic });
+  assert.match(report, /stage: unknown/);
+  assert.match(report, /code: unknown/);
+});
+
 test("an unannotated error still produces a report with the unknown stage", () => {
   const report = googleAuthErrorReport(new Error("plain failure"));
   assert.match(report, /stage: unknown/);
