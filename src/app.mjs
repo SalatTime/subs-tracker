@@ -32,6 +32,21 @@ function closeToolsFromInteraction(event) {
 }
 document.addEventListener("pointerup", closeToolsFromInteraction, true);
 document.addEventListener("click", closeToolsFromInteraction, true);
+const toolsCloseButton = $("closeTools");
+if (toolsCloseButton) {
+  const dismissTools = (event) => {
+    event.preventDefault();
+    event.stopPropagation();
+    const dialog = $("toolsDialog");
+    if (dialog?.open) dialog.close();
+  };
+  toolsCloseButton.addEventListener("pointerup", dismissTools);
+  toolsCloseButton.addEventListener("click", dismissTools);
+}
+$("toolsDialog")?.addEventListener("cancel", (event) => {
+  event.preventDefault();
+  event.currentTarget.close();
+});
 const LOCALE_KEY = "lopyra.locale.v1";
 const BUDGET_KEY = "lopyra.budget.v1";
 const WELCOME_KEY = "lopyra.welcome.completed.v1";
