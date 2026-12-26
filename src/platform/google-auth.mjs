@@ -5,6 +5,12 @@ export { normalizeGoogleProfile } from "./google-profile.mjs";
 export const GOOGLE_PROFILE_KEY = "lopyra.google.profile.v1";
 const META = 'meta[name="lopyra-google-web-client-id"]';
 const CLIENT_ID = /^\d+-[A-Za-z0-9_-]+\.apps\.googleusercontent\.com$/;
+// androidFlow order for Android. Credential Manager authenticates with serverClientId (the Web
+// OAuth client) alone; the legacy GoogleSignIn flow additionally requires an Android OAuth client
+// for this package + signing certificate. capacitor-auth-manager@3.2.2 reports the legacy
+// DEVELOPER_ERROR (status 10) as "auth/missing-configuration", the same code as a missing
+// serverClientId, so pinning the legacy flow made that rejection fatal and unrecognisable.
+const ANDROID_SIGN_IN_FLOWS = ["credential-manager", "legacy"];
 let configuredClientId = "";
 let authManagerPromise = null;
 
@@ -56,10 +62,9 @@ async function authManager() {
           clientId,
           serverClientId: clientId,
           scopes: ["openid", "email", "profile"],
-          // Use the single native GoogleSignIn Activity flow on Android.
-          // Avoid automatically launching a second account picker after a failed native result;
-          // this keeps the selected-account result/error deterministic for diagnosis.
-          androidFlow: "legacy"
+          // Credential Manager is validated against serverClientId (the Web OAuth client) alone;
+          // the legacy GoogleSignIn flow stays available per attempt as a single fallback.
+          androidFlow: ANDROID_SIGN_IN_FLOWS[0]
         }
       },
       // Only non-secret profile metadata is saved by Lopyra; native credentials stay in memory.
@@ -81,11 +86,31 @@ async function authManager() {
   return authManagerPromise;
 }
 
+function isCancelled(error) {
+  return error?.code === "auth/user-cancelled" || /cancel/i.test(String(error?.message ?? ""));
+}
+
+async function signInWithNativeBridge(auth, AuthProvider) {
+  let failure = null;
+  for (const androidFlow of ANDROID_SIGN_IN_FLOWS) {
+    authDiagnostic(`native-flow-${androidFlow}`);
+    try {
+      return await auth.signIn({ provider: AuthProvider.GOOGLE, options: { androidFlow } });
+    } catch (error) {
+      authDiagnostic(`native-flow-${androidFlow}-failed`, error);
+      failure = error;
+      // A dismissed Google sheet is a user decision, not a reason to open a second picker.
+      if (isCancelled(error)) break;
+    }
+  }
+  throw failure;
+}
+
 export async function signInWithGoogle(storage = localStorage) {
   try {
     const { auth, AuthProvider } = await authManager();
     authDiagnostic("sign-in-start");
-    const result = await auth.signIn(AuthProvider.GOOGLE);
+    const result = await signInWithNativeBridge(auth, AuthProvider);
     authDiagnostic("native-result-received");
     const profile = normalizeGoogleProfile(result);
     storage.setItem(GOOGLE_PROFILE_KEY, JSON.stringify(profile));
