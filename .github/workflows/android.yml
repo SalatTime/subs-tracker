@@ -11,6 +11,7 @@ on:
       - security/audit-npm-dependencies
       - polish/red-orbit-quality-pass
       - feature/first-run-widget-setup
+      - fix/first-entry-notification-prompt
   pull_request:
     branches:
       - main

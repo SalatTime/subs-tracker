@@ -44,6 +44,12 @@ public class MainActivity extends BridgeActivity {}
     assert.match(provider, /R\.layout\.lopyra_widget/);
     assert.match(widgetInfo, /android:widgetCategory="home_screen"/);
     assert.match(widgetLayout, /@\+id\/widget_monthly_value/);
+    const remoteViewTags = [...widgetLayout.matchAll(/<([A-Za-z][A-Za-z0-9.]*)\b/g)].map((match) => match[1]);
+    assert.ok(remoteViewTags.every((tag) => ["LinearLayout", "TextView"].includes(tag)),
+      `Unsupported RemoteViews element found: ${remoteViewTags.join(", ")}`);
+    assert.doesNotMatch(widgetLayout, /<View(?:\s|>)/);
+    assert.match(widgetInfo, /android:minWidth="180dp"/);
+    assert.match(widgetInfo, /android:minHeight="110dp"/);
     assert.equal((manifest.match(/LopyraWidgetProvider/g) || []).length, 1);
   } finally {
     rmSync(root, { recursive: true, force: true });

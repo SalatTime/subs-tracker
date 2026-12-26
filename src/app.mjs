@@ -54,6 +54,7 @@ $("toolsDialog")?.addEventListener("cancel", (event) => {
 const LOCALE_KEY = "lopyra.locale.v1";
 const BUDGET_KEY = "lopyra.budget.v1";
 const WELCOME_KEY = "lopyra.welcome.completed.v1";
+const REMINDER_ONBOARDING_KEY = "lopyra.reminder.onboarding.completed.v1";
 const PROFILE_PHOTO_KEY = "lopyra.profile.photo.v1";
 let selectedSubscriptionId = null;
 let distributionCurrency = null;
@@ -525,6 +526,38 @@ function renderWelcomeSetupStatus() {
   void refreshWidgetAction("welcomeAddWidget", "welcomeWidgetStatus");
 }
 
+function showFirstRunReminderPrompt() {
+  if (!isNativeReminderAvailable()) {
+    showFirstRunWelcome();
+    return;
+  }
+
+  try {
+    const completed = localStorage.getItem(REMINDER_ONBOARDING_KEY) === "1";
+    const enabled = areRemindersEnabled(localStorage);
+    if (enabled && !completed) localStorage.setItem(REMINDER_ONBOARDING_KEY, "1");
+    if (completed || enabled) {
+      showFirstRunWelcome();
+      return;
+    }
+
+    const laterLabels = {
+      en: "Later", ar: "لاحقاً", fr: "Plus tard", es: "Más tarde",
+      de: "Später", pt: "Mais tarde", tr: "Daha sonra"
+    };
+    $("reminderOnboardingEyebrow").textContent = translate("welcomeEyebrow", locale);
+    $("reminderOnboardingPrivacy").textContent = translate("welcomePrivacy", locale);
+    $("reminderOnboardingTitle").textContent = translate("welcomeReminderTitle", locale);
+    $("reminderOnboardingDescription").textContent = translate("welcomeReminderDescription", locale);
+    $("reminderOnboardingEnable").textContent = translate("remindersEnable", locale);
+    $("reminderOnboardingLater").textContent = laterLabels[locale] || laterLabels.en;
+    $("reminderOnboardingDialog").showModal();
+  } catch {
+    // Permission onboarding must never block access to the app.
+    showFirstRunWelcome();
+  }
+}
+
 function showFirstRunWelcome() {
   if (!isNativeReminderAvailable()) return;
   try {
@@ -543,6 +576,7 @@ function showFirstRunWelcome() {
     googleButton.hidden = !(isGoogleSignInSupported() && isGoogleSignInConfigured());
     if (!googleButton.hidden) renderGoogleDiagnostic("welcome");
     renderWelcomeSetupStatus();
+    $("welcomeReminderCard").hidden = localStorage.getItem(REMINDER_ONBOARDING_KEY) === "1" || areRemindersEnabled(localStorage);
     $("welcomeDialog").showModal();
   } catch {
     // A storage or dialog issue must never prevent access to the app.
@@ -1372,6 +1406,39 @@ $("googleCopyDiagnostic").addEventListener("click", () => {
   copyGoogleDiagnostic("settings");
 });
 
+$("reminderOnboardingEnable").addEventListener("click", async () => {
+  const button = $("reminderOnboardingEnable");
+  const status = $("reminderOnboardingStatus");
+  button.disabled = true;
+  status.textContent = "";
+  try {
+    const result = await enableReminders(items, locale, localStorage);
+    if (result.granted) {
+      localStorage.setItem(REMINDER_ONBOARDING_KEY, "1");
+      renderReminderStatus();
+      $("reminderOnboardingDialog").close();
+    } else {
+      status.textContent = translate("remindersDenied", locale);
+    }
+  } catch {
+    status.textContent = translate("remindersDenied", locale);
+  } finally {
+    button.disabled = false;
+  }
+});
+
+$("reminderOnboardingLater").addEventListener("click", () => {
+  try { localStorage.setItem(REMINDER_ONBOARDING_KEY, "1"); } catch {}
+  $("reminderOnboardingDialog").close();
+});
+
+$("reminderOnboardingDialog").addEventListener("cancel", () => {
+  try { localStorage.setItem(REMINDER_ONBOARDING_KEY, "1"); } catch {}
+});
+$("reminderOnboardingDialog").addEventListener("close", () => {
+  showFirstRunWelcome();
+});
+
 $("welcomeGoogleSignIn").addEventListener("click", () => {
   connectGoogleAccount($("welcomeGoogleSignIn"), $("welcomeStatus"), true);
 });
@@ -1550,4 +1617,4 @@ if ("serviceWorker" in navigator && location.protocol.startsWith("http")) {
 setActiveView("overview");
 applyLanguage();
 refreshDeviceReminders();
-showFirstRunWelcome();
+showFirstRunReminderPrompt();
