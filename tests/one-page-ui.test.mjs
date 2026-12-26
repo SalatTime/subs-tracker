@@ -91,3 +91,11 @@ test("Red Orbit controls meet Android 48dp targets and visible contrast",()=>{
  assert.match(css,/\.orbit-ui \.tools-disclosure \.primary,\.orbit-ui #editor \.primary,\.orbit-ui \.selected-actions button\{color:#0F0F0F\}/);
  assert.match(css,/#6F6D7E/);
 });
+
+
+test("tools sheet has direct close and native cancel dismissal paths", () => {
+  assert.match(app, /toolsCloseButton\.addEventListener\("pointerup", dismissTools\)/);
+  assert.match(app, /toolsCloseButton\.addEventListener\("click", dismissTools\)/);
+  assert.match(app, /addEventListener\("cancel",[\s\S]*?event\.currentTarget\.close\(\)/);
+  assert.match(html, /id="closeTools"/);
+});
