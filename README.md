@@ -28,12 +28,25 @@ Subscription data is stored in the browser's `localStorage` on the device. Optio
 
 ## Google sign-in setup (one time)
 
-Google sign-in uses `capacitor-auth-manager` 3.2.2, which starts with the GoogleSignIn account chooser and falls back to Android Credential Manager if the legacy flow reports an error. This release is compatible with the app's Capacitor 7 runtime. It requests only basic OpenID/email/profile identity. The Android OAuth client and Web OAuth client must belong to the same Google Cloud project.
+Lopyra uses `capacitor-auth-manager` 3.2.2 with the **single legacy native GoogleSignIn flow** on Android. It does not automatically open a second Credential Manager picker after a failed first attempt. It requests only basic OpenID, email and profile identity. The Android OAuth clients and Web OAuth client must all belong to the same Google Cloud project.
 
-1. In Google Cloud Console, create a **Web application** OAuth client and copy its client ID.
-2. Create an **Android** OAuth client using package name `com.salattime.lopyra` and the release SHA-1 fingerprint printed in the signed-release workflow log.
-3. In this GitHub repository, open **Settings → Secrets and variables → Actions → Variables** and add `GOOGLE_WEB_CLIENT_ID` with the Web application client ID. This is a public OAuth client identifier, not a private key.
-4. Re-run the signed-release workflow. If the Google consent screen is in Testing mode, add your Google account to its test-user list.
+The configured Web OAuth client ID belongs to Google Cloud project number `232393832492`. Open that project's [OAuth credentials page](https://console.cloud.google.com/apis/credentials?project=232393832492).
+
+1. In that project, create a **Web application** OAuth client. Its client ID must be the value stored in the GitHub Actions repository variable `GOOGLE_WEB_CLIENT_ID`.
+2. Create an **Android** OAuth client for package `com.salattime.lopyra` with the **Debug** signing SHA-1 below.
+3. Create a second **Android** OAuth client for the same package with the **Release** signing SHA-1 below. These are two distinct certificates, so each needs its own Android OAuth client.
+4. In this GitHub repository, open **Settings → Secrets and variables → Actions → Variables** and set `GOOGLE_WEB_CLIENT_ID` to the Web application client ID. It is a public client identifier, not a private key.
+5. If the Google consent screen is in Testing mode, add the Google account used for sign-in to its test-user list.
+
+**Exact Android OAuth values from the successful 26 December 2026 builds**
+
+| Field | Debug client | Release client |
+|---|---|---|
+| Application type | Android | Android |
+| Package name | `com.salattime.lopyra` | `com.salattime.lopyra` |
+| SHA-1 | `09:D3:E4:EF:44:67:4C:94:03:B4:BA:E8:6F:E1:1C:A9:B4:F4:11:56` | `ED:8F:B6:94:29:18:DD:45:5A:77:23:9E:29:9C:E3:86:F7:5A:92:F3` |
+
+The debug certificate is restored from a GitHub Actions cache; if that cache is ever lost and regenerated, its SHA-1 changes and the Debug Android OAuth client must be updated. The Release fingerprint comes from the permanent release signing key and must remain unchanged. If the signing key is replaced, the Release Android OAuth client must be updated too.
 
 Do not put an Android client ID into `GOOGLE_WEB_CLIENT_ID`; the app needs the **Web** client ID there. Google sign-in remains disabled in builds where this variable is empty. No Firebase project, Firebase SDK, or `google-services.json` is required for this device-only identity connection.
 
@@ -41,7 +54,7 @@ Do not put an Android client ID into `GOOGLE_WEB_CLIENT_ID`; the app needs the *
 
 ### Debug APK — testing only
 
-The **Android debug APK** workflow is for internal testing only. Each GitHub-hosted debug build may receive a new temporary debug certificate. Android will not accept it as an update over a build signed with a different certificate.
+The **Android debug APK** workflow is for internal testing only. It uses a cached debug certificate. If the cache expires or is regenerated, the signing fingerprint changes; update the Debug Android OAuth client before testing Google sign-in again.
 
 - Workflow: https://github.com/SalatTime/subs-tracker/actions/workflows/android.yml
 - Artifact: `lopyra-debug-apk-testing-only`
@@ -82,7 +95,7 @@ Run the built-in Node.js test suite with:
 npm test
 ```
 
-GitHub Actions runs these tests on pushes and pull requests.
+GitHub Actions runs these tests and fails the check if `npm audit` finds a moderate-or-higher vulnerability.
 
 ## Run locally
 

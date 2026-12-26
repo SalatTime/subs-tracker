@@ -20,8 +20,29 @@ jobs:
         with:
           node-version: 24
 
-      - name: Install npm dependencies
-        run: npm install
+      - name: Install locked npm dependencies
+        run: npm ci
+
+      - name: Capture exact npm dependency audit and tree
+        if: always()
+        run: |
+          npm audit --json > npm-audit.json || true
+          npm ls --all --json > npm-tree.json || true
+
+      - name: Upload npm dependency audit evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: lopyra-npm-audit-evidence
+          path: |
+            npm-audit.json
+            npm-tree.json
+            package-lock.json
+          if-no-files-found: warn
+          retention-days: 7
+
+      - name: Enforce a clean npm security audit
+        run: npm audit --audit-level=moderate
 
       - name: Run core tests
         run: npm test
