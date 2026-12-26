@@ -245,6 +245,9 @@ function applyLanguage() {
   "welcomeWidgetDescription": "widgetDescription",
   "welcomeAddWidget": "widgetAdd",
   "welcomeAddSubscription": "addLabel",
+  "widgetToolsTitle": "widgetTitle",
+  "widgetToolsDescription": "widgetDescription",
+  "widgetToolsAdd": "widgetAdd",
   "backupTitle": "backupTitle",
   "backupDescription": "backupDescription",
   "exportBackup": "backupExport",
@@ -464,9 +467,10 @@ function completeFirstRunWelcome() {
   try { localStorage.setItem(WELCOME_KEY, "1"); } catch {}
 }
 
-async function refreshWelcomeWidgetStatus() {
-  const button = $("welcomeAddWidget");
-  const status = $("welcomeWidgetStatus");
+async function refreshWidgetAction(buttonId, statusId) {
+  const button = $(buttonId);
+  const status = $(statusId);
+  if (!button || !status) return;
   try {
     const widget = await getHomeScreenWidgetStatus();
     if (widget.pinned) {
@@ -486,6 +490,30 @@ async function refreshWelcomeWidgetStatus() {
   }
 }
 
+async function requestWidgetFromButton(buttonId, statusId) {
+  const button = $(buttonId);
+  const status = $(statusId);
+  if (!button || !status) return;
+  button.disabled = true;
+  try {
+    const result = await requestHomeScreenWidget();
+    if (result.pinned) {
+      button.hidden = true;
+      status.textContent = translate("widgetAdded", locale);
+    } else if (!result.supported) {
+      status.textContent = translate("widgetUnsupported", locale);
+    } else if (result.requested) {
+      status.textContent = translate("widgetRequested", locale);
+    } else {
+      status.textContent = translate("widgetUnsupported", locale);
+    }
+  } catch {
+    status.textContent = translate("widgetUnsupported", locale);
+  } finally {
+    if (!button.hidden) button.disabled = false;
+  }
+}
+
 function renderWelcomeSetupStatus() {
   const remindersEnabled = areRemindersEnabled(localStorage);
   $("welcomeEnableReminders").textContent = translate(
@@ -494,7 +522,7 @@ function renderWelcomeSetupStatus() {
   $("welcomeReminderStatus").textContent = translate(
     remindersEnabled ? "remindersEnabled" : "remindersDescription", locale
   );
-  void refreshWelcomeWidgetStatus();
+  void refreshWidgetAction("welcomeAddWidget", "welcomeWidgetStatus");
 }
 
 function showFirstRunWelcome() {
@@ -768,6 +796,7 @@ function renderReminderStatus() {
   const native = isNativeReminderAvailable();
   $("remindersPanel").hidden = !native;
   $("remindersTools").hidden = !native;
+  $("widgetTools").hidden = !native;
   if (!native) return;
   const enabled = areRemindersEnabled(localStorage);
   const settings = getReminderSettings(localStorage);
@@ -841,6 +870,8 @@ function openToolsDialog(section = null) {
   const dialog = $("toolsDialog");
   if (!dialog.open) dialog.showModal();
   if (section === "reminders") $("remindersTools").open = true;
+  if (section === "widget") $("widgetTools").open = true;
+  if (isNativeReminderAvailable()) void refreshWidgetAction("widgetToolsAdd", "widgetToolsStatus");
 }
 
 function setActiveView(view) {
@@ -1373,27 +1404,12 @@ $("welcomeEnableReminders").addEventListener("click", async () => {
   }
 });
 
-$("welcomeAddWidget").addEventListener("click", async () => {
-  const button = $("welcomeAddWidget");
-  const status = $("welcomeWidgetStatus");
-  button.disabled = true;
-  try {
-    const result = await requestHomeScreenWidget();
-    if (result.pinned) {
-      button.hidden = true;
-      status.textContent = translate("widgetAdded", locale);
-    } else if (!result.supported) {
-      status.textContent = translate("widgetUnsupported", locale);
-    } else if (result.requested) {
-      status.textContent = translate("widgetRequested", locale);
-    } else {
-      status.textContent = translate("widgetUnsupported", locale);
-    }
-  } catch {
-    status.textContent = translate("widgetUnsupported", locale);
-  } finally {
-    if (!button.hidden) button.disabled = false;
-  }
+$("welcomeAddWidget").addEventListener("click", () => {
+  void requestWidgetFromButton("welcomeAddWidget", "welcomeWidgetStatus");
+});
+
+$("widgetToolsAdd").addEventListener("click", () => {
+  void requestWidgetFromButton("widgetToolsAdd", "widgetToolsStatus");
 });
 
 $("welcomeAddSubscription").addEventListener("click", () => {
