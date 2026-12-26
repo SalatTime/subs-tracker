@@ -149,14 +149,20 @@ jobs:
                       throw new GradleException("ANDROID_VERSION_CODE must be a positive integer")
                   }
                   def buildVersionCode = Integer.parseInt(versionCodeText)
-                  androidExtension.defaultConfig.versionCode = buildVersionCode
-                  androidExtension.defaultConfig.versionName = "1.0." + buildVersionCode
                   def stableSigning = androidExtension.signingConfigs.getByName("debug")
                   stableSigning.storeFile = stableKey
                   stableSigning.storePassword = "android"
                   stableSigning.keyAlias = "androiddebugkey"
                   stableSigning.keyPassword = "android"
                   androidExtension.buildTypes.getByName("debug").signingConfig = stableSigning
+                  project.afterEvaluate {
+                      androidExtension.defaultConfig.versionCode = buildVersionCode
+                      androidExtension.defaultConfig.versionName = "1.0." + buildVersionCode
+                      if (androidExtension.defaultConfig.versionCode != buildVersionCode) {
+                          throw new GradleException("Debug APK versionCode does not match ANDROID_VERSION_CODE")
+                      }
+                      println("LOPYRA_DEBUG_VERSION_CODE=" + androidExtension.defaultConfig.versionCode)
+                  }
                   println("LOPYRA_STABLE_DEBUG_KEY=" + stableSigning.storeFile.canonicalPath)
               }
           }
